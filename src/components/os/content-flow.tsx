@@ -347,7 +347,7 @@ export function ContentDetail({ id }: { id: string }) {
           <ul className={cn(panel, "max-h-96 divide-y divide-[#EEF1F5] overflow-y-auto text-sm")} data-testid="os-content-history">
             {(events.data ?? []).map((e) => (
               <li key={e.id} className="px-3 py-1.5"><span className={cn("text-xs", muted)}>{fmtDateTime(e.at)} · {personLabel(people, e.actor_person_id)}</span>
-                <p>{e.action.replace(/_/g, " ")}{e.to_stage && e.to_stage !== e.from_stage ? ` → ${STAGES[e.to_stage]?.label ?? e.to_stage}` : ""}{e.round ? ` · round ${e.round}` : ""}{e.comment ? `: ${e.comment}` : ""}</p></li>
+                <p>{e.action.replace(/_/g, " ")}{e.to_stage && e.to_stage !== e.from_stage ? ` → ${STAGES[e.to_stage]?.label ?? e.to_stage}` : ""}{e.round ? (/brief/.test(e.action) ? ` · brief v${e.round}` : ` · round ${e.round}`) : ""}{e.comment ? `: ${e.comment.replace(/(PPL-\d{4})/g, (id) => people.get(id)?.short_name || people.get(id)?.full_name || id)}` : ""}</p></li>
             ))}
           </ul>
         </Section>

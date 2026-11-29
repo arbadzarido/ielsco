@@ -207,4 +207,4 @@ Migrations `20261218000000_company_os_partnerships_documents.sql` and `202612180
 - **Elco metrics:** product KPIs whose source was "to be confirmed" are documented as manual weekly entry from the Elco
   admin dashboard (owner logs it) until the automatic feed exists.
 - **GIF preparation pathway task:** owner Business (Shafira), Operations (Ren) supporting.
-- **Tests:** `tests/db/company-os-partnerships-documents.pglite.mjs` (40), `tests/company-os-partnerships.test.mjs`.
+- **Tests:** `tests/db/company-os-partnerships-documents.pglite.mjs` (48), `tests/company-os-partnerships.test.mjs`. Follow-up `20261218020000_company_os_template_catalog_fixes.sql`: the 33 Drive masters registered in the picker (legal ones founders-only internal drafts), the content reviewer can be changed only by the Marketing Manager or a founder, and new records get a stream from their company or GIF project.
