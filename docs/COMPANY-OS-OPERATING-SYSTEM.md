@@ -168,4 +168,4 @@ appeared after a request was accepted and its Drive folder existed, and server u
 - **Tracker:** `/os/content` (view `os_content_tracker`): views Active, Needs my action, In review, Creative queue,
   Ready to publish, All; filters brand, project, stage, platform, PIC, search. Detail page shows brief versions, files
   by round and the full history (`os_content_events`). Notifications go to whoever must act next.
-- **Tests:** `tests/db/company-os-content-review.pglite.mjs` (38 checks), `tests/company-os-content-brief.test.mjs`.
+- **Tests:** `tests/db/company-os-content-review.pglite.mjs` (38 checks), `tests/company-os-content-brief.test.mjs` (3).
