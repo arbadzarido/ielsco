@@ -131,6 +131,43 @@ export async function ensureFolder(name: string, parentId: string): Promise<{ id
   return { id: res.data.id!, webViewLink: res.data.webViewLink ?? `https://drive.google.com/drive/folders/${res.data.id}` };
 }
 
+/**
+ * A resumable upload session for one file in `folderId`, owned by the connected account. The browser then sends the
+ * bytes straight to Google (the session URL is single-use and only accepts this one file), so large files never pass
+ * through a Vercel request. `origin` must be the page's origin: Google answers the browser's PUT with CORS headers for
+ * that origin only. The account's token never leaves the server.
+ */
+export async function createUploadSession(name: string, mimeType: string, size: number, folderId: string, origin: string): Promise<string> {
+  const auth = await writerAuth();
+  if (!auth) throw new DriveUnavailable("Uploading needs a founder to connect Google Drive first (Admin → Integration health).");
+  const root = oauthEndpoints()?.apiRoot ?? "https://www.googleapis.com/";
+  const res = await auth.request<unknown>({
+    url: `${root}upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true&fields=${encodeURIComponent("id,name,mimeType,size,webViewLink,parents")}`,
+    method: "POST",
+    headers: { "Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Type": mimeType || "application/octet-stream", "X-Upload-Content-Length": String(size), Origin: origin },
+    data: { name, parents: [folderId] },
+  });
+  const h = res.headers as unknown as { get?: (k: string) => string | null; location?: string };
+  const loc = (typeof h?.get === "function" ? h.get("location") : null) ?? h?.location;
+  if (!loc) throw new Error("drive-no-upload-session");
+  return loc;
+}
+
+/** A file's metadata as the connected account sees it (to confirm a direct upload landed where it should). */
+export async function writerFileInfo(fileId: string): Promise<{ id: string; name: string; mimeType: string; size: number | null; webViewLink: string; parents: string[] } | null> {
+  const w = await requireWriter();
+  const r = await w.files.get({ fileId, fields: "id, name, mimeType, size, webViewLink, parents, trashed", supportsAllDrives: true }).catch(() => null);
+  if (!r?.data?.id || r.data.trashed) return null;
+  return { id: r.data.id, name: r.data.name ?? "file", mimeType: r.data.mimeType ?? "", size: r.data.size ? Number(r.data.size) : null, webViewLink: r.data.webViewLink ?? `https://drive.google.com/file/d/${r.data.id}/view`, parents: r.data.parents ?? [] };
+}
+
+/** Copies an allow-listed master (outside 02.1 Master Templates, e.g. the partnership Slides) into a folder. */
+export async function copyFile(fileId: string, name: string, folderId: string): Promise<DriveFileInfo> {
+  const w = await requireWriter();
+  const res = await w.files.copy({ fileId, supportsAllDrives: true, fields: "id, webViewLink, mimeType, modifiedTime", requestBody: { name, parents: [folderId] } });
+  return { id: res.data.id!, webViewLink: res.data.webViewLink!, mimeType: res.data.mimeType!, modifiedTime: res.data.modifiedTime ?? null };
+}
+
 async function requireWriter(): Promise<drive_v3.Drive> {
   const w = await writerDrive();
   if (!w) throw new DriveUnavailable("Creating files in Drive needs a founder to connect Google Drive first (Admin → Integration health).");

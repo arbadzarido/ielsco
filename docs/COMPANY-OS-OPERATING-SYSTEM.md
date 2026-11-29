@@ -141,3 +141,31 @@ Migrations `20261216000000_company_os_content_workflow.sql` and `20261216010000_
   the matching assignment.
 - **Project tasks:** 21 SMART tasks (7 each for IELS Circle, Elco AI, IELS Course) with owner, reviewer, deadline,
   definition of done and required proof. GIF already had 121 tasks, so none were added there.
+
+## 9. Content review gates (29 Nov 2026)
+
+Migration `20261217000000_company_os_content_review.sql`. Replaces the release-2 request flow for new content (those
+tables stay, empty, for history). Production audit found 0 content requests ever created; Creative's upload control only
+appeared after a request was accepted and its Drive folder existed, and server uploads were capped near 4 MB by Vercel.
+
+- **One record:** `os_campaign_items` (Content ID `MKT-NNNN`, the same ID as TPL-D23 and the calendar row) with
+  `workflow_stage`: draft → brief_review → (brief_revision ↺) → brief_approved → assigned → in_production →
+  delivery_review → (delivery_revision ↺) → final_approved → scheduled → published; plus on_hold, rejected, cancelled.
+  Calendar `status` follows the stage. Stage, people and Drive columns change only through `os_content_act`.
+- **Brief:** Marketing fills the form (pillar, objective, platform/format, audience, key message, hook, copy and visual
+  direction, references, assets, CTA, caption, date). Submit generates `Brief vN` as a Google Doc in TPL-D23's
+  structure and snapshots the fields in `os_content_brief_versions`. The brief is locked while in review/production.
+- **Review:** the Marketing Manager (DIV-10 owner, else its manager; founders too) approves, requests a revision
+  (comment required) or rejects (reason required), never on their own brief. Then assigns the Creative PIC and deadline.
+- **Creative:** uploads go from the browser straight to Drive through a resumable upload session (up to 2 GB per file;
+  the server checks the file landed in this item's folder before recording it in `os_content_files`). Folder:
+  `HQ Creative/Content Requests/<PROJECT>/<PROJECT>_<DATE>_<PLATFORM>_<Title>_<MKT-ID>/` with Brief, References,
+  Working Files, Round N, Publication Proof. Figma link and notes on the item. Submit delivery needs a file in the round.
+- **Delivery review:** accept (that round's files become final), revise (comment; 2 revision rounds by default, the
+  Manager can allow more), reject. Every round is kept.
+- **Growth:** gets the final files, caption and date; the DIV-03 owner/manager is the default distribution PIC.
+  Schedule, then Publish with the live https link, which is stored as proof. Published can't be typed in directly.
+- **Tracker:** `/os/content` (view `os_content_tracker`): views Active, Needs my action, In review, Creative queue,
+  Ready to publish, All; filters brand, project, stage, platform, PIC, search. Detail page shows brief versions, files
+  by round and the full history (`os_content_events`). Notifications go to whoever must act next.
+- **Tests:** `tests/db/company-os-content-review.pglite.mjs` (38 checks), `tests/company-os-content-brief.test.mjs`.

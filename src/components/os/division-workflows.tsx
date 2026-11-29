@@ -20,6 +20,23 @@ import { REQUEST_COLUMNS, isOpen, requestStage, type RequestRow } from "@/lib/os
 import { cn } from "@/lib/utils";
 import { CONTENT_TYPES, PLATFORMS } from "@/lib/os/content";
 import { DistributionPlanner, PartnerDistributions, PillarsSection, RequestLink, usePillars } from "@/components/os/content-workflow";
+import { NewContentButton, STAGES as CONTENT_STAGES } from "@/components/os/content-flow";
+
+// Content items at the given stages (the shared content record), as a compact queue.
+function ContentQueue({ stages }: { stages: string[] }) {
+  const dir = useDirectory();
+  const rows = useQuery<{ id: string; title: string; workflow_stage: string; creative_person_id: string | null; growth_person_id: string | null; creative_due: string | null; planned_publish_date: string | null; channel: string | null; delivery_round: number }[]>(
+    (s) => s.from("os_content_tracker").select("id, title, workflow_stage, creative_person_id, growth_person_id, creative_due, planned_publish_date, channel, delivery_round").in("workflow_stage", stages).order("creative_due", { nullsFirst: false }), [stages.join()]);
+  return (
+    <MiniTable empty="Nothing here." head={["Content", "Stage", "Creative", "Growth", "Creative due", "Publish", "Platform"]}
+      rows={(rows.data ?? []).map((r) => [
+        <Link key="t" href={`/os/content/${r.id}`} className={cn(linkCls, "font-normal")}>{r.title}</Link>,
+        <Badge key="s" tone={CONTENT_STAGES[r.workflow_stage]?.tone ?? "neutral"}>{CONTENT_STAGES[r.workflow_stage]?.label ?? r.workflow_stage}{r.delivery_round > 0 ? ` · R${r.delivery_round}` : ""}</Badge>,
+        personLabel(dir?.peopleById ?? new Map(), r.creative_person_id, "—"), personLabel(dir?.peopleById ?? new Map(), r.growth_person_id, "—"),
+        <DueText key="d" due={r.creative_due} done={["delivery_review", "final_approved", "scheduled"].includes(r.workflow_stage)} />, fmtDate(r.planned_publish_date, { year: false }), r.channel ?? "—",
+      ])} />
+  );
+}
 
 type ProjectOpt = { value: string; label: string };
 function useProjectOptions(): ProjectOpt[] {
@@ -253,6 +270,9 @@ export function GrowthWorkflow() {
   return (
     <div className="space-y-6" data-testid="os-wf-growth">
       <Section title="Upcoming content to distribute (next 30 days)" action={<Link href="/os/campaigns" className={linkCls}>Content calendar</Link>}><ContentCalendar /></Section>
+      <Section title="Final content ready to distribute" action={<Link href="/os/content?view=growth" className={linkCls}>Open in the content tracker</Link>}>
+        <ContentQueue stages={["final_approved", "scheduled"]} />
+      </Section>
       <DistributionPlanner />
       <Section title="Distribution requests from Marketing"><RequestTable rows={(incoming.data ?? []).filter(isOpen)} projects={projects} empty="No open requests." /></Section>
       <PartnerDistributions />
@@ -273,7 +293,9 @@ export function MarketingWorkflow() {
   return (
     <div className="space-y-6" data-testid="os-wf-marketing">
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={btnPrimary} onClick={() => setBrief("content_brief")} data-testid="os-wf-new-brief"><Send size={15} aria-hidden="true" />Send a content brief to Creative</button>
+        <NewContentButton />
+        <Link href="/os/content?view=mine" className={btn}>Content tracker</Link>
+        <button type="button" className={btn} onClick={() => setBrief("content_brief")} data-testid="os-wf-new-brief"><Send size={15} aria-hidden="true" />Quick request to Creative (no review)</button>
         <button type="button" className={btn} onClick={() => setBrief("distribution_plan")}>Send approved content to Growth</button>
         <Link href="/os/handbook/guide-content-pillars" className={btn}>Content pillars</Link>
         <Link href="/os/campaigns" className={btn}>Campaigns and calendar</Link>
@@ -315,7 +337,10 @@ export function CreativeWorkflow() {
         <Stat label="Overdue" value={open.filter((r) => r.due_date < today).length} tone={open.some((r) => r.due_date < today) ? "red" : undefined} />
         <Stat label="Revision rounds (open)" value={open.reduce((a, r) => a + r.revision_rounds, 0)} />
       </div>
-      <Section title="Production queue" action={<Select ariaLabel="Queue filter" value={show} onChange={setShow} className="min-h-9 w-auto"
+      <Section title="Content assigned to Creative" action={<Link href="/os/content?view=creative" className={linkCls}>Open in the content tracker</Link>}>
+        <ContentQueue stages={["brief_approved", "assigned", "in_production", "delivery_revision", "delivery_review"]} />
+      </Section>
+      <Section title="Other creative requests (Operations, Business, People)" action={<Select ariaLabel="Queue filter" value={show} onChange={setShow} className="min-h-9 w-auto"
         options={[{ value: "open", label: "Open" }, { value: "submitted", label: "To triage" }, { value: "info_needed", label: "Information needed" }, { value: "in_progress", label: "In progress" }, { value: "delivered", label: "In review" }, { value: "closed", label: "Closed" }, { value: "all", label: "All" }]} />}>
         <ErrorLine message={q.error} />
         <RequestTable rows={rows.sort((a, b) => (a.priority === b.priority ? a.due_date.localeCompare(b.due_date) : a.priority.localeCompare(b.priority)))} projects={projects} testId="os-wf-creative-queue" empty="The queue is empty." />
