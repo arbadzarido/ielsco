@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  ArrowLeft, BarChart3, BookOpen, Bot, ClipboardCheck, Briefcase, CalendarDays, CalendarRange, CheckSquare, ChevronsLeft, ChevronsRight, ChevronDown, FileText, Handshake,
+  ArrowLeft, BarChart3, BookOpen, Bot, Clapperboard, ClipboardCheck, Briefcase, CalendarDays, CalendarRange, CheckSquare, ChevronsLeft, ChevronsRight, ChevronDown, FileText, Handshake,
   FolderKanban, Hash, Home, Inbox, KeyRound, Layers, LineChart, LogOut, Mail, Megaphone, Menu, PenLine, PiggyBank, Plane, ScrollText, Settings, Shield, Target, UserPlus, Users, Wallet, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -60,6 +60,7 @@ const NAV: { group?: string; items: NavItem[] }[] = [
   ] },
   { group: "Business and marketing", items: [
     { href: "/os/partnerships", label: "Partnerships", icon: Handshake },
+    { href: "/os/content", label: "Content", icon: Clapperboard, match: /^\/os\/content/ },
     { href: "/os/campaigns", label: "Campaigns", icon: Megaphone },
   ] },
 ];
