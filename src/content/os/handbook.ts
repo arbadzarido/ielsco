@@ -326,6 +326,7 @@ export const HANDBOOK: HandbookDoc[] = [
       { heading: "Procedure", blocks: [{ list: [
         "Create or pick the calendar item (Campaigns) with pillar, project, channel and planned publish date.",
         "Marketing workspace → Send a content brief. Fill: objective, audience, key message, call to action, format and specs (size, slides, duration), copy, required assets and links, references, project, deadline, priority.",
+        "Also choose the pillar, platform, content type, planned publish date and deliverables (e.g. 9 PNG + 1 PDF). Company OS then creates the request's Drive folder, named [PROJECT]_[YYYY-MM-DD]_[PLATFORM]_[Title]_[REQ-ID], with the brief as a Google Doc inside, and puts the item on Growth's calendar if it isn't there yet.",
         "Set the deadline at least 3 working days before the publish date for posts and 5 for video (proposed; confirm with Creative).",
         "Creative accepts within 1 working day, or asks for information (status “Information needed”).",
         "Creative delivers in the request. Marketing reviews within 1 working day: approve, or send back with numbered notes (each send-back adds a revision round).",
@@ -344,9 +345,10 @@ export const HANDBOOK: HandbookDoc[] = [
       { heading: "Procedure", blocks: [{ list: [
         "Triage within 1 working day: Accept (assign PIC), Information needed, or Decline with a reason.",
         "Create one task from the request for the PIC (keeps the workload visible in the task table).",
-        "Start → In progress. Deliver drafts in the request (link to Drive).",
+        "Start → In progress. Upload the deliverables on the request (Upload deliverables): they go to the request's Drive folder under Round N, named REQ-ID_RN_filename. Up to 4 MB per file; larger files go straight into the same folder.",
+        "Choose Deliver: Marketing is told the round is ready.",
         "Requester reviews: approve, or send back. Each send-back is one revision round and is counted.",
-        "On approval: export finals, keep source files, put both in the Brand Assets folder with the request ID in the file name, link the folder in the request, close.",
+        "On approval (Marketing accepts the delivery) the last round is marked Final in Company OS; the request folder keeps the brief, every round, the caption and the Figma link. Source files you keep elsewhere go in the same folder.",
       ], ordered: true }] },
       { heading: "Quality and consent", blocks: [{ list: ["Brand guidelines and locked header/footer components are used as they are", "Every person's image or voice has a consent record; every third-party asset has a licence record", "Partner logos only with written permission (Business confirms)"] }] },
     ],

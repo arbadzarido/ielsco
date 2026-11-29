@@ -117,3 +117,27 @@ Migrations `20261215000000_company_os_submissions.sql` (additive) and `202612150
   Founders file the master copy with `POST /os/api/tasks/report-template` (02.1 Master Templates, TPL-D24).
 - **Drive folders:** Company OS may now create subfolders inside approved route folders (`ensureFolder`, found again by
   exact name). It still never renames, moves or deletes folders or changes sharing.
+
+## 8. Content workflow: Marketing → Creative → Growth → proof → archive (29 Nov 2026)
+
+Migrations `20261216000000_company_os_content_workflow.sql` and `20261216010000_company_os_project_tasks.sql`.
+
+- **One record per piece of content:** the content-brief request (`os_requests`) + `os_content_requests` (project,
+  pillar, platform, type, publish date, deliverables, caption, Figma, calendar item, Drive folder, brief Doc). The
+  calendar item (`os_campaign_items.request_id`) points back at it; Creative's queue, Growth's calendar and the request
+  page are views of the same record.
+- **Drive:** sending a brief creates `<HQ Creative folder>/Content Requests/<PROJECT>/<PROJECT>_<YYYY-MM-DD>_<PLATFORM>_<Title>_<REQ-ID>`
+  with `00 Brief — REQ-ID` (Google Doc). Creative uploads deliverables on the request (one file per call, 4 MB) into
+  `Round N`, named `REQ-ID_RN_<file>`, recorded in `os_request_files`. When Marketing accepts the delivery the last round
+  is marked final. Nothing is moved or deleted in Drive.
+- **Calendar:** a brief with a publish date and no calendar item gets one (status In production, division Marketing).
+  Growth marks it Published with the post link as proof.
+- **Pillars:** `os_content_pillars`, eight starting pillars from `strategy/content-pillars.md`; weekly frequency left
+  for Marketing to set. Growth's planner suggests slots from the frequency and lists gaps (pillar below its weekly
+  frequency) and conflicts (more than two items a day on one platform).
+- **Partner and creator distribution:** `os_partner_distributions` (Media Partner story, feed, collaboration, KOL, UGC):
+  partner, content, requested date, availability confirmation, PIC, status; Published requires the proof link.
+- **Signals:** `content_pillar` (Marketing adds a pillar) and `request_upload` (Creative uploads a deliverable) now start
+  the matching assignment.
+- **Project tasks:** 21 SMART tasks (7 each for IELS Circle, Elco AI, IELS Course) with owner, reviewer, deadline,
+  definition of done and required proof. GIF already had 121 tasks, so none were added there.

@@ -15,6 +15,7 @@ import { Badge, Empty, ErrorLine, Field, KeyValue, Loading, PageTitle, Section, 
 import { PRIORITIES, companyName, fmtDate, fmtDateTime, personLabel, todayJakarta } from "@/lib/os/meta";
 import { APPROVAL_LABEL, EVENT_LABEL, LEGAL_ROUTES, MONEY_ROUTES, REQUEST_COLUMNS, requestActions, requestStage, type RequestAction, type RequestRow } from "@/lib/os/requests";
 import { cn } from "@/lib/utils";
+import { ContentRequestPanel } from "@/components/os/content-workflow";
 
 type Event = { id: number; at: string; actor_person_id: string | null; action: string; note: string | null };
 type Approval = { id: string; approver_person_id: string; decision: string; note: string | null; decided_at: string };
@@ -51,6 +52,7 @@ export default function RequestPage({ params }: { params: Promise<{ id: string }
           <Section title="Brief">
             <p className={cn(panel, "whitespace-pre-wrap break-words p-4 text-sm")} data-testid="os-request-brief">{r.brief}</p>
           </Section>
+          {r.type_code === "content_brief" && <ContentRequestPanel requestId={r.id} status={r.status} revisionRounds={r.revision_rounds} canWork={scope.editable.has(r.to_division_id) || r.owner_person_id === me.person.id} onChanged={reload} />}
           {actions.length > 0 && <Actions r={r} actions={actions} onDone={reload} />}
           {MONEY_ROUTES.includes(r.type_code) && <MoneyFollowUp r={r} />}
           {LEGAL_ROUTES.includes(r.type_code) && <LegalFollowUp />}
