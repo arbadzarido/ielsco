@@ -15,7 +15,9 @@ import { classifyGoogleError } from "./google-errors";
 // Two Google identities: the service account READS (templates, folder checks, sharing). New files are WRITTEN with
 // the Google account a founder connected in Admin (os_drive_connection), because the folders are in a personal My
 // Drive and a service account has no storage there. See drive-oauth.ts.
-// What it never does: create, rename, move or delete folders; change any permission or sharing setting.
+// Folders: since 29 Nov 2026 it may CREATE a subfolder inside an approved route folder (content requests, task
+// submissions), found again by exact name so it is never duplicated. It never renames, moves or deletes folders and
+// never changes any permission or sharing setting.
 
 export const MASTER_TEMPLATES_FOLDER = "1deyBzqGI5e1zj1cl3smndFDfqWPbWcz1"; // 02.1 Master Templates
 
@@ -109,6 +111,24 @@ export async function createDocFromHtml(name: string, html: string, folderId: st
   });
   if (!res.data.id) throw new Error("drive-no-file");
   return { id: res.data.id, webViewLink: res.data.webViewLink ?? `https://docs.google.com/document/d/${res.data.id}/edit`, mimeType: res.data.mimeType ?? "application/vnd.google-apps.document", modifiedTime: res.data.modifiedTime ?? null };
+}
+
+const FOLDER_MIME = "application/vnd.google-apps.folder";
+/** Drive folder names: no quotes or slashes, at most 200 characters. */
+export const safeFolderName = (name: string) => name.replace(/['"\\/]/g, "-").replace(/\s+/g, " ").trim().slice(0, 200);
+
+/** The subfolder `name` directly inside `parentId`, created if it doesn't exist yet. Same name → same folder. */
+export async function ensureFolder(name: string, parentId: string): Promise<{ id: string; webViewLink: string }> {
+  const w = await requireWriter();
+  const clean = safeFolderName(name);
+  const found = await w.files.list({
+    q: `'${parentId}' in parents and name = '${clean}' and mimeType = '${FOLDER_MIME}' and trashed = false`,
+    fields: "files(id, webViewLink)", supportsAllDrives: true, includeItemsFromAllDrives: true, pageSize: 1,
+  });
+  const f = found.data.files?.[0];
+  if (f?.id) return { id: f.id, webViewLink: f.webViewLink ?? `https://drive.google.com/drive/folders/${f.id}` };
+  const res = await w.files.create({ supportsAllDrives: true, fields: "id, webViewLink", requestBody: { name: clean, mimeType: FOLDER_MIME, parents: [parentId] } });
+  return { id: res.data.id!, webViewLink: res.data.webViewLink ?? `https://drive.google.com/drive/folders/${res.data.id}` };
 }
 
 async function requireWriter(): Promise<drive_v3.Drive> {

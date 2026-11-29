@@ -126,6 +126,36 @@ export const HANDBOOK: HandbookDoc[] = [
     ],
   },
 
+  {
+    slug: "division-workflow-report", ref: "HB-TPL-2026-01", title: "Template: Division Workflow & Company OS Improvement Report", kind: "Guide",
+    summary: "The report every Manager writes by 30 November 2026: how to get your copy, what each section asks, and how it is reviewed.", owner: "Arba (CEO)", approver: "Arba (CEO) and Farrel (COO)",
+    version: "1.0", status: "Approved", effective: "29 Nov 2026", review: "After the November reports",
+    sections: [
+      { heading: "How to get your copy", blocks: [{ list: [
+        "Open your report task in Assignments (Manager reports · 30 Nov).",
+        "Choose “Create my report document”. Company OS creates your own Google Doc in your division's HQ folder, registers it in Documents and links it to the task. This marks the assignment as started.",
+        "Write in your own words, in English, Indonesian or another language you are comfortable with.",
+        "When done, choose “Submit work” on the task with the document link (or a PDF/Word upload). Your department lead approves it or asks for a revision.",
+      ], ordered: true }, { links: [{ label: "Assignments and reports", href: "/os/assignments" }, { label: "Master copy in Documents (HQ-TPL … TPL-D24)", href: "/os/documents?q=TPL-D24" }] }] },
+      { heading: "The 13 sections", blocks: [{ table: [
+        ["#", "Section", "What it asks"],
+        ["1", "Division and Manager information", "Scope, projects, people, realistic hours"],
+        ["2", "Current workflow overview", "How work really flows today, from request to output"],
+        ["3", "Benchmark research", "Several sources, successes and failures: workflow, goal, what worked, what didn't, why, the lesson"],
+        ["4", "IELSco best case analysis", "What worked in earlier batches, with evidence"],
+        ["5", "IELSco worst case analysis", "What didn't work; ineffective vs poorly implemented vs not used enough to judge"],
+        ["6", "Current Company OS feedback", "Works, doesn't work, missing, too complicated, automate, redesign: problem and desired outcome"],
+        ["7", "Proposed future workflow", "Steps, data fields, documents and SOPs, KPIs"],
+        ["8", "Required workspace tabs and features", "What your division workspace should contain"],
+        ["9", "Automation opportunities", "Trigger, automatic result, benefit, check"],
+        ["10", "Cross-division workflow", "Hand-offs with other divisions"],
+        ["11", "One practical example or output", "A real, usable output, linked"],
+        ["12", "Recommended implementation priorities", "First, second, third"],
+        ["13", "Final recommendations", "Three recommendations and decisions needed"],
+      ] }] },
+    ],
+  },
+
   // ── Department guides ─────────────────────────────────────────────────────────────────────────────────────────
   {
     slug: "operations-department", ref: "HB-GDE-2026-01", title: "Operations Department Operating Guide", kind: "Department guide", department: "operations",
