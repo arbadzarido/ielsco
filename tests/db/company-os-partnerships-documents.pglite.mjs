@@ -86,7 +86,7 @@ const CONTENT = "20261216000000_company_os_content_workflow.sql", PRJ = "2026121
 for (const f of [MIG, SUB, SEED, CONTENT, PRJ, REVIEW]) await db.exec(readFileSync(join(dir, f), "utf8"));
 await db.exec(`update public.os_partnerships set stage = '2 Contacted' where id = 'OPP-0010'`);
 await db.exec(`alter table public.os_grants drop constraint if exists os_grants_resource_type_check; alter table public.os_grants add constraint os_grants_resource_type_check check (resource_type in ('division','document','project','recruitment'))`);
-for (const f of [PD, PD, "20261218010000_company_os_gif_prospect_research.sql", "20261218010000_company_os_gif_prospect_research.sql"]) await db.exec(readFileSync(join(dir, f), "utf8"));
+for (const f of [PD, PD, "20261218010000_company_os_gif_prospect_research.sql", "20261218010000_company_os_gif_prospect_research.sql", "20261218020000_company_os_template_catalog_fixes.sql", "20261218020000_company_os_template_catalog_fixes.sql"]) await db.exec(readFileSync(join(dir, f), "utf8"));
 ok("partnerships/documents migration applies (twice)");
 
 const nowS = () => Math.floor(Date.now() / 1000);
@@ -164,6 +164,18 @@ await t("a founder grants a recruiter", async () => { await user(AR, `select pub
 await t("revoking takes it away", async () => { await user(AR, `select public.os_recruiter_grant('PPL-9003', null, null, null, true)`); return one(EL, `select public.os_recruitment_access('view')`); }, is(false));
 await t("People division members can screen", async () => { await db.query(`insert into public.os_person_divisions values ('PPL-9003','DIV-05',false)`); return one(EL, `select public.os_recruitment_access('view')`); }, is(true));
 await t("the GIF pathway task is Business's, Operations supports", () => sys(`select owner_person_id || ':' || division_id || ':' || (select string_agg(person_id, ',' order by person_id) from public.os_task_assignees a where a.task_id = t.id) from public.os_tasks t where assignment_key = 'prj-2026-12:elco:6'`), (v) => (v === undefined || /^PPL-0004:DIV-06:.*PPL-0004.*PPL-0007/.test(v) ? null : `got ${v}`));
+
+// ── Catalog and fixes (20261218020000)
+await t("the 33 Drive masters are registered once", () => sys(`select count(*)::int from public.os_doc_templates where kind = 'drive_copy' and id like 'drive-%'`), is(33));
+await t("legal masters are founders-only internal drafts", () => sys(`select count(*)::int from public.os_doc_templates where doc_type = 'CTR' and id like 'drive-%' and (eligibility <> 'founders' or legal_status <> 'draft_pending_legal')`), is(0));
+await db.query("insert into public.os_id_counters (prefix, last) values ('OPP', 50) on conflict (prefix) do update set last = greatest(public.os_id_counters.last, 50)");
+await t("a new GIF partnership gets the GIF stream", () => one(SH, `insert into public.os_partnerships (company_code, division_id, organisation, related_project_id, sensitivity) values ('IEL', 'DIV-06', 'New GIF prospect', 'PRJ-0033', 'Confidential') returning streams::text`), is("{GIF}"));
+await t("a new IELSco partnership gets IELSco", () => one(SH, `insert into public.os_partnerships (company_code, division_id, organisation, sensitivity) values ('IEL', 'DIV-06', 'New IELSco prospect', 'Confidential') returning streams::text`), is("{IEL}"));
+await t("…and a new GIF task too", () => one(AR, `insert into public.os_tasks (project_id, company_code, division_id, title, owner_person_id, status) values ('PRJ-0033', 'IEL', 'DIV-02', 'GIF task', 'PPL-0007', 'Backlog') returning streams::text`), is("{GIF}"));
+let MK;
+await t("content: Marketing creates an item", async () => { await db.query(`insert into public.os_person_divisions values ('PPL-0003','DIV-10',false) on conflict do nothing`); MK = await one(DI, `select public.os_content_create('IEL', 'Reviewer test', '{}'::jsonb)`); return sys(`select reviewer_person_id from public.os_campaign_items where id = $1`, [MK]); }, is("PPL-0008"));
+await te("a Marketing associate can't swap the reviewer", () => user(DI, `update public.os_campaign_items set reviewer_person_id = 'PPL-0003' where id = $1`, [MK]), /Only the Marketing Manager or a founder/);
+await t("a founder can", () => one(AR, `update public.os_campaign_items set reviewer_person_id = 'PPL-0001' where id = $1 returning reviewer_person_id`, [MK]), is("PPL-0001"));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
