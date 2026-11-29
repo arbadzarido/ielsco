@@ -190,7 +190,10 @@ export function RowList<T>({ rows, columns, rowKey, rowHref, empty, testId }: {
   if (!rows.length) return <>{empty ?? <Empty title="Nothing here yet" compact />}</>;
   return (
     <div className={cn(panel, "overflow-hidden")} data-testid={testId}>
-      <table className="os-rows-table hidden w-full table-fixed text-sm md:table">
+      {/* Wide lists scroll sideways instead of squeezing a column to nothing (table-fixed gives the column without a
+          width whatever is left, which can be zero). */}
+      <div className="os-rows-table hidden overflow-x-auto md:block">
+      <table className="w-full table-fixed text-sm" style={columns.length > 6 ? { minWidth: 1080 } : undefined}>
         <thead className="border-b border-[#E6E9EE] bg-[#FAFBFC] text-left text-xs font-medium text-[#66768A]">
           <tr>{columns.map((c) => <th key={c.key} scope="col" className={cn("px-3 py-2 font-medium", c.className)}>{c.label}</th>)}</tr>
         </thead>
@@ -206,6 +209,7 @@ export function RowList<T>({ rows, columns, rowKey, rowHref, empty, testId }: {
           ))}
         </tbody>
       </table>
+      </div>
       <ul className="os-rows-cards divide-y divide-[#F0F2F5] md:hidden">
         {rows.map((r) => {
           const primary = columns.find((c) => c.primary) ?? columns[0];
