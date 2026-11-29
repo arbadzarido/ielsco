@@ -10,7 +10,7 @@ import { useDirectory, useMyScope } from "./data";
 import { DivisionSelect, PersonSelect } from "./pickers";
 import { Badge, ErrorLine, Field, Select, Sheet, btn, btnGhost, btnPrimary, input, linkCls, muted } from "./ui";
 import { DOC_TYPES } from "@/lib/os/meta";
-import { filterTemplates, LEGAL_LABEL, type DocTemplate, type TemplateField, type TemplateOption } from "@/lib/os/doc-templates";
+import { TEMPLATE_PURPOSES, TEMPLATE_SCOPES, templateScope, titleSuggestions, filterTemplates, LEGAL_LABEL, type DocTemplate, type TemplateField, type TemplateOption } from "@/lib/os/doc-templates";
 import { cn } from "@/lib/utils";
 
 type CatalogTemplate = DocTemplate & { legal: "not_required" | "internal_draft" | "execution_ready"; options: TemplateOption[]; needsDivision: boolean; divisionChoices: string[] };
@@ -27,6 +27,9 @@ export function GenerateDocumentSheet({ open, onClose, onCreated, onAddFile }: {
   const [category, setCategory] = useState("");
   const [docType, setDocType] = useState("");
   const [company, setCompanyFilter] = useState("");
+  const [tplScope, setTplScope] = useState("");
+  const [purpose, setPurpose] = useState("");
+  const [division, setDivisionFilter] = useState("");
   const [picked, setPicked] = useState<CatalogTemplate | null>(null);
 
   useEffect(() => {
@@ -41,8 +44,8 @@ export function GenerateDocumentSheet({ open, onClose, onCreated, onAddFile }: {
   const all = useMemo(() => catalog?.templates ?? [], [catalog]);
   const categories = useMemo(() => Array.from(new Set(all.map((t) => t.category))).sort(), [all]);
   const types = useMemo(() => Array.from(new Set(all.map((t) => t.doc_type))).sort(), [all]);
-  const filtering = Boolean(q || category || docType || company);
-  const list = filterTemplates(all, { q, category, docType, company });
+  const filtering = Boolean(q || category || docType || company || tplScope || purpose || division);
+  const list = filterTemplates(all, { q, category, docType, company, scope: tplScope, purpose, division });
   const byId = new Map(all.map((t) => [t.id, t]));
   const recent = (catalog?.recent ?? []).map((id) => byId.get(id)).filter(Boolean) as CatalogTemplate[];
   const recommended = (catalog?.recommended ?? []).map((id) => byId.get(id)).filter(Boolean) as CatalogTemplate[];
@@ -60,6 +63,9 @@ export function GenerateDocumentSheet({ open, onClose, onCreated, onAddFile }: {
               <Search size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#8593A3]" aria-hidden="true" />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search templates, for example “offering letter”" className={cn(input, "pl-8")} data-testid="os-tpl-search" />
             </label>
+            <Select ariaLabel="What is it for" value={purpose} onChange={setPurpose} options={TEMPLATE_PURPOSES} placeholder="What is it for?" />
+            <Select ariaLabel="Scope" value={tplScope} onChange={setTplScope} options={TEMPLATE_SCOPES.map((x) => ({ value: x.value, label: x.label }))} placeholder="Any scope" />
+            <Select ariaLabel="Division" value={division} onChange={setDivisionFilter} options={(dir?.divisions ?? []).map((d) => ({ value: d.id, label: d.name }))} placeholder="Any division" />
             <Select ariaLabel="Category" value={category} onChange={setCategory} options={categories} placeholder="Any category" />
             <Select ariaLabel="Document type" value={docType} onChange={setDocType} options={types.map((c) => ({ value: c, label: DOC_TYPES.find((d) => d.code === c)?.label ?? c }))} placeholder="Any type" />
             <Select ariaLabel="Company" value={company} onChange={setCompanyFilter} options={[{ value: "IEL", label: "IELSco" }, { value: "ELC", label: "Elco AI" }, { value: "HQ", label: "HQ" }]} placeholder="Any company" />
@@ -169,7 +175,10 @@ function TemplateForm({ t, onBack, onCreated, divisionName }: { t: CatalogTempla
       {t.needsDivision && (
         <Field label="Division">{(id) => <Select id={id} value={division} onChange={setDivision} placeholder="Choose…" options={t.divisionChoices.map((d) => ({ value: d, label: divisionName(d) }))} />}</Field>
       )}
-      {t.kind === "drive_copy" && <Field label="Title">{(id) => <input id={id} className={input} value={title} maxLength={300} onChange={(e) => setTitle(e.target.value)} data-testid="os-doc-title" />}</Field>}
+      {t.kind === "drive_copy" && <Field label="Title" hint={titleSuggestions(t).length ? "Name it so others find it: what it is, for what, and when." : undefined}>{(id) => <input id={id} className={input} value={title} maxLength={300} onChange={(e) => setTitle(e.target.value)} data-testid="os-doc-title" />}</Field>}
+      {t.kind === "drive_copy" && titleSuggestions(t).length > 0 && (
+        <div className="-mt-2 flex flex-wrap gap-1.5" data-testid="os-doc-title-examples">{titleSuggestions(t).map((x) => <button key={x} type="button" className="rounded-full border border-[#DDE2E8] px-2 py-0.5 text-xs text-[#3A4B60] hover:bg-[#F3F5F7]" onClick={() => setTitle(x)}>{x}</button>)}</div>)}
+      {templateScope(t) === "formal" && <p className="rounded-lg border border-[#DDE2E8] bg-[#F7F8FA] px-3 py-2 text-xs text-[#3A4B60]" role="note">Formal document: generating it here makes a draft only. A number is issued only when Legal or a signer approves it in the Legal workspace, and it is never marked signed until the signed copy is attached there.</p>}
       {t.fields.map((f) => <DynamicField key={f.key} f={f} value={inputs[f.key] ?? ""} onChange={(v) => set(f.key, v)} error={fieldErrors[f.key]} />)}
       {fieldErrors.title && <p className="text-xs text-[#A12D2F]">{fieldErrors.title}</p>}
       {company && (
