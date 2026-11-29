@@ -18,6 +18,8 @@ import { PRIORITIES, addDays, fmtDate, personLabel, relativeDue, todayJakarta } 
 import { PARTNER_CATEGORIES, partnerCategoryLabel } from "@/lib/os/org";
 import { REQUEST_COLUMNS, isOpen, requestStage, type RequestRow } from "@/lib/os/requests";
 import { cn } from "@/lib/utils";
+import { CONTENT_TYPES, PLATFORMS } from "@/lib/os/content";
+import { DistributionPlanner, PartnerDistributions, PillarsSection, RequestLink, usePillars } from "@/components/os/content-workflow";
 
 type ProjectOpt = { value: string; label: string };
 function useProjectOptions(): ProjectOpt[] {
@@ -84,7 +86,6 @@ const BRIEF_FIELDS = [
   { key: "copy", label: "Copy / text", textarea: true },
   { key: "assets", label: "Required assets and links", hint: "Photos (with consent), logos (with permission), Drive links", textarea: true },
   { key: "references", label: "References", textarea: true },
-  { key: "publish", label: "Planned publish date" },
 ];
 export function ContentBriefSheet({ open, onClose, onSent, type = "content_brief" }: { open: boolean; onClose: () => void; onSent?: () => void; type?: string }) {
   const { supabase } = useOsMe();
@@ -95,6 +96,9 @@ export function ContentBriefSheet({ open, onClose, onSent, type = "content_brief
   const [project, setProject] = useState("");
   const [priority, setPriority] = useState("P3 Normal");
   const [due, setDue] = useState(addDays(todayJakarta(), 3));
+  const [cf, setCf] = useState<Record<string, string>>({});
+  const pillars = usePillars();
+  const calItems = useQuery<{ id: string; title: string; planned_publish_date: string | null; request_id: string | null }[]>((s) => s.from("os_campaign_items").select("id, title, planned_publish_date, request_id").is("request_id", null).gte("planned_publish_date", todayJakarta()).order("planned_publish_date").limit(200), [open]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const brief = BRIEF_FIELDS.filter((f) => v[f.key]?.trim()).map((f) => `${f.label}: ${v[f.key].trim()}`).join("\n\n");
@@ -105,11 +109,17 @@ export function ContentBriefSheet({ open, onClose, onSent, type = "content_brief
     if (missing.length) { setErr(`Fill in: ${missing.join(", ")}.`); return; }
     if (brief.length > 5000) { setErr("The brief is longer than 5,000 characters: link a Drive document for long copy."); return; }
     setBusy(true);
-    const { error } = await supabase.rpc("os_request_submit", { p_type: type, p_company: company, p_title: title.trim(), p_brief: brief, p_priority: priority, p_due: due,
+    const { data: rid, error } = await supabase.rpc("os_request_submit", { p_type: type, p_company: company, p_title: title.trim(), p_brief: brief, p_priority: priority, p_due: due,
       p_related_type: project ? "project" : null, p_related_id: project || null });
+    if (error) { setBusy(false); setErr(requestError(error.message) ?? error.message); return; }
+    // Content briefs get their structured record and their Drive folder at once (named by the request ID).
+    if (type === "content_brief" && typeof rid === "string") {
+      await fetch(`/os/api/requests/${rid}/content`, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ project_id: project || "", pillar_id: cf.pillar_id || "", platform: cf.platform || "", content_type: cf.content_type || "", publish_date: cf.publish_date || "",
+          deliverables: cf.deliverables || "", caption: v.copy || "", figma_url: cf.figma_url || "", campaign_item_id: cf.campaign_item_id || "" }) }).catch(() => null);
+    }
     setBusy(false);
-    if (error) { setErr(requestError(error.message) ?? error.message); return; }
-    setV({}); setTitle(""); setProject(""); announceDataChanged(); onSent?.(); onClose();
+    setV({}); setCf({}); setTitle(""); setProject(""); announceDataChanged(); onSent?.(); onClose();
   }
   return (
     <Sheet open={open} onClose={onClose} title={type === "distribution_plan" ? "Send to Growth for distribution" : "Content brief to Creative"} wide
@@ -119,6 +129,15 @@ export function ContentBriefSheet({ open, onClose, onSent, type = "content_brief
         <Field label="Project">{(id) => <Select id={id} value={project} onChange={setProject} options={projects} placeholder="No project" />}</Field>
         <Field label="Deadline for Creative">{(id) => <input id={id} type="date" className={input} value={due} min={todayJakarta()} onChange={(e) => setDue(e.target.value)} />}</Field>
         <Field label="Priority">{(id) => <Select id={id} value={priority} onChange={setPriority} options={PRIORITIES} />}</Field>
+        {type === "content_brief" && <>
+          <Field label="Content pillar">{(id) => <Select id={id} value={cf.pillar_id ?? ""} onChange={(x) => setCf({ ...cf, pillar_id: x })} placeholder="Choose a pillar" options={(pillars.data ?? []).filter((p) => p.active).map((p) => ({ value: String(p.id), label: `${p.brand} ${p.code} · ${p.name}` }))} />}</Field>
+          <Field label="Platform">{(id) => <Select id={id} value={cf.platform ?? ""} onChange={(x) => setCf({ ...cf, platform: x })} placeholder="Choose" options={PLATFORMS} />}</Field>
+          <Field label="Content type">{(id) => <Select id={id} value={cf.content_type ?? ""} onChange={(x) => setCf({ ...cf, content_type: x })} placeholder="Choose" options={CONTENT_TYPES} />}</Field>
+          <Field label="Planned publish date">{(id) => <input id={id} type="date" className={input} value={cf.publish_date ?? ""} onChange={(e) => setCf({ ...cf, publish_date: e.target.value })} />}</Field>
+          <Field label="Deliverables" hint="e.g. 9 PNG slides 1080×1350 + 1 PDF preview">{(id) => <input id={id} className={input} value={cf.deliverables ?? ""} onChange={(e) => setCf({ ...cf, deliverables: e.target.value })} />}</Field>
+          <Field label="Calendar item (optional)" hint="Links this brief to Growth's distribution calendar">{(id) => <Select id={id} value={cf.campaign_item_id ?? ""} onChange={(x) => setCf({ ...cf, campaign_item_id: x })} placeholder="None" options={(calItems.data ?? []).map((i) => ({ value: i.id, label: `${i.planned_publish_date ?? "—"} · ${i.title}` }))} />}</Field>
+          <Field label="Figma link (optional)" className="sm:col-span-2">{(id) => <input id={id} className={input} value={cf.figma_url ?? ""} onChange={(e) => setCf({ ...cf, figma_url: e.target.value })} placeholder="https://www.figma.com/…" />}</Field>
+        </>}
         {BRIEF_FIELDS.map((f) => (
           <Field key={f.key} label={f.required ? f.label : `${f.label} (optional)`} hint={f.hint} className={cn((f.textarea || f.key === "format") && "sm:col-span-2")}>
             {(id) => f.textarea
@@ -134,21 +153,23 @@ export function ContentBriefSheet({ open, onClose, onSent, type = "content_brief
 }
 
 // ── Content calendar (os_campaign_items) ─────────────────────────────────────────────────────────────────────────
-type CalItem = { id: string; title: string; channel: string | null; format: string | null; status: string; planned_publish_date: string | null; production_deadline: string | null; owner_person_id: string | null; related_project_id: string | null; campaign: string | null };
+type CalItem = { id: string; title: string; channel: string | null; format: string | null; status: string; planned_publish_date: string | null; production_deadline: string | null; owner_person_id: string | null; related_project_id: string | null; campaign: string | null; request_id: string | null; published_link: string | null };
 function ContentCalendar({ days = 30 }: { days?: number }) {
   const dir = useDirectory();
   const projects = useProjectOptions();
   const today = todayJakarta();
-  const items = useQuery<CalItem[]>((s) => s.from("os_campaign_items").select("id, title, channel, format, status, planned_publish_date, production_deadline, owner_person_id, related_project_id, campaign")
+  const items = useQuery<CalItem[]>((s) => s.from("os_campaign_items").select("id, title, channel, format, status, planned_publish_date, production_deadline, owner_person_id, related_project_id, campaign, request_id, published_link")
     .gte("planned_publish_date", addDays(today, -7)).lte("planned_publish_date", addDays(today, days)).order("planned_publish_date"), [today, days]);
   if (items.loading && !items.data) return <Loading />;
   return (
-    <MiniTable testId="os-wf-calendar" empty={`Nothing planned in the next ${days} days. Marketing adds items in Campaigns.`} head={["Publish", "Item", "Channel", "Status", "Production deadline", "Owner", "Project"]}
+    <MiniTable testId="os-wf-calendar" empty={`Nothing planned in the next ${days} days. Marketing adds items in Campaigns.`} head={["Publish", "Item", "Channel", "Status", "Production deadline", "Owner", "Project", "Request", "Proof"]}
       rows={(items.data ?? []).map((c) => [
         <span key="d" className="tabular-nums">{fmtDate(c.planned_publish_date, { year: false })}</span>,
         <Link key="t" href={`/os/campaigns?open=${c.id}`} className={cn(linkCls, "font-normal")}>{c.title}</Link>,
         c.channel ?? "—", <StatusBadge key="s" value={c.status} />, <DueText key="p" due={c.production_deadline} done={["Published", "Cancelled", "Ready to publish"].includes(c.status)} />,
         personLabel(dir?.peopleById ?? new Map(), c.owner_person_id), projectLabel(projects, c.related_project_id),
+        <RequestLink key="r" id={c.request_id} />,
+        c.published_link ? <a key="p2" href={c.published_link} target="_blank" rel="noopener noreferrer" className={linkCls}>Open</a> : "—",
       ])} />
   );
 }
@@ -232,7 +253,9 @@ export function GrowthWorkflow() {
   return (
     <div className="space-y-6" data-testid="os-wf-growth">
       <Section title="Upcoming content to distribute (next 30 days)" action={<Link href="/os/campaigns" className={linkCls}>Content calendar</Link>}><ContentCalendar /></Section>
+      <DistributionPlanner />
       <Section title="Distribution requests from Marketing"><RequestTable rows={(incoming.data ?? []).filter(isOpen)} projects={projects} empty="No open requests." /></Section>
+      <PartnerDistributions />
       <CreatorTracker />
       <Experiments />
       <Section title="Growth tasks"><TaskGrid view="all" fixed={{ division: "DIV-03" }} initialGroup="project" compact testId="os-wf-growth-tasks" /></Section>
@@ -263,6 +286,7 @@ export function MarketingWorkflow() {
       </div>
       <Section title="Delivered: review and approve, or send back"><RequestTable rows={review} projects={projects} empty="Nothing waiting for review." /></Section>
       <Section title="Briefs and requests sent"><RequestTable rows={rows.filter(isOpen)} projects={projects} testId="os-wf-briefs" empty="No open briefs. Send the first one above." /></Section>
+      <PillarsSection />
       <Section title="Content calendar (next 30 days)"><ContentCalendar /></Section>
       <Section title="Campaigns">
         <MiniTable empty="No active campaigns." head={["Campaign", "Status", "Dates", "Project"]}
