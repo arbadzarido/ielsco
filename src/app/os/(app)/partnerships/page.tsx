@@ -93,14 +93,14 @@ export default function PartnershipsPage() {
         <RowList testId="os-opp-list" rows={rows} rowKey={(o) => o.id}
           empty={<Empty title={all.length ? "No opportunities match" : "No opportunities you can see"} body={all.length ? "Clear the filters." : "Add the first partner conversation. Record only what's confirmed; evidence levels keep guesses apart from facts."} />}
           columns={[
-            { key: "o", label: "Organisation", primary: true, className: "w-[28%]", render: (o) => <button type="button" className="truncate text-left font-medium hover:underline" onClick={() => setOpenId(o.id)}>{o.organisation}</button> },
-            { key: "k", label: "Category", className: "w-40", render: (o) => <span className="truncate text-xs">{partnerCategoryLabel(o.partner_category)}</span> },
-            { key: "p", label: "Project", className: "w-40", hideOnMobile: true, render: (o) => <span className="truncate text-xs text-[#66768A]">{o.related_project_id ? projectName.get(o.related_project_id) ?? o.related_project_id : "—"}</span> },
-            { key: "s", label: "Stage", className: "w-44", render: (o) => <StatusBadge value={o.stage} /> },
-            { key: "e", label: "Evidence", className: "w-40", hideOnMobile: true, render: (o) => <span className="truncate text-xs text-[#66768A]">{o.evidence_status ?? "—"}</span> },
-            { key: "w", label: "Owner", className: "w-28", render: (o) => personLabel(people, o.owner_person_id) },
+            { key: "o", label: "Organisation", primary: true, render: (o) => <button type="button" className="block w-full truncate text-left font-medium hover:underline" title={o.organisation} onClick={() => setOpenId(o.id)}>{o.organisation}</button> },
+            { key: "k", label: "Category", className: "w-36", render: (o) => <span className="block truncate text-xs">{partnerCategoryLabel(o.partner_category)}</span> },
+            { key: "p", label: "Project", className: "w-44", hideOnMobile: true, render: (o) => <span className="block truncate text-xs text-[#66768A]" title={o.related_project_id ? projectName.get(o.related_project_id) ?? o.related_project_id : undefined}>{o.related_project_id ? projectName.get(o.related_project_id) ?? o.related_project_id : "—"}</span> },
+            { key: "s", label: "Stage", className: "w-36", render: (o) => <StatusBadge value={o.stage} /> },
+            { key: "e", label: "Evidence", className: "w-36", hideOnMobile: true, render: (o) => <span className="block truncate text-xs text-[#66768A]" title={o.evidence_status ?? undefined}>{o.evidence_status ?? "—"}</span> },
+            { key: "w", label: "Owner", className: "w-24", render: (o) => personLabel(people, o.owner_person_id) },
             { key: "n", label: "Follow up", className: "w-28", render: (o) => { const r = OPEN(o.stage) ? relativeDue(o.follow_up_date) : null; return <span className={cn("text-xs", r?.overdue && "font-medium text-[#A12D2F]")}>{r?.overdue ? r.label : fmtDate(o.follow_up_date)}</span>; } },
-            { key: "c", label: "Company", className: "w-24", hideOnMobile: true, render: (o) => <span className="text-xs text-[#66768A]">{companyName(o.company_code)}</span> },
+            { key: "c", label: "Company", className: "w-20", hideOnMobile: true, render: (o) => <span className="text-xs text-[#66768A]">{companyName(o.company_code)}</span> },
           ]} />
       ) : (
         <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0" data-testid="os-opp-pipeline">
