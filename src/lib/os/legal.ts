@@ -9,17 +9,23 @@ export interface RegisterRow { id: string; rule_id: string; company_code: string
 export const REGISTER_COLUMNS = "id, rule_id, company_code, kind, period_key, seq, number, entity_type, entity_id, issued_by, issued_at, status, void_reason, voided_at";
 
 export type LetterStatus = "draft" | "in_review" | "issued" | "registered" | "archived" | "void";
-export interface LetterRow { id: string; direction: "incoming" | "outgoing"; company_code: string; division_id: string | null; rule_id: string; subject: string; counterparty: string;
+export type LetterRow = { id: string; direction: "incoming" | "outgoing"; company_code: string; division_id: string | null; rule_id: string; subject: string; counterparty: string;
   letter_date: string | null; received_date: string | null; number: string | null; status: LetterStatus; sensitivity: string; related_type: string | null; related_id: string | null;
-  notes: string | null; created_by: string; decided_by: string | null; decided_at: string | null; void_reason: string | null; created_at: string; updated_at: string }
-export const LETTER_COLUMNS = "id, direction, company_code, division_id, rule_id, subject, counterparty, letter_date, received_date, number, status, sensitivity, related_type, related_id, notes, created_by, decided_by, decided_at, void_reason, created_at, updated_at";
+  notes: string | null; created_by: string; decided_by: string | null; decided_at: string | null; void_reason: string | null; created_at: string; updated_at: string } & SigningFields
+/** Signing tracking on agreements and letters (os_signing_update). Never set automatically. */
+export interface SigningFields { signing_status: string; parties: string | null; signatories: { name: string; role?: string; party?: string; signed_on?: string }[]; sent_on: string | null; signed_on: string | null; signed_file_url: string | null; signing_outcome: string | null; streams: string[] }
+export const SIGNING_STATUS: Record<string, { label: string; tone: "neutral" | "blue" | "amber" | "green" | "red" }> = {
+  not_required: { label: "Signing not needed", tone: "neutral" }, not_sent: { label: "Not sent for signature", tone: "neutral" }, sent: { label: "Sent for signature", tone: "blue" },
+  partially_signed: { label: "Partly signed", tone: "amber" }, signed: { label: "Signed", tone: "green" }, declined: { label: "Declined", tone: "red" }, cancelled: { label: "Cancelled", tone: "neutral" },
+};
+export const LETTER_COLUMNS = "id, direction, company_code, division_id, rule_id, subject, counterparty, letter_date, received_date, number, status, sensitivity, related_type, related_id, notes, created_by, decided_by, decided_at, void_reason, created_at, updated_at, signing_status, parties, signatories, sent_on, signed_on, signed_file_url, signing_outcome, streams";
 
 export type AgreementStatus = "draft" | "under_review" | "active" | "expired" | "terminated";
-export interface AgreementRow { id: string; kind: "contract" | "mou" | "nda" | "agreement" | "other"; company_code: string; division_id: string | null; rule_id: string | null; number: string | null;
+export type AgreementRow = { id: string; kind: "contract" | "mou" | "nda" | "agreement" | "other"; company_code: string; division_id: string | null; rule_id: string | null; number: string | null;
   title: string; counterparty: string; start_date: string | null; end_date: string | null; renewal_date: string | null; notice_days: number | null; auto_renew: boolean;
   value_amount: number | null; status: AgreementStatus; owner_person_id: string | null; sensitivity: string; related_type: string | null; related_id: string | null;
-  notes: string | null; created_by: string; decided_by: string | null; decided_at: string | null; created_at: string; updated_at: string }
-export const AGREEMENT_COLUMNS = "id, kind, company_code, division_id, rule_id, number, title, counterparty, start_date, end_date, renewal_date, notice_days, auto_renew, value_amount, status, owner_person_id, sensitivity, related_type, related_id, notes, created_by, decided_by, decided_at, created_at, updated_at";
+  notes: string | null; created_by: string; decided_by: string | null; decided_at: string | null; created_at: string; updated_at: string } & SigningFields
+export const AGREEMENT_COLUMNS = "id, kind, company_code, division_id, rule_id, number, title, counterparty, start_date, end_date, renewal_date, notice_days, auto_renew, value_amount, status, owner_person_id, sensitivity, related_type, related_id, notes, created_by, decided_by, decided_at, created_at, updated_at, signing_status, parties, signatories, sent_on, signed_on, signed_file_url, signing_outcome, streams";
 
 export interface ComplianceRow { id: string; company_code: string; title: string; due_date: string; recurrence: "none" | "monthly" | "quarterly" | "yearly"; owner_person_id: string | null;
   agreement_id: string | null; status: "open" | "done" | "waived"; notes: string | null; created_at: string; updated_at: string }

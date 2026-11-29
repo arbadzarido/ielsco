@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
 import { useDirectory, useQuery } from "@/components/os/data";
 import { useRecruitmentAccess } from "@/components/os/recruitment-access";
+import { RecruitersPanel } from "@/components/os/recruiters";
 import { Badge, Empty, ErrorLine, Loading, PageTitle, RowList, Select, Stat, Tabs, input, muted, panel } from "@/components/os/ui";
 import { divisions, roleById } from "@/data/careers/divisions";
 import { CAMPAIGN_TASKS, RECRUITMENT } from "@/data/careers/recruitment";
@@ -153,6 +154,7 @@ export default function RecruitmentPage() {
           </section>
         )}
       </>}
+      <RecruitersPanel />
     </div>
   );
 }

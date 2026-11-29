@@ -169,3 +169,42 @@ appeared after a request was accepted and its Drive folder existed, and server u
   Ready to publish, All; filters brand, project, stage, platform, PIC, search. Detail page shows brief versions, files
   by round and the full history (`os_content_events`). Notifications go to whoever must act next.
 - **Tests:** `tests/db/company-os-content-review.pglite.mjs` (38 checks), `tests/company-os-content-brief.test.mjs` (3).
+
+## 10. Partnerships, formal documents, streams and templates (29 Nov 2026)
+
+Migrations `20261218000000_company_os_partnerships_documents.sql` and `20261218010000_company_os_gif_prospect_research.sql`.
+
+- **Lifecycle** (`os_partnerships.lifecycle_stage`): Research → Qualification → Ready to approach → Approached →
+  Follow-up → Meeting → Proposal → Negotiation → MoU / agreement → Confirmed / active → Completed, plus On hold,
+  Unresponsive, Declined, Lost. The old `stage` column follows automatically. "Ready" needs a PIC, rationale, concept,
+  what we offer, channel, a contact route, the next action and three ticks (route checked, deck ready, message approved
+  by the Business lead). "Confirmed" needs a signed agreement or an accepted proposal / terms version.
+- **History** (`os_partnership_events`): every stage change (written by the database), contact, reply, meeting,
+  follow-up, note, version and signing step. Nobody can edit or delete it.
+- **Versions** (`os_partnership_versions`): proposals, terms, decks, MoU / agreement drafts, offering letters and
+  meeting notes. Adding a version supersedes the open one; accepted / rejected needs who and how.
+- **Research profile:** country, website, rationale, contact (only names and professional emails from official pages;
+  email status says how it was found), channel, concept, what we offer / need, strategy, SND, sources, notes.
+  The 16 GIF Summer 2027 prospects (PRJ-0033) were researched on 29 Nov 2026: university international offices with
+  official inboxes (UM, UTM, Chula), NUS through its enquiry form, PERMITHA's published inbox; PPI Singapura / Malaysia,
+  campus clubs, vendors and embassy details are marked as not found or not researched. All stay in Research.
+- **Decks:** the five approved Partnership Slides masters (folder `1MSPVlnQQz38h-zX9fKMjISMWk2O1FE3J`) are copied into
+  `<Business folder>/Partnerships/<OPP-ID Organisation>/` and recorded as a deck version; masters are never edited.
+  If the connected account can't read a master, the page gives Google's "Make a copy" link instead. There is no
+  GIF-specific pitch deck among the masters: flagged on every partnership.
+- **Numbering:** MoU (`MOU`), Partnership Agreement (`PKS`) and Offering Letter (`OL`) rules for IELSco and Elco AI,
+  next to the Official Letter (`SK`). Same engine as before (locked counter + register), founders configure formats.
+- **Signing** (`os_signing_update`, `os_signing_events`): parties, signatories, sent / signed dates, final signed file
+  and outcome, on agreements and letters. Only after approval and numbering; "Signed" needs the file, the date and an
+  explicit confirmation. Business can draft an MoU or agreement from a partnership; signers still approve it.
+- **Streams:** HQ / IELSco / Elco AI / GIF labels on projects, tasks, partnerships, content, documents, agreements and
+  letters (from company, GIF for records tied to a GIF project). Labels only; access is unchanged. Ported from PR #76
+  without its access changes; PR #76 itself stays unmerged.
+- **Templates:** scope (general / division / project / formal), purposes and title examples; the picker filters by
+  purpose, scope, division, category, type and company, and formal templates explain that numbers come only from Legal.
+- **Recruiters:** People division members can screen; founders or the People manager grant or remove the recruiter
+  grant on the Recruitment page.
+- **Elco metrics:** product KPIs whose source was "to be confirmed" are documented as manual weekly entry from the Elco
+  admin dashboard (owner logs it) until the automatic feed exists.
+- **GIF preparation pathway task:** owner Business (Shafira), Operations (Ren) supporting.
+- **Tests:** `tests/db/company-os-partnerships-documents.pglite.mjs` (40), `tests/company-os-partnerships.test.mjs`.

@@ -15,8 +15,35 @@ export interface DocTemplate {
   eligibility: "founders" | "authorized" | "staff"; access_mode: "standard" | "named"; approval_required: boolean;
   legal_status: "not_required" | "draft_pending_legal" | "legally_approved"; content_revision: number; legal_approved_revision: number | null;
   owner_person_id: string | null; fields: TemplateField[]; version: number; active: boolean;
+  scope?: TemplateScope | null; purposes?: string[]; roles?: string[]; project_ids?: string[]; title_examples?: string[];
 }
-export const TEMPLATE_COLUMNS = "id, name, description, use_when, category, doc_type, sensitivity, company_codes, division_ids, storage_division_id, kind, builtin_key, drive_template_file_id, eligibility, access_mode, approval_required, legal_status, content_revision, legal_approved_revision, owner_person_id, fields, version, active";
+
+export type TemplateScope = "general" | "division" | "project" | "formal";
+export const TEMPLATE_SCOPES: { value: TemplateScope; label: string; hint: string }[] = [
+  { value: "general", label: "General", hint: "Anyone can use it for everyday work" },
+  { value: "division", label: "Division", hint: "Made for one division's work" },
+  { value: "project", label: "Project", hint: "Made for one project or programme" },
+  { value: "formal", label: "Formal / legal", hint: "Letters, MoUs, agreements: restricted, numbered or approved" },
+];
+export const TEMPLATE_PURPOSES = [
+  { value: "report", label: "Report on work done" }, { value: "plan", label: "Plan something" }, { value: "proposal", label: "Propose or pitch" },
+  { value: "meeting", label: "Meeting minutes" }, { value: "process", label: "Write a process (SOP)" }, { value: "policy", label: "Set a policy" },
+  { value: "letter", label: "Send a letter" }, { value: "agreement", label: "Agree terms (MoU, agreement)" }, { value: "finance", label: "Budget or finance" },
+  { value: "governance", label: "Governance" }, { value: "reference", label: "Reference or brief" },
+];
+/** The template's scope: as set, else formal for letters, contracts and legal or Restricted templates, division when it
+ * is tied to divisions, otherwise general (same rule as the migration's backfill). */
+export function templateScope(t: Pick<DocTemplate, "scope" | "doc_type" | "legal_status" | "sensitivity" | "division_ids" | "project_ids">): TemplateScope {
+  if (t.scope) return t.scope;
+  if (["CTR", "LET"].includes(t.doc_type) || t.legal_status !== "not_required" || t.sensitivity === "Restricted") return "formal";
+  if (t.project_ids?.length) return "project";
+  return t.division_ids?.length ? "division" : "general";
+}
+/** Title suggestions for a template, with <Project> filled in when known. */
+export function titleSuggestions(t: Pick<DocTemplate, "title_examples">, ctx: { project?: string | null; division?: string | null } = {}): string[] {
+  return (t.title_examples ?? []).map((x) => x.replace(/<Project>/g, ctx.project || "<Project>").replace(/<Division>/g, ctx.division || "<Division>")).slice(0, 4);
+}
+export const TEMPLATE_COLUMNS = "id, name, description, use_when, category, doc_type, sensitivity, company_codes, division_ids, storage_division_id, kind, builtin_key, drive_template_file_id, eligibility, access_mode, approval_required, legal_status, content_revision, legal_approved_revision, owner_person_id, fields, version, active, scope, purposes, roles, project_ids, title_examples";
 
 export const TEMPLATE_COMPANIES = ["HQ", "IEL", "ELC"] as const;
 export const ELIGIBILITY = [
@@ -77,9 +104,12 @@ export function recommend(templates: DocTemplate[], viewer: Pick<ViewerScope, "d
   return templates.filter((t) => (t.storage_division_id && mine.has(t.storage_division_id)) || t.division_ids?.some((d) => mine.has(d))).slice(0, limit);
 }
 
-export function filterTemplates<T extends DocTemplate>(templates: T[], f: { q?: string; category?: string; docType?: string; company?: string }): T[] {
+export function filterTemplates<T extends DocTemplate>(templates: T[], f: { q?: string; category?: string; docType?: string; company?: string; scope?: string; purpose?: string; division?: string; project?: string; role?: string }): T[] {
   const q = (f.q ?? "").trim().toLowerCase();
   return templates.filter((t) => (!f.category || t.category === f.category) && (!f.docType || t.doc_type === f.docType) && (!f.company || t.company_codes.includes(f.company))
+    && (!f.scope || templateScope(t) === f.scope) && (!f.purpose || (t.purposes ?? []).includes(f.purpose))
+    && (!f.division || !t.division_ids?.length || t.division_ids.includes(f.division) || t.storage_division_id === f.division)
+    && (!f.project || !(t.project_ids ?? []).length || (t.project_ids ?? []).includes(f.project)) && (!f.role || !(t.roles ?? []).length || (t.roles ?? []).includes(f.role))
     && (!q || `${t.name} ${t.description} ${t.use_when ?? ""} ${t.category}`.toLowerCase().includes(q)));
 }
 

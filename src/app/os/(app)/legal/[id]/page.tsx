@@ -11,7 +11,7 @@ import { AgreementSheet, DueBadge, LetterSheet, useLegRoles, useRules } from "@/
 import { Badge, Empty, ErrorLine, Field, KeyValue, Loading, PageTitle, Section, btn, btnDanger, btnPrimary, input, muted, panel } from "@/components/os/ui";
 import { companyName, fmtDate, fmtDateTime, personLabel } from "@/lib/os/meta";
 import { EVENT_LABEL } from "@/lib/os/finance";
-import { AGREEMENT_COLUMNS, AGREEMENT_KIND, AGREEMENT_STATUS, LETTER_COLUMNS, LETTER_STATUS, agreementActions, letterActions, type AgreementRow, type LegalAction, type LetterRow } from "@/lib/os/legal";
+import { AGREEMENT_COLUMNS, AGREEMENT_KIND, AGREEMENT_STATUS, LETTER_COLUMNS, LETTER_STATUS, SIGNING_STATUS, agreementActions, letterActions, type AgreementRow, type LegalAction, type LetterRow } from "@/lib/os/legal";
 import { cn } from "@/lib/utils";
 
 type Event = { id: number; at: string; actor_person_id: string | null; action: string; note: string | null };
@@ -42,7 +42,7 @@ export default function LegalRecordPage({ params }: { params: Promise<{ id: stri
   const actions = !leg.ready ? [] : l ? letterActions(l, legMe) : agreementActions(a!, legMe);
   const rule = (rules.data ?? []).find((r) => r.id === (l?.rule_id ?? a?.rule_id));
   const related = (l ?? a)!.related_type && (l ?? a)!.related_id ? { type: (l ?? a)!.related_type!, id: (l ?? a)!.related_id! } : null;
-  const relHref = related ? (related.type === "project" ? `/os/projects/${related.id}` : related.type === "partnership" ? `/os/partnerships/${related.id}` : `/os/requests/${related.id}`) : null;
+  const relHref = related ? (related.type === "project" ? `/os/projects/${related.id}` : related.type === "partnership" ? `/os/partnerships?open=${related.id}` : `/os/requests/${related.id}`) : null;
   const status = l ? LETTER_STATUS[l.status] : AGREEMENT_STATUS[a!.status];
 
   return (
@@ -59,6 +59,7 @@ export default function LegalRecordPage({ params }: { params: Promise<{ id: stri
             {l?.void_reason && <p className="mt-2 text-sm text-[#A12D2F]">Voided: {l.void_reason}. The number stays in the register and is never reused.</p>}
           </div>
           {actions.length > 0 && <Actions type={type} id={id} actions={actions} onEdit={() => setEditing(true)} onDone={reload} />}
+          <Signing type={type} id={id} row={(l ?? a)!} ready={l ? l.status === "issued" : a!.status === "active"} canAct={leg.operate || me.person.id === (l ? l.created_by : a!.created_by) || me.person.id === a?.owner_person_id} onDone={reload} />
           <Section title="Files in Google Drive"><LinkedDocuments type={type} id={id} /></Section>
           <EntityFeed type={type} id={id} />
         </div>
@@ -102,6 +103,58 @@ export default function LegalRecordPage({ params }: { params: Promise<{ id: stri
       {editing && l && <LetterSheet direction={l.direction} letter={l} onClose={() => { setEditing(false); reload(); }} />}
       {editing && a && <AgreementSheet agreement={a} onClose={() => { setEditing(false); reload(); }} />}
     </div>
+  );
+}
+
+type SignEvent = { id: number; from_status: string | null; to_status: string; note: string | null; file_url: string | null; actor_person_id: string | null; created_at: string };
+
+// Signing: who signs, when it went out, when it came back signed and the final file. Marking it signed needs the
+// file, the date and an explicit tick; nothing here is ever set automatically.
+function Signing({ type, id, row, ready, canAct, onDone }: { type: "letter" | "agreement"; id: string; row: LetterRow | AgreementRow; ready: boolean; canAct: boolean; onDone: () => void }) {
+  const { supabase } = useOsMe();
+  const dir = useDirectory();
+  const people = dir?.peopleById ?? new Map();
+  const log = useQuery<SignEvent[]>((s) => s.from("os_signing_events").select("id, from_status, to_status, note, file_url, actor_person_id, created_at").eq("entity_type", type).eq("entity_id", id).order("id"), [id]);
+  const [f, setF] = useState({ status: row.signing_status, parties: row.parties ?? "", signatories: (row.signatories ?? []).map((x) => [x.name, x.role, x.party].filter(Boolean).join(" · ")).join("\n"), sent_on: row.sent_on ?? "", signed_on: row.signed_on ?? "", file: row.signed_file_url ?? "", note: "", confirm: false });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const st = SIGNING_STATUS[row.signing_status] ?? { label: row.signing_status, tone: "neutral" as const };
+  const save = async () => {
+    setBusy(true); setErr(null);
+    const signatories = f.signatories.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => { const [name, role, party] = l.split("·").map((x) => x.trim()); return { name, role: role || undefined, party: party || undefined }; });
+    const { error } = await supabase.rpc("os_signing_update", { p_type: type, p_id: id, p: { status: f.status, parties: f.parties, signatories, sent_on: f.sent_on || null, signed_on: f.signed_on || null, signed_file_url: f.file || null, note: f.note || null, confirm_signed: f.confirm } });
+    setBusy(false);
+    if (error) return setErr(flError(error.message));
+    setF({ ...f, note: "", confirm: false }); log.reload(); onDone();
+  };
+  return (
+    <Section title="Signing" action={<Badge tone={st.tone}>{st.label}</Badge>}>
+      <div className={cn(panel, "space-y-3 p-4")} data-testid="os-legal-signing">
+        <div className="grid grid-cols-1 gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
+          <p><span className={muted}>Parties: </span>{row.parties || "—"}</p>
+          <p><span className={muted}>Sent: </span>{fmtDate(row.sent_on)}</p>
+          <p><span className={muted}>Signed: </span>{fmtDate(row.signed_on)}</p>
+          <p><span className={muted}>Signed file: </span>{row.signed_file_url ? <a className="underline" href={row.signed_file_url} target="_blank" rel="noopener noreferrer">Open</a> : "—"}</p>
+          {(row.signatories ?? []).length > 0 && <p className="sm:col-span-2"><span className={muted}>Signatories: </span>{row.signatories.map((x) => [x.name, x.role, x.party].filter(Boolean).join(", ")).join("; ")}</p>}
+        </div>
+        {!ready && <p className={cn("text-xs", muted)}>It can be sent for signature once it is approved and numbered.</p>}
+        {canAct && (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Field label="Signing status">{(fid) => <select id={fid} className={input} value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}>{Object.entries(SIGNING_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select>}</Field>
+            <Field label="Parties">{(fid) => <input id={fid} className={input} value={f.parties} onChange={(e) => setF({ ...f, parties: e.target.value })} placeholder="PT English Space Berkah Indonesia; Partner" />}</Field>
+            <Field label="Signatories" hint="One per line: Name · Role · Party" className="sm:col-span-2">{(fid) => <textarea id={fid} rows={2} className={input} value={f.signatories} onChange={(e) => setF({ ...f, signatories: e.target.value })} />}</Field>
+            <Field label="Sent on">{(fid) => <input id={fid} type="date" className={input} value={f.sent_on} onChange={(e) => setF({ ...f, sent_on: e.target.value })} />}</Field>
+            <Field label="Signed on">{(fid) => <input id={fid} type="date" className={input} value={f.signed_on} onChange={(e) => setF({ ...f, signed_on: e.target.value })} />}</Field>
+            <Field label="Final signed file (Drive link)" className="sm:col-span-2">{(fid) => <input id={fid} className={input} value={f.file} onChange={(e) => setF({ ...f, file: e.target.value })} placeholder="https://drive.google.com/…" />}</Field>
+            <Field label="Note" hint="Needed for declined or cancelled" className="sm:col-span-2">{(fid) => <input id={fid} className={input} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />}</Field>
+            {f.status === "signed" && <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" className="h-4 w-4" checked={f.confirm} onChange={(e) => setF({ ...f, confirm: e.target.checked })} />I confirm every party has signed and the file above is the final signed copy</label>}
+            <div className="sm:col-span-2"><button type="button" className={btnPrimary} disabled={busy} onClick={save} data-testid="os-legal-signing-save">Save signing</button></div>
+          </div>
+        )}
+        <ErrorLine message={err} />
+        {!!log.data?.length && <ol className="space-y-1 text-xs">{log.data.map((e) => <li key={e.id}>{personLabel(people, e.actor_person_id, "Someone")}: {SIGNING_STATUS[e.from_status ?? ""]?.label ?? e.from_status ?? "—"} → {SIGNING_STATUS[e.to_status]?.label ?? e.to_status}<span className={muted}> · {fmtDateTime(e.created_at)}{e.note ? ` · ${e.note}` : ""}</span></li>)}</ol>}
+      </div>
+    </Section>
   );
 }
 
