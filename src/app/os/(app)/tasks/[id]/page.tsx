@@ -11,6 +11,7 @@ import { LinkedDocuments } from "@/components/os/linked-docs";
 import { LinkedEvents } from "@/components/os/linked-events";
 import { PersonSelect } from "@/components/os/pickers";
 import { TaskPlanning } from "@/components/os/task-planning";
+import { SubmissionPanel } from "@/components/os/submission-panel";
 import { TASK_COLUMNS, TaskSheet, type TaskRow } from "@/components/os/work-forms";
 import { Avatar, Empty, ErrorLine, KeyValue, Loading, PageTitle, Section, Select, StatusBadge, btn, btnDanger, btnGhost, panel, ring } from "@/components/os/ui";
 import { TASK_STATUSES, companyName, fmtDate, fmtDateTime, isOpenTask, personLabel, relativeDue } from "@/lib/os/meta";
@@ -72,6 +73,7 @@ export default function TaskPage({ params }: { params: Promise<{ id: string }> }
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0 space-y-6">
+          <SubmissionPanel taskId={t.id} onChanged={() => task.reload()} />
           {(t.description || t.definition_of_done || t.blocker) && (
             <section className={cn(panel, "space-y-3 p-4 text-sm")}>
               {t.description && <div><h2 className="text-xs font-medium text-[#66768A]">Description</h2><p className="mt-1 whitespace-pre-wrap">{t.description}</p></div>}

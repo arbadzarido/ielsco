@@ -86,3 +86,34 @@ division-foundation 34) pass unchanged.
 6. GIF facts register still shows USD 899; the site uses USD 799 / 999 since 24 Nov: update `/os/gif` facts.
 7. Timeline items whose lead division was Community or Courses & Learning (TL-063–TL-080) need a new lead division.
 8. Approve the Handbook drafts (status "Draft for HQ Leaders review").
+
+## 7. Assignments, proof of work and review (29 Nov 2026)
+
+Migrations `20261215000000_company_os_submissions.sql` (additive) and `20261215010000_company_os_assignments_nov30.sql`
+(12 assignments, idempotent by `assignment_key`).
+
+- **Lifecycle on the existing statuses:** Assigned (Backlog/Ready) → Started (In Progress) → Under review (In Review)
+  → Revision requested (In Progress) → Approved (Done). A task with `submission_required` reaches In Review or Done only
+  through `os_task_submit` / `os_task_review`; a direct status change is refused for everyone (Cancel still works). Only
+  the creator, the reviewer, a founder, or a division lead who isn't the owner can change what must be submitted.
+- **Submissions:** `os_task_submissions` (rounds) + `os_task_submission_items` (Google Doc/Sheet/Drive folder links,
+  other links, PDF/Word/image/any file uploads, written explanation). Settings per task: accepted types, minimum files,
+  Drive link required, evidence required, review required, reviewer and chain. Every round stays readable.
+  Files are uploaded one per request (Vercel's ~4.5 MB body limit, so 4 MB per file) to
+  `<approved folder>/OS Submissions/<TSK-id> <title>` in Drive; larger files are shared as a Drive link.
+- **Review:** approve, request a revision (comment required), or approve and pass to another reviewer (a Director).
+  `os_task_review_events` keeps every step.
+- **Automatic start:** `auto_start_on` signals per task: `report_doc` (Create my report document), `document` (a
+  document linked to the task), `submission_upload`, `campaign_item`, `content_request` (a content brief),
+  `partnership`, `recruitment` (a candidate stage change), `creator`. The person's own action starts their open
+  assignment once; opening a page never does. `content_pillar`, `request_upload`, `checklist` are reserved for the
+  Creative/Growth release.
+- **Notifications:** `tracked` (the person's own "You've started / submitted", shown once as a small toast at the top
+  centre and kept in Notifications), `submission_new` (to the reviewer), `submission_reviewed` (to the owner).
+- **Board:** `/os/assignments` (view `os_assignment_board`): Manager reports · 30 Nov, Division assignments · 7 Dec,
+  Needs my review, Mine, All.
+- **Report template:** `src/lib/os/report-template.ts`; each Manager's copy comes from
+  `POST /os/api/tasks/[id]/report-doc` (Google Doc in the division's HQ folder, registered and linked to the task).
+  Founders file the master copy with `POST /os/api/tasks/report-template` (02.1 Master Templates, TPL-D24).
+- **Drive folders:** Company OS may now create subfolders inside approved route folders (`ensureFolder`, found again by
+  exact name). It still never renames, moves or deletes folders or changes sharing.

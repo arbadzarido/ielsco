@@ -1,4 +1,5 @@
 "use client";
+import { SUBMISSION_KINDS } from "@/lib/os/submissions";
 
 // Create and edit forms for projects and tasks, shown in a side sheet. The database decides what is allowed
 // (os_can_create / os_can_edit_*); a refusal is shown in plain words and nothing is saved.
@@ -121,8 +122,11 @@ export function TaskSheet({ open, onClose, onSaved, task, defaults }: {
       reviewer_person_id: task?.reviewer_person_id ?? "", status: task?.status ?? "Backlog", priority: task?.priority ?? "P3 Normal",
       due_date: task?.due_date ?? "", description: task?.description ?? "", definition_of_done: task?.definition_of_done ?? "",
       blocker: task?.blocker ?? "", sensitivity: task?.sensitivity ?? "Internal",
+      submission_required: "", submission_types: "", submission_min_files: "0", drive_link_required: "", evidence_required: "", review_required: "", submission_note: "", kind: "task",
     });
-  }, [open, task, defaults?.project_id, defaults?.company_code, defaults?.division_id, defaults?.owner_person_id, defCompany, me]);
+    if (task) supabase.from("os_tasks").select("kind, submission_required, submission_types, submission_min_files, drive_link_required, evidence_required, review_required, submission_note").eq("id", task.id).maybeSingle()
+      .then(({ data }) => { const d = data as Record<string, unknown> | null; if (d) setF((x) => ({ ...x, proof_loaded: "1", kind: String(d.kind ?? "task"), submission_required: d.submission_required ? "1" : "", submission_types: ((d.submission_types as string[]) ?? []).join(","), submission_min_files: String(d.submission_min_files ?? 0), drive_link_required: d.drive_link_required ? "1" : "", evidence_required: d.evidence_required ? "1" : "", review_required: d.review_required ? "1" : "", submission_note: String(d.submission_note ?? "") })); });
+  }, [open, task, defaults?.project_id, defaults?.company_code, defaults?.division_id, defaults?.owner_person_id, defCompany, me, supabase]);
   const set = (k: string) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   const isSub = Boolean(task?.parent_task_id ?? defaults?.parent_task_id);
 
@@ -135,6 +139,14 @@ export function TaskSheet({ open, onClose, onSaved, task, defaults }: {
       blocker: blank(f.blocker), sensitivity: f.sensitivity, division_id: blank(f.division_id),
     };
     if (!isSub) row.project_id = blank(f.project_id);
+    // Proof of work: sent only when it is on, or when it was on before (so turning it off is saved).
+    if (task ? f.proof_loaded : f.submission_required) {
+      Object.assign(row, {
+        kind: f.kind || "task", submission_required: Boolean(f.submission_required), submission_types: (f.submission_types ?? "").split(",").filter(Boolean),
+        submission_min_files: Math.max(0, Math.min(50, Number(f.submission_min_files) || 0)), drive_link_required: Boolean(f.drive_link_required),
+        evidence_required: Boolean(f.evidence_required), review_required: Boolean(f.review_required), submission_note: blank(f.submission_note ?? ""),
+      });
+    }
     // Sent only when the division has subdivisions, so nothing changes for divisions without them.
     if (activeSubs.length) row.subdivision_id = activeSubs.some((s) => String(s.id) === f.subdivision_id) ? Number(f.subdivision_id) : null;
     const res = task
@@ -163,6 +175,28 @@ export function TaskSheet({ open, onClose, onSaved, task, defaults }: {
         <Field label="Sensitivity">{(id) => <Select id={id} value={f.sensitivity ?? ""} onChange={set("sensitivity")} options={SENSITIVITIES} />}</Field>
         <Field label="Description" className="sm:col-span-2">{(id) => <textarea id={id} rows={3} className={input} value={f.description ?? ""} onChange={(e) => set("description")(e.target.value)} />}</Field>
         <Field label="Definition of done" className="sm:col-span-2">{(id) => <textarea id={id} rows={2} className={input} value={f.definition_of_done ?? ""} onChange={(e) => set("definition_of_done")(e.target.value)} />}</Field>
+        <fieldset className="rounded-lg border border-[#E6E9EE] p-3 sm:col-span-2" data-testid="os-task-proof">
+          <legend className="px-1 text-xs font-semibold text-[#3A4B60]">Proof of work</legend>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4" checked={Boolean(f.submission_required)} onChange={(e) => set("submission_required")(e.target.checked ? "1" : "")} data-testid="os-task-proof-required" />A submission is required before this task can be completed</label>
+          {f.submission_required && (
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <p className="mb-1 text-xs font-medium text-[#66768A]">Accepted (none ticked = anything)</p>
+                <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+                  {SUBMISSION_KINDS.map((k) => { const on = (f.submission_types ?? "").split(",").includes(k.value); return (
+                    <label key={k.value} className="flex items-center gap-1.5 text-sm"><input type="checkbox" className="h-4 w-4" checked={on} onChange={(e) => { const cur = (f.submission_types ?? "").split(",").filter(Boolean); set("submission_types")((e.target.checked ? [...cur, k.value] : cur.filter((x) => x !== k.value)).join(",")); }} />{k.label}</label>
+                  ); })}
+                </div>
+              </div>
+              <Field label="Files expected (minimum)">{(id) => <input id={id} type="number" min={0} max={50} className={input} value={f.submission_min_files ?? "0"} onChange={(e) => set("submission_min_files")(e.target.value)} />}</Field>
+              <Field label="Type">{(id) => <Select id={id} value={f.kind ?? "task"} onChange={set("kind")} options={[{ value: "task", label: "Task" }, { value: "assignment", label: "Assignment (tracked on the board)" }, { value: "report", label: "Report (tracked on the board)" }]} />}</Field>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4" checked={Boolean(f.drive_link_required)} onChange={(e) => set("drive_link_required")(e.target.checked ? "1" : "")} />Google Drive link required</label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4" checked={Boolean(f.evidence_required)} onChange={(e) => set("evidence_required")(e.target.checked ? "1" : "")} />Supporting evidence required</label>
+              <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" className="h-4 w-4" checked={Boolean(f.review_required)} onChange={(e) => set("review_required")(e.target.checked ? "1" : "")} />The reviewer must approve it (set the reviewer above)</label>
+              <Field label="What to submit, in words" className="sm:col-span-2">{(id) => <input id={id} className={input} value={f.submission_note ?? ""} onChange={(e) => set("submission_note")(e.target.value)} placeholder="e.g. 9 PNG slides and one PDF preview, in the request's Drive folder" />}</Field>
+            </div>
+          )}
+        </fieldset>
         {f.status === "Blocked" && <Field label="What is blocking it?" className="sm:col-span-2">{(id) => <input id={id} className={input} value={f.blocker ?? ""} onChange={(e) => set("blocker")(e.target.value)} />}</Field>}
       </div>
       <div className="mt-4"><ErrorLine message={err} /></div>

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  ArrowLeft, BarChart3, BookOpen, Bot, Briefcase, CalendarDays, CalendarRange, CheckSquare, ChevronsLeft, ChevronsRight, ChevronDown, FileText, Handshake,
+  ArrowLeft, BarChart3, BookOpen, Bot, ClipboardCheck, Briefcase, CalendarDays, CalendarRange, CheckSquare, ChevronsLeft, ChevronsRight, ChevronDown, FileText, Handshake,
   FolderKanban, Hash, Home, Inbox, KeyRound, Layers, LineChart, LogOut, Mail, Megaphone, Menu, PenLine, PiggyBank, Plane, ScrollText, Settings, Shield, Target, UserPlus, Users, Wallet, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -17,6 +17,7 @@ import { ChoiceProvider } from "./dialogs";
 import { ElcoAssistant } from "./assistant/ElcoAssistant";
 import { AssistantPageProvider } from "./assistant/page-context";
 import { NotificationsButton } from "./notifications";
+import { TrackingToasts } from "./tracking-toasts";
 import { useRecruitmentAccess } from "./recruitment-access";
 import { useMyWorkspaces } from "./workspaces";
 import { accessLabel, workspaceFromPath, workspaceHref, workspaceNav, type WsNavItem } from "@/lib/os/workspaces";
@@ -44,6 +45,7 @@ const NAV: { group?: string; items: NavItem[] }[] = [
   ] },
   { group: "Work", items: [
     { href: "/os/tasks?view=all", label: "Tasks", icon: CheckSquare },
+    { href: "/os/assignments", label: "Assignments", icon: ClipboardCheck, match: /^\/os\/assignments/ },
     { href: "/os/projects", label: "Projects", icon: Briefcase },
     { href: "/os/calendar", label: "Calendar", icon: CalendarDays },
     { href: "/os/documents", label: "Documents", icon: FileText },
@@ -362,6 +364,7 @@ function Frame({ children }: { children: ReactNode }) {
         </div>
       </main>
       <ElcoAssistant />
+      <TrackingToasts />
     </div>
   );
 }
