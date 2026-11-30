@@ -1,61 +1,87 @@
-// IELScourse product lines: Collective (public group), Studio (small group), One (private 1-on-1).
-// Prices approved by the founder on 22 Nov 2026. One's packages and payment rules live in src/components/tutoring/packages.ts
-// and src/lib/tutoring/payments.ts and are unchanged. Collective and Studio are monthly memberships assigned to a cohort by the
-// IELSco team; registration is by WhatsApp until the cohort dashboard ships (see docs/IELSCOURSE-ARCHITECTURE.md).
+// IELScourse packages: the single source of truth for names, prices and what each month includes. The public page, the
+// registration form, the order summary and the learner dashboard all read from here. The database (course_plans, migration
+// 20261219000000) holds the same prices and is what checkout charges; tests/ielscourse-journey.test.mjs keeps them equal.
+//
+// Structure approved by the founder on 30 Nov 2026: every package includes the same 8 public group class sessions a month.
+// Studio and One ADD 4 sessions on top; they never replace the public classes.
 import { WHATSAPP_URL } from "@/data/courses";
-
-export const COLLECTIVE_MONTHLY_IDR = 199000;
-export const STUDIO_MONTHLY_IDR = 399000;
 
 export type ProductId = "collective" | "studio" | "one";
 
+export const COLLECTIVE_MONTHLY_IDR = 199000;
+export const STUDIO_MONTHLY_IDR = 399000;
+export const ONE_MONTHLY_IDR = 549000;
+export const PUBLIC_SESSIONS_PER_MONTH = 8;
+export const EXTRA_SESSIONS_PER_MONTH = 4;
+
 export const IELSCOURSE_TAGLINE = "Learn English. Practice Daily. Connect Globally.";
 
-export const PRODUCT_CARDS = [
+export interface Package {
+  id: ProductId;
+  name: string;
+  kind: string;
+  priceIdr: number;
+  price: string;
+  /** One line that answers "who is this for". */
+  forWho: string;
+  /** What is added on top of the 8 public sessions (null for Collective). */
+  extra: { sessions: number; label: string; detail: string } | null;
+  points: string[];
+  cta: string;
+}
+
+export const PACKAGES: Package[] = [
   {
-    id: "collective" as const, name: "Collective", kind: "Public Group Classes", anchor: "#collective", cta: "Explore Collective",
-    price: "Rp199,000", per: "per month",
-    points: ["3 live classes a week", "Structured General English curriculum", "Group conversation practice", "Elco AI included while you are a member", "IELS Circle included"],
+    id: "collective", name: "Collective", kind: "Public Group Classes", priceIdr: COLLECTIVE_MONTHLY_IDR, price: "Rp199,000",
+    forWho: "Structured classes and regular speaking practice at the lowest price.",
+    extra: null,
+    points: ["8 public group class sessions a month", "Structured General English curriculum", "Group conversation practice", "Elco AI while you are an active member", "IELS Circle included"],
+    cta: "Choose Collective",
   },
   {
-    id: "studio" as const, name: "Studio", kind: "Semi-Private Small Group", anchor: "#studio", cta: "Explore Studio",
-    price: "Rp399,000", per: "per month",
-    points: ["4 live sessions a month", "3 to 5 students per group", "More personal tutor attention", "Structured learning plan", "Elco AI included while you are a member", "IELS Circle included"],
+    id: "studio", name: "Studio", kind: "Semi-Private Small Group", priceIdr: STUDIO_MONTHLY_IDR, price: "Rp399,000",
+    forWho: "The same public classes, plus a small group where the tutor knows your work.",
+    extra: { sessions: EXTRA_SESSIONS_PER_MONTH, label: "4 semi-private sessions", detail: "in a group of 3 to 5 students" },
+    points: ["4 extra semi-private sessions a month", "3 to 5 students per semi-private group", "More personal tutor attention", "Structured learning plan", "Elco AI while you are an active member", "IELS Circle included"],
+    cta: "Choose Studio",
   },
   {
-    id: "one" as const, name: "One", kind: "Private 1-on-1 Tutoring", anchor: "#one", cta: "Explore Private Tutoring",
-    price: "From Rp179,000", per: "per package",
-    points: ["Personalised learning with a dedicated mentor", "You propose times, your mentor confirms", "Personal learning roadmap and feedback", "1 month of Elco AI included", "IELS Circle access with your package"],
+    id: "one", name: "One", kind: "Private 1-on-1 Tutoring", priceIdr: ONE_MONTHLY_IDR, price: "Rp549,000",
+    forWho: "The same public classes, plus private sessions built around your goal.",
+    extra: { sessions: EXTRA_SESSIONS_PER_MONTH, label: "4 private 1-on-1 sessions", detail: "with a dedicated mentor" },
+    points: ["4 extra private 1-on-1 sessions a month", "Personalised learning with a dedicated mentor", "Personal learning roadmap and feedback", "Flexible times: you propose, your mentor confirms", "1 month of Elco AI included", "IELS Circle included"],
+    cta: "Choose One",
   },
 ];
+
+export const pkg = (id: ProductId) => PACKAGES.find((p) => p.id === id)!;
+
+/** "8 public sessions" or "8 public + 4 private sessions": the line every surface uses for what a month contains. */
+export function monthContents(id: ProductId) {
+  const p = pkg(id);
+  return p.extra ? `${PUBLIC_SESSIONS_PER_MONTH} public group sessions + ${p.extra.label}` : `${PUBLIC_SESSIONS_PER_MONTH} public group sessions`;
+}
+export const sessionsPerMonth = (id: ProductId) => PUBLIC_SESSIONS_PER_MONTH + (pkg(id).extra?.sessions ?? 0);
 
 export const COMPARISON_ROWS: { feature: string; collective: string; studio: string; one: string }[] = [
-  { feature: "Learning format", collective: "Public group", studio: "Small group", one: "1-on-1" },
-  { feature: "Group size", collective: "Up to 20", studio: "3 to 5", one: "1" },
-  { feature: "Live sessions", collective: "3 a week (target 12 a month)", studio: "1 a week (target 4 a month)", one: "By package: 2, 4 or 8" },
-  { feature: "Personalised learning", collective: "Group level", studio: "More focused", one: "Fully individual" },
-  { feature: "Tutor feedback", collective: "Class level", studio: "More individual", one: "Personalised" },
-  { feature: "Learning roadmap", collective: "General curriculum", studio: "Group learning plan", one: "Individual roadmap" },
-  { feature: "Elco AI", collective: "While membership is active", studio: "While membership is active", one: "1 month" },
-  { feature: "IELS Circle", collective: "Included", studio: "Included", one: "With your package" },
-  { feature: "Pricing", collective: "Rp199,000 a month", studio: "Rp399,000 a month", one: "Rp179,000 / 329,000 / 599,000 per package" },
+  { feature: "Public group classes", collective: "8 a month", studio: "8 a month", one: "8 a month" },
+  { feature: "Extra sessions", collective: "None", studio: "4 semi-private a month", one: "4 private 1-on-1 a month" },
+  { feature: "Sessions in a month", collective: "8", studio: "12", one: "12" },
+  { feature: "Extra-session group size", collective: "Not included", studio: "3 to 5 students", one: "Just you" },
+  { feature: "Tutor feedback", collective: "In class", studio: "More individual", one: "Personal, every session" },
+  { feature: "Learning plan", collective: "General curriculum for your level", studio: "Small-group learning plan", one: "Personal roadmap" },
+  { feature: "Scheduling", collective: "Fixed class times", studio: "Fixed class + group times", one: "Fixed class + times you agree with your mentor" },
+  { feature: "Elco AI", collective: "While your month is active", studio: "While your month is active", one: "1 month included" },
+  { feature: "IELS Circle", collective: "Included", studio: "Included", one: "Included" },
+  { feature: "Price", collective: "Rp199,000 a month", studio: "Rp399,000 a month", one: "Rp549,000 a month" },
 ];
 
-export const PATHS: { id: ProductId; name: string; text: string; cta: string; anchor: string }[] = [
-  { id: "collective", name: "Collective", text: "Choose this if you want affordable, structured group learning and regular English practice.", cta: "Join Collective", anchor: "#collective" },
-  { id: "studio", name: "Studio", text: "Choose this if you want a smaller group and more personal interaction with a tutor.", cta: "Join Studio", anchor: "#studio" },
-  { id: "one", name: "One", text: "Choose this if you need individual attention, personalised feedback, or focused preparation for a specific goal.", cta: "Start Private Tutoring", anchor: "#one" },
-];
+export const PRODUCT_LABEL: Record<ProductId, string> = { collective: "IELScourse Collective", studio: "IELScourse Studio", one: "IELScourse One" };
 
-export function joinUrl(p: "collective" | "studio") {
-  const name = p === "collective" ? "Collective (Rp199,000/month)" : "Studio (Rp399,000/month)";
-  const msg = `Hi IELSco, I'd like to join IELScourse ${name}. My English level and goal: `;
-  return `${WHATSAPP_URL}?text=${encodeURIComponent(msg)}`;
-}
-export function waitlistUrl(p: "collective" | "studio") {
-  const msg = `Hi IELSco, please add me to the waiting list for the next IELScourse ${p === "collective" ? "Collective" : "Studio"} cohort. My preferred days and times: `;
-  return `${WHATSAPP_URL}?text=${encodeURIComponent(msg)}`;
-}
 export function helpMeChooseUrl() {
   return `${WHATSAPP_URL}?text=${encodeURIComponent("Hi IELSco, I'm not sure whether IELScourse Collective, Studio or One fits me. My goal and level: ")}`;
+}
+export function waitlistUrl(p: ProductId) {
+  const msg = `Hi IELSco, please add me to the waiting list for the next IELScourse ${pkg(p).name} class. My level and preferred days and times: `;
+  return `${WHATSAPP_URL}?text=${encodeURIComponent(msg)}`;
 }

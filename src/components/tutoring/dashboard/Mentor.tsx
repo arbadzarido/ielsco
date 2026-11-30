@@ -13,7 +13,7 @@ import { useTutoringRole } from "./useStaff";
 import { Notifications } from "./Notifications";
 
 type Row = {
-  enrolment_id: string; student_id: string; student_name: string; student_email: string; package_code: "starter" | "growth" | "intensive"; status: keyof typeof STATUS_LABEL;
+  enrolment_id: string; student_id: string; student_name: string; student_email: string; package_code: keyof typeof PACKAGE_LABEL; status: keyof typeof STATUS_LABEL;
   sessions_total: number; sessions_completed: number; total_price_idr: number; paid_idr: number; next_label: string | null; next_amount_idr: number | null; next_due: string | null;
   activated_at: string | null; created_at: string; open_requests: number; last_session: string | null; elco_access_status: string; elco_access_expires_at: string | null; invoice_no: string; payment_option: string;
 };

@@ -16,10 +16,11 @@ export class CourseError extends Error {
 }
 
 export type Product = "collective" | "studio" | "one";
+// Monthly membership for any package (cohort = public class group for Collective/One, semi-private group for Studio), or an
+// open instalment of a legacy One package bought before 30 Nov 2026.
 export type CheckoutInput =
-  | { product: "collective" | "studio"; cohort_id: string }
-  | { product: "one"; instalment_id: string; agreed: boolean }
-  | { product: "one"; package: "starter" | "growth" | "intensive"; option: "full" | "deposit"; agreed: boolean };
+  | { product: Product; cohort_id: string; registration_id?: string | null }
+  | { product: "one"; instalment_id: string; agreed: boolean };
 
 export interface OrderRow {
   order_id: string; product: Product; student_id: string; plan_code: string | null; cohort_id: string | null; renewal_of: string | null;
@@ -50,6 +51,7 @@ export const orderOut = (o: OrderRow) => ({
 const MESSAGES: Record<string, [number, string]> = {
   plan_unavailable: [404, "This class can't be bought right now."],
   unknown_cohort: [404, "That class group doesn't exist."],
+  cohort_not_ready: [409, "That small group isn't ready for new students yet. Join the waiting list and we'll offer you a place."],
   cohort_not_open: [409, "That class group isn't open for new students. Join the waiting list and we'll offer you the next one."],
   cohort_closed: [409, "That class group has closed."],
   cohort_full: [409, "That class group is full. Join the waiting list and we'll offer you the next seat or group."],
@@ -79,19 +81,11 @@ export async function startCheckout(user: User, input: CheckoutInput) {
     throw new CourseError(503, "payments_unavailable", "Online payment isn't open yet. Please contact the team on WhatsApp.");
   }
   const c = db();
-  let instalment: string | null = null;
-  if (input.product === "one") {
-    if ("instalment_id" in input) instalment = input.instalment_id;
-    else {
-      const { data: enrolment, error } = await c.rpc("course_self_enrol_one", { p_student: user.id, p_package: input.package, p_option: input.option, p_exam_deadline: null });
-      if (error) throw fromDb(error.message);
-      const { data: first } = await c.from("tutoring_instalments").select("id").eq("enrolment_id", enrolment as string).eq("seq", 1).single();
-      instalment = first?.id ?? null;
-    }
-  }
+  const legacy = "instalment_id" in input;
   const { data, error } = await c.rpc("course_create_order", {
-    p_student: user.id, p_product: input.product, p_cohort: input.product === "one" ? null : input.cohort_id, p_instalment: instalment,
-    p_order_id: newCourseOrderId(), p_environment: g.env, p_ttl_min: COURSE_ORDER_TTL_MIN, p_agreed: input.product === "one" ? input.agreed : false,
+    p_student: user.id, p_product: input.product, p_cohort: legacy ? null : input.cohort_id, p_instalment: legacy ? input.instalment_id : null,
+    p_order_id: newCourseOrderId(), p_environment: g.env, p_ttl_min: COURSE_ORDER_TTL_MIN, p_agreed: legacy ? input.agreed : false,
+    p_registration: legacy ? null : input.registration_id ?? null,
   });
   if (error) throw fromDb(error.message);
   const o = data as OrderRow;
@@ -242,15 +236,26 @@ export async function isAdmin(user: User): Promise<boolean> {
   return data?.role === "admin";
 }
 
-// Open class groups with the seats still free (public: names, schedules and counts only).
+// Open class groups with the seats still free (public: names, schedules, levels and counts only; never the meeting link).
+// A semi-private (Studio) group is listed with its public class; its seats are the lower of the two.
 export async function openCohorts() {
   const c = adminClient();
   if (!c) return [];
-  const { data } = await c.from("course_cohorts").select("id, product, name, capacity, schedule_text, starts_on, tutor_name").eq("status", "open").order("starts_on", { ascending: true, nullsFirst: false });
-  const out = [];
-  for (const k of data ?? []) {
+  const { data } = await c.from("course_cohorts").select("id, product, name, capacity, schedule_text, starts_on, tutor_name, level, public_cohort_id")
+    .eq("status", "open").order("starts_on", { ascending: true, nullsFirst: false });
+  const rows = data ?? [];
+  const left = new Map<string, number>();
+  await Promise.all(rows.map(async (k) => {
     const { data: taken } = await c.rpc("course_seats_taken", { p_cohort: k.id, p_except_student: null });
-    out.push({ ...k, seats_left: Math.max(0, k.capacity - Number(taken ?? 0)) });
+    left.set(k.id, Math.max(0, k.capacity - Number(taken ?? 0)));
+  }));
+  const out = [];
+  for (const k of rows) {
+    if (k.product === "studio") {
+      const pub = rows.find((x) => x.id === k.public_cohort_id);
+      if (!pub) continue; // its public class isn't open: not for sale
+      out.push({ ...k, seats_left: Math.min(left.get(k.id) ?? 0, left.get(pub.id) ?? 0), public_class: { id: pub.id, name: pub.name, schedule_text: pub.schedule_text, starts_on: pub.starts_on } });
+    } else out.push({ ...k, seats_left: left.get(k.id) ?? 0, public_class: null });
   }
   return out;
 }
@@ -258,6 +263,6 @@ export async function openCohorts() {
 export async function coursePlans() {
   const c = adminClient();
   if (!c) return [];
-  const { data } = await c.from("course_plans").select("code, product, name, price_idr, period_months, capacity_max, billing_enabled").order("price_idr");
+  const { data } = await c.from("course_plans").select("code, product, name, price_idr, period_months, capacity_max, billing_enabled, public_sessions, extra_sessions, extra_format").order("price_idr");
   return data ?? [];
 }

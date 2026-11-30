@@ -8,7 +8,6 @@ import { cn } from "@/lib/utils";
 import { pageMetadata } from "@/lib/seo";
 import { elcoHref } from "@/lib/elco";
 import { TutoringPanel } from "@/components/tutoring/TutoringPanel";
-import { TUTOR_PRICE_LABEL } from "@/components/tutoring/links";
 import { GifFeature } from "@/components/gif-public/GifFeature";
 
 export const metadata: Metadata = pageMetadata({
@@ -38,7 +37,7 @@ const GROUPS: { title: string; intro: string; items: Item[] }[] = [
   {
     title: "Go deeper", intro: "Human support and programs with a clear outcome.",
     items: [
-      { icon: GraduationCap, name: "Private tutoring", text: "One-to-one sessions with an IELSco tutor, on top of learning with Elco AI. Request a session when you need one.", href: "/products/courses", cost: TUTOR_PRICE_LABEL },
+      { icon: GraduationCap, name: "IELScourse", text: "Live English classes by CEFR level (A1 to C1), with Elco AI and IELS Circle. Collective, Studio or One.", href: "/products/courses", cost: "From Rp199,000 a month" },
       { icon: School, name: "IELS for Schools", text: "Sessions and workshops planned with your school.", href: "/school", cost: "Quoted per school" },
     ],
   },

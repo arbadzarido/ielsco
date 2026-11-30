@@ -18,7 +18,8 @@ type Order = {
   invoice_no: string; receipt_no: string | null; payment_type: string | null; midtrans_transaction_id: string | null; created_at: string; paid_at: string | null;
   needs_review: boolean; review_reason: string | null; cohort_id: string | null;
 };
-type Cohort = { id: string; product: "collective" | "studio"; name: string; capacity: number; status: string; schedule_text: string | null; starts_on: string | null; meeting_url: string | null; tutor_name: string | null };
+type Cohort = { id: string; product: "collective" | "studio"; name: string; capacity: number; status: string; schedule_text: string | null; starts_on: string | null; meeting_url: string | null; tutor_name: string | null; level: string | null; public_cohort_id: string | null };
+type Reg = { id: string; student_id: string; full_name: string; email: string; whatsapp: string; current_level: string; placement_level: string | null; transition: string; purpose: string; main_skill: string; package: string; preferred_schedule: string | null; status: string; created_at: string };
 type Membership = { id: string; student_id: string; product: string; cohort_id: string; period_start: string; period_end: string; status: string };
 type Ent = { id: string; membership_id: string; student_id: string; kind: string; status: string; ends_at: string };
 type Wait = { id: string; product: string; student_id: string; preferred_times: string | null; created_at: string };
@@ -41,26 +42,27 @@ function Gate({ supabase }: { supabase: SupabaseClient }) {
 function Centre({ supabase }: { supabase: SupabaseClient }) {
   const fmt = useLocalFormat();
   const { cfg } = useCourseConfig();
-  const [d, setD] = useState<{ orders: Order[]; cohorts: Cohort[]; members: Membership[]; ents: Ent[]; wait: Wait[]; names: Record<string, string> } | null>(null);
+  const [d, setD] = useState<{ orders: Order[]; cohorts: Cohort[]; members: Membership[]; ents: Ent[]; wait: Wait[]; names: Record<string, string>; regs: Reg[] } | null>(null);
   const [err, setErr] = useState("");
   const [f, setF] = useState({ product: "", status: "", q: "", from: "", to: "" });
   const [events, setEvents] = useState<{ id: string; rows: Event[] } | null>(null);
   const [note, setNote] = useState("");
 
   const load = useCallback(async () => {
-    const [o, c, m, e, w] = await Promise.all([
+    const [o, c, m, e, w, r] = await Promise.all([
       supabase.from("course_payment_orders").select("*").order("created_at", { ascending: false }).limit(500),
       supabase.from("course_cohorts").select("*").order("created_at", { ascending: false }),
       supabase.from("course_memberships").select("id, student_id, product, cohort_id, period_start, period_end, status").order("period_end", { ascending: false }),
       supabase.from("course_entitlements").select("id, membership_id, student_id, kind, status, ends_at").eq("kind", "elco_ai"),
-      supabase.from("course_waitlist").select("id, product, student_id, preferred_times, created_at").eq("status", "waiting").order("created_at"),
+      supabase.from("course_waitlist").select("id, product, student_id, preferred_times, level, created_at").eq("status", "waiting").order("created_at"),
+      supabase.from("course_registrations").select("*").order("created_at", { ascending: false }).limit(100),
     ]);
     const bad = o.error || c.error || m.error || e.error || w.error;
     if (bad) { setErr(bad.message); return; }
     const ids = [...new Set([...(o.data ?? []), ...(m.data ?? []), ...(w.data ?? [])].map((x) => x.student_id as string))];
     const u = ids.length ? await supabase.from("users").select("id, full_name, email").in("id", ids) : { data: [] };
     const names = Object.fromEntries(((u.data ?? []) as { id: string; full_name: string | null; email: string | null }[]).map((x) => [x.id, x.full_name || x.email || x.id.slice(0, 8)]));
-    setD({ orders: (o.data ?? []) as Order[], cohorts: (c.data ?? []) as Cohort[], members: (m.data ?? []) as Membership[], ents: (e.data ?? []) as Ent[], wait: (w.data ?? []) as Wait[], names });
+    setD({ orders: (o.data ?? []) as Order[], cohorts: (c.data ?? []) as Cohort[], members: (m.data ?? []) as Membership[], ents: (e.data ?? []) as Ent[], wait: (w.data ?? []) as Wait[], names, regs: (r.error ? [] : r.data ?? []) as Reg[] });
   }, [supabase]);
   useEffect(() => { void load(); }, [load]);
 
@@ -168,14 +170,26 @@ function Centre({ supabase }: { supabase: SupabaseClient }) {
 
       <section className={cn(card, "mt-6 p-5")} aria-label="Waiting list">
         <h2 className="text-xl font-bold">Waiting list</h2>
-        {d.wait.length === 0 ? <p className="mt-2 text-base">Nobody waiting.</p> : <ul className="mt-2">{d.wait.map((w) => <li key={w.id} className="py-1">{PRODUCT_NAME[w.product as "collective"]} · {d.names[w.student_id]} · {w.preferred_times || "no preference"} · since {fmt.date(w.created_at)}</li>)}</ul>}
+        {d.wait.length === 0 ? <p className="mt-2 text-base">Nobody waiting.</p> : <ul className="mt-2">{d.wait.map((w) => <li key={w.id} className="py-1">{PRODUCT_NAME[w.product as "collective"]}{(w as Wait & { level?: string | null }).level ? ` · ${(w as Wait & { level?: string | null }).level}` : ""} · {d.names[w.student_id]} · {w.preferred_times || "no preference"} · since {fmt.date(w.created_at)}</li>)}</ul>}
+      </section>
+      <section className={cn(card, "mt-6 p-5")} aria-label="Registrations" data-testid="admin-registrations">
+        <h2 className="text-xl font-bold">Registrations</h2>
+        <p className="mt-1 text-sm text-[#2F4157]/70">What learners told us before paying. Waitlisted learners have no open class for their package and level yet.</p>
+        {d.regs.length === 0 ? <p className="mt-2 text-base">No registrations yet.</p> : (
+          <ul className="mt-2 divide-y divide-[#E3E7ED]">{d.regs.map((r) => (
+            <li key={r.id} className="py-2 text-base">
+              <strong>{r.full_name}</strong> · {PRODUCT_NAME[r.package as "collective"]} · {r.transition} <span className={tag}>{r.status}</span>
+              <span className="block text-sm text-[#2F4157]/75">{r.email} · WhatsApp {r.whatsapp} · level {r.current_level}{r.placement_level ? ` (placement ${r.placement_level})` : ""} · {r.purpose} · {r.main_skill}{r.preferred_schedule ? ` · prefers ${r.preferred_schedule}` : ""} · {fmt.date(r.created_at)}</span>
+            </li>))}</ul>
+        )}
       </section>
       <p className="mt-6 text-sm text-[#2F4157]/70">Bank-transfer exceptions for One are verified in the <Link className="underline" href="/dashboard/tutoring/mentor">mentor dashboard</Link>; online payments never need it.</p>
     </>
   );
 }
 
-const EMPTY = { id: "", product: "collective" as "collective" | "studio", name: "", capacity: 20, status: "draft", schedule: "", starts_on: "", meeting_url: "", tutor_name: "" };
+const EMPTY = { id: "", product: "collective" as "collective" | "studio", name: "", capacity: 20, status: "draft", schedule: "", starts_on: "", meeting_url: "", tutor_name: "", level: "", public_cohort_id: "" };
+const LEVEL_OPTIONS = ["A1-A2", "A2-B1", "B1-B2", "B2-C1"];
 
 function Cohorts({ supabase, cohorts, seats, onChange }: { supabase: SupabaseClient; cohorts: Cohort[]; seats: (c: Cohort) => number; onChange: () => void }) {
   const [f, setF] = useState(EMPTY);
@@ -185,17 +199,20 @@ function Cohorts({ supabase, cohorts, seats, onChange }: { supabase: SupabaseCli
       <h2 className="text-xl font-bold">Class groups and seats</h2>
       <ul className="mt-2 divide-y divide-[#E3E7ED]">{cohorts.map((c) => (
         <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-          <span><strong>{c.name}</strong> · {PRODUCT_NAME[c.product]} · {seats(c)}/{c.capacity} seats · {c.status} · {c.schedule_text ?? "no schedule yet"}</span>
-          <button className={btnSecondary} onClick={() => setF({ id: c.id, product: c.product, name: c.name, capacity: c.capacity, status: c.status, schedule: c.schedule_text ?? "", starts_on: c.starts_on ?? "", meeting_url: c.meeting_url ?? "", tutor_name: c.tutor_name ?? "" })}>Edit</button>
+          <span><strong>{c.name}</strong> · {c.product === "studio" ? "Semi-private group (Studio)" : "Public class (all packages)"}{c.level ? ` · ${c.level}` : ""}{c.public_cohort_id ? ` · public class: ${cohorts.find((x) => x.id === c.public_cohort_id)?.name ?? "?"}` : ""} · {seats(c)}/{c.capacity} seats · {c.status} · {c.schedule_text ?? "no schedule yet"}</span>
+          <button className={btnSecondary} onClick={() => setF({ id: c.id, product: c.product, name: c.name, capacity: c.capacity, status: c.status, schedule: c.schedule_text ?? "", starts_on: c.starts_on ?? "", meeting_url: c.meeting_url ?? "", tutor_name: c.tutor_name ?? "", level: c.level ?? "", public_cohort_id: c.public_cohort_id ?? "" })}>Edit</button>
         </li>))}</ul>
       <form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={async (ev) => {
         ev.preventDefault(); setMsg("");
         const { error } = await supabase.rpc("course_admin_save_cohort", { p_id: f.id || null, p_product: f.product, p_name: f.name, p_capacity: Number(f.capacity), p_status: f.status,
-          p_schedule: f.schedule, p_starts_on: f.starts_on || null, p_meeting_url: f.meeting_url, p_tutor_name: f.tutor_name });
-        if (error) setMsg(/open_needs_schedule/.test(error.message) ? "An open group needs a confirmed schedule." : /capacity/.test(error.message) ? "Capacity: Collective up to 20, Studio up to 5, and not below current members." : error.message);
+          p_schedule: f.schedule, p_starts_on: f.starts_on || null, p_meeting_url: f.meeting_url, p_tutor_name: f.tutor_name,
+          p_level: f.level || null, p_public_cohort: f.product === "studio" ? f.public_cohort_id || null : null });
+        if (error) setMsg(/open_needs_schedule/.test(error.message) ? "An open group needs a confirmed schedule." : /capacity/.test(error.message) ? "Capacity: public class up to 20, semi-private group up to 5, and not below current members." : /studio_needs_public_class/.test(error.message) ? "A semi-private group needs the public class its members attend before it can open." : error.message);
         else { setMsg("Saved."); setF(EMPTY); onChange(); }
       }}>
-        <label><span className={labelClass}>Product</span><select className={inputClass} value={f.product} disabled={!!f.id} onChange={(e) => setF({ ...f, product: e.target.value as "collective", capacity: e.target.value === "studio" ? 5 : 20 })}><option value="collective">Collective</option><option value="studio">Studio</option></select></label>
+        <label><span className={labelClass}>Product</span><select className={inputClass} value={f.product} disabled={!!f.id} onChange={(e) => setF({ ...f, product: e.target.value as "collective", capacity: e.target.value === "studio" ? 5 : 20 })}><option value="collective">Public class (Collective, Studio and One attend)</option><option value="studio">Semi-private group (Studio extra sessions)</option></select></label>
+        <label><span className={labelClass}>CEFR level</span><select className={inputClass} value={f.level} onChange={(e) => setF({ ...f, level: e.target.value })}><option value="">Mixed level</option>{LEVEL_OPTIONS.map((l) => <option key={l} value={l}>{l.replace("-", " → ")}</option>)}</select></label>
+        {f.product === "studio" && <label><span className={labelClass}>Public class its members attend</span><select className={inputClass} value={f.public_cohort_id} onChange={(e) => setF({ ...f, public_cohort_id: e.target.value })}><option value="">Choose…</option>{cohorts.filter((c) => c.product === "collective").map((c) => <option key={c.id} value={c.id}>{c.name}{c.level ? ` (${c.level})` : ""}</option>)}</select></label>}
         <label><span className={labelClass}>Name</span><input className={inputClass} required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Collective · January A" /></label>
         <label><span className={labelClass}>Capacity</span><input className={inputClass} type="number" min={1} max={f.product === "studio" ? 5 : 20} value={f.capacity} onChange={(e) => setF({ ...f, capacity: Number(e.target.value) })} /></label>
         <label><span className={labelClass}>Status</span><select className={inputClass} value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}><option value="draft">Draft (not for sale)</option><option value="open">Open for sale</option><option value="closed">Closed</option></select></label>

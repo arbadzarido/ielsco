@@ -5,7 +5,7 @@ import { offsetMinutes } from "@/lib/time/zone";
 import type { Ledger, Milestone, MilestoneKind } from "./payments";
 
 export type Enrolment = {
-  id: string; student_id: string; mentor_id: string; package_code: "starter" | "growth" | "intensive"; sessions_total: number; sessions_completed: number;
+  id: string; student_id: string; mentor_id: string; package_code: keyof typeof PACKAGE_LABEL; sessions_total: number; sessions_completed: number;
   total_price_idr: number; payment_option: "full" | "deposit"; status: "pending_payment" | "active" | "payment_review" | "completed" | "cancelled";
   activated_at: string | null; elco_access_status: "not_granted" | "granted" | "expired"; elco_access_expires_at: string | null; circle_access: boolean;
   exam_deadline: string | null; created_at: string; agreement_confirmed_at?: string | null;
@@ -28,7 +28,7 @@ export type Notice = { id: string; kind: string; body: string; created_at: strin
 export const BOOKING_LABEL: Record<BookingStatus, string> = {
   pending_review: "Pending review", alternative_proposed: "Alternative proposed", confirmed: "Confirmed", completed: "Completed", cancelled: "Cancelled", no_show: "No-show",
 };
-export const PACKAGE_LABEL = { starter: "Starter", growth: "Growth", intensive: "Intensive" } as const;
+export const PACKAGE_LABEL = { starter: "Starter", growth: "Growth", intensive: "Intensive", one_monthly: "One monthly" } as const;
 export const STATUS_LABEL: Record<Enrolment["status"], string> = {
   pending_payment: "Waiting for first payment", active: "Active", payment_review: "Payment under review", completed: "Completed", cancelled: "Cancelled",
 };

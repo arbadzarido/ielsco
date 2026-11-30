@@ -2,127 +2,283 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ArrowUpRight, CalendarDays, CreditCard, Receipt, Users } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BookOpen, CalendarClock, CreditCard, GraduationCap, Megaphone, MessageSquareText, Receipt, Sparkles, Users } from "lucide-react";
 import { DashboardPage } from "@/components/dashboard/DashboardPage";
 import { ErrorState, LoadingState, Notice, PageHeader } from "@/components/dashboard/PageStates";
-import { btnPrimary, btnSecondary, card, inputClass, labelClass, tag } from "@/components/dashboard/ui";
+import { btnPrimary, btnSecondary, card, tag } from "@/components/dashboard/ui";
 import { useLocalFormat } from "@/components/time/TimeZoneProvider";
 import { cn } from "@/lib/utils";
 import { idr } from "@/lib/format";
-import { IELSCOURSE_TAGLINE, joinUrl } from "@/components/courses/products";
-import { TUTORING_PACKAGES, type PackageId } from "@/components/tutoring/packages";
-import { generalRequestUrl } from "@/components/tutoring/packages";
-import { ClassroomPanel } from "@/components/ielscourse/ClassroomPanel";
+import { elcoHref } from "@/lib/elco";
+import { PACKAGES, monthContents, pkg, type ProductId } from "@/components/courses/products";
+import { transition, type Transition } from "@/components/courses/cefr";
+import { PACKAGE_LABEL } from "@/lib/tutoring/client";
 import { useTutoringRole } from "@/components/tutoring/dashboard/useStaff";
-import { ORDER_STATUS, PRODUCT_NAME, payOnline, useCourseConfig, type Cohort, type CourseConfig } from "@/components/ielscourse/checkout";
+import { ORDER_STATUS, payOnline, useCourseConfig } from "@/components/ielscourse/checkout";
 
-type Membership = { id: string; product: "collective" | "studio"; cohort_id: string; order_id: string; period_start: string; period_end: string; status: string };
+type Membership = { id: string; product: ProductId; cohort_id: string; order_id: string; period_start: string; period_end: string; status: string; tutoring_enrolment_id: string | null; registration_id: string | null };
 type Entitlement = { membership_id: string; kind: "circle" | "elco_ai"; status: string; ends_at: string };
-type CohortRow = { id: string; name: string; schedule_text: string | null; meeting_url: string | null; starts_on: string | null; tutor_name: string | null; status: string };
-type OrderRow = { order_id: string; product: string; item_name: string; amount_idr: number; status: string; invoice_no: string; receipt_no: string | null; created_at: string; paid_at: string | null };
-type Enrolment = { id: string; package_code: PackageId; status: string };
+type CohortRow = { id: string; product: "collective" | "studio"; name: string; schedule_text: string | null; meeting_url: string | null; starts_on: string | null; tutor_name: string | null; status: string; level: Transition | null; public_cohort_id: string | null };
+type OrderRow = { order_id: string; product: ProductId; item_name: string; amount_idr: number; status: string; invoice_no: string; receipt_no: string | null; created_at: string; paid_at: string | null };
+type Enrolment = { id: string; package_code: keyof typeof PACKAGE_LABEL; status: string; sessions_total: number; sessions_completed: number };
+type Registration = { id: string; full_name: string; transition: Transition; purpose: string; main_skill: string; package: ProductId; status: string; current_level: string; placement_level: string | null; created_at: string };
+type Session = { id: string; cohort_id: string; starts_at: string; ends_at: string; topic: string | null; meeting_url: string | null; status: string };
+type Material = { id: string; cohort_id: string; title: string; url: string; note: string | null; created_at: string };
+type Announcement = { id: string; cohort_id: string; title: string; body: string; created_at: string };
+type Note = { id: string; note: string; created_at: string };
 
-// IELScourse "My Courses": every product a student holds (Collective, Studio, One) in one place, with online checkout,
-// renewals and invoices/receipts. All reads go through RLS; all purchases go through /api/ielscourse/checkout.
+const PURPOSE: Record<string, string> = { study: "Study / Academic", work: "Work / Career", daily: "Daily communication", personal: "Personal development", other: "Other" };
+const SKILL: Record<string, string> = { speaking: "Speaking", listening: "Listening", reading: "Reading", writing: "Writing", grammar: "Grammar", overall: "Overall English" };
+
+// IELScourse "My Courses": the learner's personal English space. Profile, this month's progress, schedule (public class,
+// semi-private group, private sessions), resources, Elco AI and IELS Circle, package and payments. All reads go through
+// RLS; all purchases go through /api/ielscourse/checkout, and nothing here is unlocked before a payment is confirmed.
 export default function CoursesPage() {
   return (
     <DashboardPage>
-      {({ supabase }) => <Suspense fallback={<LoadingState />}><Hub supabase={supabase} /></Suspense>}
+      {({ supabase, profile }) => <Suspense fallback={<LoadingState />}><Hub supabase={supabase} name={profile.display_name || "there"} /></Suspense>}
     </DashboardPage>
   );
 }
 
-function Hub({ supabase }: { supabase: SupabaseClient }) {
+interface Data {
+  memberships: Membership[]; ents: Entitlement[]; cohorts: CohortRow[]; orders: OrderRow[]; enrolments: Enrolment[]; regs: Registration[];
+  waitlist: { product: string; level: string | null }[]; sessions: Session[]; materials: Material[]; news: Announcement[];
+  att: { session_id: string; status: string }[]; notes: Note[];
+}
+
+function Hub({ supabase, name }: { supabase: SupabaseClient; name: string }) {
   const fmt = useLocalFormat();
   const join = useSearchParams().get("join");
   const { cfg } = useCourseConfig();
   const role = useTutoringRole(supabase);
-  const [data, setData] = useState<{ memberships: Membership[]; ents: Entitlement[]; cohorts: CohortRow[]; orders: OrderRow[]; enrolments: Enrolment[]; waitlist: { product: string }[] } | null>(null);
+  const [data, setData] = useState<Data | null>(null);
   const [err, setErr] = useState("");
 
   const load = useCallback(async () => {
-    const [m, e, o, t, w] = await Promise.all([
-      supabase.from("course_memberships").select("id, product, cohort_id, order_id, period_start, period_end, status").order("period_end", { ascending: false }),
+    const [m, e, o, t, w, r] = await Promise.all([
+      supabase.from("course_memberships").select("id, product, cohort_id, order_id, period_start, period_end, status, tutoring_enrolment_id, registration_id").order("period_end", { ascending: false }),
       supabase.from("course_entitlements").select("membership_id, kind, status, ends_at"),
       supabase.from("course_payment_orders").select("order_id, product, item_name, amount_idr, status, invoice_no, receipt_no, created_at, paid_at").order("created_at", { ascending: false }).limit(30),
-      supabase.from("tutoring_enrolments").select("id, package_code, status").neq("status", "cancelled").order("created_at", { ascending: false }),
-      supabase.from("course_waitlist").select("product").eq("status", "waiting"),
+      supabase.from("tutoring_enrolments").select("id, package_code, status, sessions_total, sessions_completed").neq("status", "cancelled").order("created_at", { ascending: false }),
+      supabase.from("course_waitlist").select("product, level").eq("status", "waiting"),
+      supabase.from("course_registrations").select("id, full_name, transition, purpose, main_skill, package, status, current_level, placement_level, created_at").order("created_at", { ascending: false }).limit(5),
     ]);
     const firstErr = m.error || e.error || o.error || t.error;
     if (firstErr) { setErr(/course_/.test(firstErr.message) ? "My Courses isn't switched on in this environment yet." : firstErr.message); return; }
-    const ids = [...new Set((m.data ?? []).map((x) => x.cohort_id))];
-    const c = ids.length ? await supabase.from("course_cohorts").select("id, name, schedule_text, meeting_url, starts_on, tutor_name, status").in("id", ids) : { data: [] };
-    setData({ memberships: (m.data ?? []) as Membership[], ents: (e.data ?? []) as Entitlement[], orders: (o.data ?? []) as OrderRow[], enrolments: (t.data ?? []) as Enrolment[],
-      cohorts: (c.data ?? []) as CohortRow[], waitlist: (w.data ?? []) as { product: string }[] });
+    const own = [...new Set((m.data ?? []).map((x) => x.cohort_id))];
+    const c1 = own.length ? await supabase.from("course_cohorts").select("id, product, name, schedule_text, meeting_url, starts_on, tutor_name, status, level, public_cohort_id").in("id", own) : { data: [] };
+    // A semi-private group's public class (readable to its members through course_cohorts_read_linked).
+    const pubIds = (c1.data ?? []).map((c) => c.public_cohort_id).filter((x): x is string => !!x && !own.includes(x));
+    const c2 = pubIds.length ? await supabase.from("course_cohorts").select("id, product, name, schedule_text, meeting_url, starts_on, tutor_name, status, level, public_cohort_id").in("id", pubIds) : { data: [] };
+    const ids = [...own, ...pubIds];
+    const [s, mat, an, at, n] = ids.length ? await Promise.all([
+      supabase.from("course_class_sessions").select("id, cohort_id, starts_at, ends_at, topic, meeting_url, status").in("cohort_id", ids).order("starts_at"),
+      supabase.from("course_materials").select("id, cohort_id, title, url, note, created_at").in("cohort_id", ids).order("created_at", { ascending: false }),
+      supabase.from("course_announcements").select("id, cohort_id, title, body, created_at").in("cohort_id", ids).order("created_at", { ascending: false }).limit(5),
+      supabase.from("course_attendance").select("session_id, status"),
+      supabase.from("course_progress_notes").select("id, note, created_at").order("created_at", { ascending: false }).limit(5),
+    ]) : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }];
+    setData({
+      memberships: (m.data ?? []) as Membership[], ents: (e.data ?? []) as Entitlement[], orders: (o.data ?? []) as OrderRow[], enrolments: (t.data ?? []) as Enrolment[],
+      cohorts: [...(c1.data ?? []), ...(c2.data ?? [])] as CohortRow[], waitlist: (w.data ?? []) as Data["waitlist"], regs: (r.error ? [] : r.data ?? []) as Registration[],
+      sessions: (s.data ?? []) as Session[], materials: (mat.data ?? []) as Material[], news: (an.data ?? []) as Announcement[], att: (at.data ?? []) as Data["att"], notes: (n.data ?? []) as Note[],
+    });
   }, [supabase]);
   useEffect(() => { void load(); }, [load]);
-  useEffect(() => {
-    if (join && data) document.getElementById(`join-${join}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [join, data]);
+  useEffect(() => { if (join && data) document.getElementById("package")?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [join, data]);
+
+  const view = useMemo(() => {
+    if (!data) return null;
+    const now = Date.now();
+    // Current package: the active period that covers today (or the next one to start), most valuable package first.
+    const live = data.memberships.filter((m) => m.status === "active" && new Date(m.period_end).getTime() > now - 3 * 864e5);
+    const rank: Record<ProductId, number> = { one: 3, studio: 2, collective: 1 };
+    const current = [...live].sort((a, b) => rank[b.product] - rank[a.product] || +new Date(a.period_start) - +new Date(b.period_start))[0] ?? null;
+    const paidUntil = current ? live.filter((m) => m.product === current.product).reduce((x, m) => (m.period_end > x ? m.period_end : x), current.period_end) : null;
+    const cohort = current ? data.cohorts.find((c) => c.id === current.cohort_id) ?? null : null;
+    const publicClass = cohort?.product === "studio" ? data.cohorts.find((c) => c.id === cohort.public_cohort_id) ?? null : cohort;
+    const smallGroup = cohort?.product === "studio" ? cohort : null;
+    const reg = data.regs.find((r) => r.id === current?.registration_id) ?? data.regs[0] ?? null;
+    const enrolment = current?.tutoring_enrolment_id ? data.enrolments.find((e) => e.id === current.tutoring_enrolment_id) ?? null : null;
+    const ents = current ? data.ents.filter((x) => x.membership_id === current.id) : [];
+    const inPeriod = (s: Session) => current && s.starts_at >= current.period_start && s.starts_at < (paidUntil ?? current.period_end);
+    const held = data.sessions.filter((s) => s.status === "held" && new Date(s.ends_at).getTime() <= now && inPeriod(s));
+    const attended = held.filter((s) => data.att.some((a) => a.session_id === s.id && (a.status === "present" || a.status === "late"))).length;
+    const upcoming = data.sessions.filter((s) => s.status !== "cancelled" && new Date(s.ends_at).getTime() > now).slice(0, 6);
+    const activeNow = current ? new Date(current.period_start).getTime() <= now && new Date(current.period_end).getTime() > now : false;
+    const renewSoon = !!paidUntil && new Date(paidUntil).getTime() - now < 10 * 864e5;
+    const legacy = data.enrolments.filter((e) => e.package_code !== "one_monthly");
+    return { current, paidUntil, cohort, publicClass, smallGroup, reg, enrolment, ents, held, attended, upcoming, activeNow, renewSoon, legacy };
+  }, [data]);
 
   if (err) return <ErrorState message={err} onRetry={() => { setErr(""); void load(); }} />;
-  if (!data || !cfg) return <LoadingState />;
-  const now = Date.now();
-  // The latest period per product decides what the student sees.
-  const current = (["collective", "studio"] as const).map((p) => data.memberships.find((x) => x.product === p && x.status === "active")).filter(Boolean) as Membership[];
+  if (!data || !cfg || !view) return <LoadingState />;
+  const { current, paidUntil, publicClass, smallGroup, reg, enrolment, ents, held, attended, upcoming, activeNow, renewSoon, legacy } = view;
+  const groupName = (id: string) => (id === smallGroup?.id ? "Small group" : "Public class");
+  const elco = ents.find((x) => x.kind === "elco_ai")?.status;
+  const circle = ents.find((x) => x.kind === "circle")?.status;
+  const t = reg ? transition(reg.transition) : publicClass?.level ? transition(publicClass.level) : null;
 
   return (
     <>
-      <PageHeader title="My Courses" description={`IELScourse. ${IELSCOURSE_TAGLINE}`} />
+      <PageHeader title={`Hi ${name.split(" ")[0]}, here's your English`} description="Your classes, progress and learning tools in one place." />
       {role?.staff && <p className="mt-2 text-base">You teach IELScourse groups. <Link className="font-semibold underline" href="/dashboard/courses/teach">Open Teach</Link></p>}
-      {!cfg.checkout.enabled && (
-        <Notice testId="checkout-closed">Online payment is opening soon. Until then, register with the team on WhatsApp and they will confirm your class and payment.</Notice>
-      )}
+      {!cfg.checkout.enabled && <Notice testId="checkout-closed">Online payment is opening soon. Until then, the team confirms classes and payments on WhatsApp.</Notice>}
 
-      {(current.length > 0 || data.enrolments.length > 0) && (
-        <section className="mt-6 grid gap-4 md:grid-cols-2" aria-label="Your classes">
-          {current.map((m) => {
-            const c = data.cohorts.find((x) => x.id === m.cohort_id);
-            const later = data.memberships.filter((x) => x.product === m.product && x.status === "active" && new Date(x.period_end) > new Date(m.period_end));
-            const end = new Date(m.period_end).getTime(), activeNow = end > now && new Date(m.period_start).getTime() <= now;
-            const upcoming = new Date(m.period_start).getTime() > now;
-            const renewSoon = !later.length && end - now < 10 * 864e5;
-            const ents = data.ents.filter((x) => x.membership_id === m.id);
-            return (
-              <article key={m.id} className={cn(card, "p-5")} data-testid={`membership-${m.product}`}>
-                <div className="flex items-start justify-between gap-3">
-                  <div><p className="text-sm font-semibold uppercase tracking-wide text-[#577E90]">{PRODUCT_NAME[m.product]}</p>
-                    <h2 className="mt-1 text-xl font-bold">{c?.name ?? "Your class group"}</h2></div>
-                  <span className={tag}>{activeNow ? "Active" : upcoming ? "Starts soon" : end > now - 3 * 864e5 ? "Renewal due" : "Ended"}</span>
-                </div>
-                {c?.schedule_text && <p className="mt-3 flex items-center gap-2 text-base"><CalendarDays size={16} aria-hidden="true" /> {c.schedule_text}{c.starts_on ? ` · from ${fmt.date(c.starts_on)}` : ""}</p>}
-                {c?.tutor_name && <p className="mt-1 flex items-center gap-2 text-base"><Users size={16} aria-hidden="true" /> Tutor: {c.tutor_name}</p>}
-                <p className="mt-2 text-base">Paid until <strong>{fmt.date(later[0]?.period_end ?? m.period_end)}</strong></p>
-                <p className="mt-1 text-sm text-[#2F4157]/70">IELS Circle: {ents.find((x) => x.kind === "circle")?.status === "active" ? "included" : "ended"} · Elco AI: {ents.find((x) => x.kind === "elco_ai")?.status === "granted" ? "active" : ents.find((x) => x.kind === "elco_ai")?.status === "pending_activation" ? "being activated by the team" : "ended"}</p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {c?.meeting_url && activeNow && <a className={btnPrimary} href={c.meeting_url} target="_blank" rel="noopener noreferrer">Join class <ArrowUpRight size={16} aria-hidden="true" /></a>}
-                  {renewSoon && cfg.checkout.enabled && <PayButton label={`Renew 1 month · ${idr(cfg.plans.find((p) => p.product === m.product)?.price_idr ?? 0)}`} body={{ product: m.product, cohort_id: m.cohort_id }} secondary={!!c?.meeting_url && activeNow} />}
-                </div>
-                <ClassroomPanel supabase={supabase} cohortId={m.cohort_id} />
-              </article>
-            );
-          })}
-          {data.enrolments.map((t) => (
-            <article key={t.id} className={cn(card, "p-5")} data-testid="membership-one">
-              <p className="text-sm font-semibold uppercase tracking-wide text-[#577E90]">{PRODUCT_NAME.one}</p>
-              <h2 className="mt-1 text-xl font-bold">{TUTORING_PACKAGES.find((p) => p.id === t.package_code)?.name} package</h2>
-              <p className="mt-2 text-base">{t.status === "pending_payment" ? "Waiting for your first payment." : t.status === "active" ? "Active. Book sessions and see your feedback in your workspace." : t.status === "payment_review" ? "A payment needs attention." : "Completed."}</p>
-              <Link className={cn(btnPrimary, "mt-4")} href="/dashboard/tutoring">Open my tutoring workspace</Link>
-            </article>
-          ))}
+      {!current ? (
+        <section className={cn(card, "mt-6 p-6 sm:p-8")} data-testid="courses-empty">
+          {reg && reg.status === "waitlisted" ? (
+            <>
+              <p className={tag}>Waiting list</p>
+              <h2 className="mt-3 text-2xl font-bold">You&apos;re on the list for {pkg(reg.package).name} · {transition(reg.transition).label}</h2>
+              <p className="mt-2 text-base text-[#2F4157]/80">We&apos;ll message you on WhatsApp when a class opens. You pay nothing until you choose it.</p>
+              <Link className={cn(btnSecondary, "mt-5")} href={`/products/courses/register?package=${reg.package}&level=${reg.transition.split("-")[0]}`}>See open classes</Link>
+            </>
+          ) : (
+            <>
+              <h2 className="text-2xl font-bold">Start learning with IELScourse</h2>
+              <p className="mt-2 max-w-[640px] text-base text-[#2F4157]/80">Live classes by CEFR level, Elco AI for daily practice and the IELS Circle community. Find your level and register in a few minutes.</p>
+              <div className="mt-5 flex flex-wrap gap-3">
+                <Link className={btnPrimary} href="/products/courses/register" data-testid="start-register">Register <ArrowRight size={16} aria-hidden="true" /></Link>
+                <Link className={btnSecondary} href="/products/courses#packages">Compare packages</Link>
+              </div>
+            </>
+          )}
         </section>
+      ) : (
+        <>
+          {/* Profile + this month */}
+          <section className="mt-6 grid gap-4 lg:grid-cols-[1.1fr_1fr]" aria-label="Your learning">
+            <article className={cn(card, "p-5 sm:p-6")} data-testid="learner-profile">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold uppercase tracking-wide text-[#577E90]">IELScourse {pkg(current.product).name}</p>
+                  <h2 className="mt-1 text-2xl font-bold">{t ? `${t.label} · ${t.title}` : "Your class"}</h2>
+                </div>
+                <span className={tag} data-testid="enrolment-status">{activeNow ? "Active" : new Date(current.period_start).getTime() > Date.now() ? "Starts soon" : "Renewal due"}</span>
+              </div>
+              <dl className="mt-5 grid gap-x-6 gap-y-3 text-base sm:grid-cols-2">
+                <div><dt className="text-sm text-[#2F4157]/60">Each month</dt><dd className="font-medium">{monthContents(current.product)}</dd></div>
+                <div><dt className="text-sm text-[#2F4157]/60">Paid until</dt><dd className="font-medium">{fmt.date(paidUntil!)}</dd></div>
+                {reg && <div><dt className="text-sm text-[#2F4157]/60">Goal</dt><dd className="font-medium">{PURPOSE[reg.purpose] ?? reg.purpose} · {SKILL[reg.main_skill] ?? reg.main_skill}</dd></div>}
+                {reg && <div><dt className="text-sm text-[#2F4157]/60">Starting level</dt><dd className="font-medium">{reg.current_level === "unsure" ? (reg.placement_level ? `${reg.placement_level} (placement check)` : "Chosen by class") : reg.current_level}</dd></div>}
+              </dl>
+            </article>
+            <article className={cn(card, "p-5 sm:p-6")} data-testid="progress">
+              <h2 className="text-lg font-bold">This month so far</h2>
+              <div className="mt-4 grid grid-cols-3 gap-3 text-center">
+                <div className="rounded-xl bg-[#F4F6F9] p-3"><p className="text-3xl font-extrabold">{attended}</p><p className="text-sm text-[#2F4157]/70">attended</p></div>
+                <div className="rounded-xl bg-[#F4F6F9] p-3"><p className="text-3xl font-extrabold">{held.length}</p><p className="text-sm text-[#2F4157]/70">classes held</p></div>
+                <div className="rounded-xl bg-[#F4F6F9] p-3"><p className="text-3xl font-extrabold">{enrolment ? `${enrolment.sessions_completed}/${enrolment.sessions_total}` : upcoming.length}</p><p className="text-sm text-[#2F4157]/70">{enrolment ? "private done" : "coming up"}</p></div>
+              </div>
+              {held.length > 0 && <p className="mt-3 text-sm text-[#2F4157]/75">Attendance {Math.round((attended / held.length) * 100)}%. Regular attendance is the biggest predictor of progress.</p>}
+              {upcoming[0] && <p className="mt-3 flex items-center gap-2 text-base"><CalendarClock size={16} aria-hidden="true" /> Next: <strong>{fmt.dateTime(upcoming[0].starts_at)}</strong>{upcoming[0].topic ? ` · ${upcoming[0].topic}` : ""}</p>}
+            </article>
+          </section>
+
+          {/* Schedule */}
+          <section className={cn(card, "mt-4 p-5 sm:p-6")} aria-label="Class schedule" data-testid="schedule">
+            <h2 className="text-lg font-bold">Class schedule</h2>
+            <div className="mt-4 grid gap-4 md:grid-cols-2">
+              {publicClass && <GroupCard label="Public group class · 8 a month" c={publicClass} activeNow={activeNow} />}
+              {smallGroup && <GroupCard label="Semi-private group · 4 a month" c={smallGroup} activeNow={activeNow} />}
+              {current.product === "one" && (
+                <div className="rounded-xl border border-[#E3E7ED] p-4" data-testid="private-sessions">
+                  <p className="text-sm font-semibold text-[#577E90]">Private 1-on-1 · 4 a month</p>
+                  {enrolment ? <>
+                    <p className="mt-1 font-semibold">{enrolment.sessions_completed} of {enrolment.sessions_total} sessions completed this month</p>
+                    <p className="mt-1 text-sm text-[#2F4157]/75">Propose times; your mentor confirms. Your roadmap and feedback are in your tutoring workspace.</p>
+                    <Link className={cn(btnSecondary, "mt-3")} href="/dashboard/tutoring">Book private sessions</Link>
+                  </> : <p className="mt-1 text-sm text-[#2F4157]/75">Your mentor is being assigned. The team will message you shortly.</p>}
+                </div>
+              )}
+            </div>
+            {upcoming.length > 0 ? (
+              <ul className="mt-5 divide-y divide-[#E3E7ED]">
+                {upcoming.map((s) => (
+                  <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-base">
+                    <span><span className="font-medium">{fmt.dateTime(s.starts_at)}</span> · {groupName(s.cohort_id)}{s.topic ? ` · ${s.topic}` : ""}</span>
+                    {s.meeting_url && activeNow && <a className="text-sm font-semibold underline" href={s.meeting_url} target="_blank" rel="noopener noreferrer">Join <ArrowUpRight size={12} className="inline" aria-hidden="true" /></a>}
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="mt-4 text-sm text-[#2F4157]/70">Your tutor posts session dates here. Your class times are above.</p>}
+          </section>
+
+          {/* Resources + feedback */}
+          <section className="mt-4 grid gap-4 lg:grid-cols-2" aria-label="Learning resources">
+            <article className={cn(card, "p-5 sm:p-6")} data-testid="resources">
+              <h2 className="flex items-center gap-2 text-lg font-bold"><BookOpen size={18} aria-hidden="true" /> Materials</h2>
+              {data.materials.length ? <ul className="mt-3 space-y-2">{data.materials.slice(0, 8).map((m) => <li key={m.id}><a className="font-medium underline" href={m.url} target="_blank" rel="noopener noreferrer">{m.title}</a><span className="text-sm text-[#2F4157]/60"> · {groupName(m.cohort_id)}</span>{m.note ? <span className="block text-sm text-[#2F4157]/70">{m.note}</span> : null}</li>)}</ul>
+                : <p className="mt-2 text-sm text-[#2F4157]/70">Slides, worksheets and recordings your tutor shares appear here.</p>}
+              {data.news.length > 0 && <>
+                <h3 className="mt-5 flex items-center gap-2 font-bold"><Megaphone size={16} aria-hidden="true" /> Announcements</h3>
+                <ul className="mt-2 space-y-2">{data.news.map((a) => <li key={a.id}><p className="font-medium">{a.title} <span className="text-sm font-normal text-[#2F4157]/60">· {fmt.date(a.created_at)}</span></p><p className="text-sm text-[#2F4157]/80">{a.body}</p></li>)}</ul>
+              </>}
+            </article>
+            <article className={cn(card, "p-5 sm:p-6")}>
+              <h2 className="flex items-center gap-2 text-lg font-bold"><MessageSquareText size={18} aria-hidden="true" /> Feedback from your tutor</h2>
+              {data.notes.length ? <ul className="mt-3 space-y-3">{data.notes.map((n) => <li key={n.id} className="text-base"><span className="block text-sm text-[#2F4157]/60">{fmt.date(n.created_at)}</span>{n.note}</li>)}</ul>
+                : <p className="mt-2 text-sm text-[#2F4157]/70">Your tutor&apos;s progress notes appear here after your first classes.</p>}
+            </article>
+          </section>
+
+          {/* Community & AI */}
+          <section className="mt-4 grid gap-4 md:grid-cols-2" aria-label="Community and AI">
+            <article className={cn(card, "flex flex-col p-5 sm:p-6")} data-testid="elco-access">
+              <h2 className="flex items-center gap-2 text-lg font-bold"><Sparkles size={18} aria-hidden="true" /> Elco AI</h2>
+              <p className="mt-2 flex-1 text-base text-[#2F4157]/80">{elco === "granted" ? `Active until ${fmt.date(ents.find((x) => x.kind === "elco_ai")!.ends_at)}. Practise speaking, writing and grammar between classes.` : elco === "pending_activation" ? "Being activated by the IELSco team. You'll be notified when it's ready." : "Not active for this period."}</p>
+              <a className={cn(btnSecondary, "mt-4 self-start")} href={elcoHref("my-courses")} target="_blank" rel="noopener noreferrer">Open Elco AI <ArrowUpRight size={16} aria-hidden="true" /></a>
+            </article>
+            <article className={cn(card, "flex flex-col p-5 sm:p-6")} data-testid="circle-access">
+              <h2 className="flex items-center gap-2 text-lg font-bold"><Users size={18} aria-hidden="true" /> IELS Circle</h2>
+              <p className="mt-2 flex-1 text-base text-[#2F4157]/80">{circle === "active" ? "Included this month. Join community sessions to speak with other learners." : "Not active for this period."}</p>
+              <Link className={cn(btnSecondary, "mt-4 self-start")} href="/dashboard/circle">Go to IELS Circle</Link>
+            </article>
+          </section>
+        </>
       )}
 
-      <JoinGroup product="collective" cfg={cfg} mine={current.find((m) => m.product === "collective")} waiting={data.waitlist.some((w) => w.product === "collective")} supabase={supabase} onChange={load} />
-      <JoinGroup product="studio" cfg={cfg} mine={current.find((m) => m.product === "studio")} waiting={data.waitlist.some((w) => w.product === "studio")} supabase={supabase} onChange={load} />
-      <JoinOne cfg={cfg} hasUnpaid={data.enrolments.some((e) => e.status === "pending_payment")} />
+      {/* Legacy One packages (bought before the monthly One) */}
+      {legacy.map((e) => (
+        <article key={e.id} className={cn(card, "mt-4 p-5")} data-testid="legacy-one">
+          <p className="text-sm font-semibold uppercase tracking-wide text-[#577E90]">IELScourse One · {PACKAGE_LABEL[e.package_code]} package</p>
+          <p className="mt-1 text-base">{e.status === "pending_payment" ? "Waiting for your first payment." : e.status === "active" ? `${e.sessions_completed} of ${e.sessions_total} sessions completed.` : e.status === "payment_review" ? "A payment needs attention." : "Completed."}</p>
+          <Link className={cn(btnSecondary, "mt-3")} href="/dashboard/tutoring"><GraduationCap size={16} aria-hidden="true" /> Open tutoring workspace</Link>
+        </article>
+      ))}
 
-      <section className={cn(card, "mt-6 p-5 sm:p-6")} aria-label="Payments" data-testid="course-payments">
-        <h2 className="text-xl font-bold">Payments, invoices &amp; receipts</h2>
+      {/* Package & payment */}
+      <section id="package" className={cn(card, "mt-4 scroll-mt-24 p-5 sm:p-6")} aria-label="Package and payments" data-testid="course-payments">
+        <h2 className="text-lg font-bold">Package &amp; payments</h2>
+        {current && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#F4F6F9] p-4">
+            <div>
+              <p className="font-semibold">{pkg(current.product).name} · {idr(cfg.plans.find((p) => p.product === current.product)?.price_idr ?? pkg(current.product).priceIdr)} a month</p>
+              <p className="text-sm text-[#2F4157]/75">Paid until {fmt.date(paidUntil!)}. {renewSoon ? "Renew now to keep your seat; the next month starts when this one ends." : "We'll remind you here before it ends. No automatic charge."}</p>
+            </div>
+            {renewSoon && cfg.checkout.enabled && <PayButton label={`Renew 1 month · ${idr(cfg.plans.find((p) => p.product === current.product)?.price_idr ?? 0)}`} body={{ product: current.product, cohort_id: current.cohort_id }} />}
+          </div>
+        )}
+        {current && current.product !== "one" && (
+          <div className="mt-4" data-testid="upgrade">
+            <p className="text-base font-semibold">Want more support?</p>
+            <div className="mt-2 grid gap-3 sm:grid-cols-2">
+              {PACKAGES.filter((p) => p.priceIdr > pkg(current.product).priceIdr).map((p) => (
+                <Link key={p.id} href={`/products/courses/register?package=${p.id}${t ? `&level=${t.id.split("-")[0]}` : ""}`} className="rounded-xl border border-[#E3E7ED] p-4 hover:border-[#577E90]">
+                  <p className="font-semibold">{p.name} · {p.price}/month</p><p className="text-sm text-[#2F4157]/75">Same public classes + {p.extra?.label} {p.extra?.detail}</p>
+                </Link>
+              ))}
+            </div>
+            <p className="mt-2 text-sm text-[#2F4157]/65">A new package starts once its payment is confirmed. Message the team if you want your current month adjusted.</p>
+          </div>
+        )}
+        <h3 className="mt-6 font-bold">Payment history</h3>
         {data.orders.length === 0 ? <p className="mt-2 text-base text-[#2F4157]/70">No payments yet.</p> : (
-          <ul className="mt-3 divide-y divide-[#E3E7ED]">
+          <ul className="mt-2 divide-y divide-[#E3E7ED]">
             {data.orders.map((o) => (
               <li key={o.order_id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                 <div><p className="font-semibold">{o.item_name} · {idr(Number(o.amount_idr))}</p>
@@ -140,100 +296,28 @@ function Hub({ supabase }: { supabase: SupabaseClient }) {
   );
 }
 
-function PayButton({ label, body, secondary, disabled }: { label: string; body: Parameters<typeof payOnline>[0]; secondary?: boolean; disabled?: boolean }) {
+function GroupCard({ label, c, activeNow }: { label: string; c: CohortRow; activeNow: boolean }) {
+  return (
+    <div className="rounded-xl border border-[#E3E7ED] p-4">
+      <p className="text-sm font-semibold text-[#577E90]">{label}</p>
+      <p className="mt-1 font-semibold">{c.name}</p>
+      {c.schedule_text && <p className="mt-1 flex items-center gap-2 text-base"><CalendarClock size={15} aria-hidden="true" /> {c.schedule_text}</p>}
+      {c.tutor_name && <p className="mt-1 text-sm text-[#2F4157]/75">Tutor: {c.tutor_name}</p>}
+      {c.meeting_url && activeNow && <a className={cn(btnPrimary, "mt-3")} href={c.meeting_url} target="_blank" rel="noopener noreferrer">Join class <ArrowUpRight size={16} aria-hidden="true" /></a>}
+    </div>
+  );
+}
+
+function PayButton({ label, body }: { label: string; body: Parameters<typeof payOnline>[0] }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   return (
     <span className="inline-flex flex-col gap-1">
-      <button className={secondary ? btnSecondary : btnPrimary} disabled={busy || disabled} onClick={async () => {
+      <button className={btnPrimary} disabled={busy} onClick={async () => {
         setBusy(true); setErr("");
         try { await payOnline(body); } catch (e) { setErr(e instanceof Error ? e.message : "Couldn't start the payment."); setBusy(false); }
       }}><CreditCard size={16} aria-hidden="true" /> {busy ? "Opening payment…" : label}</button>
       {err && <span role="alert" className="text-sm text-[#B42318]">{err}</span>}
     </span>
-  );
-}
-
-function JoinGroup({ product, cfg, mine, waiting, supabase, onChange }: { product: "collective" | "studio"; cfg: CourseConfig; mine?: Membership; waiting: boolean; supabase: SupabaseClient; onChange: () => void }) {
-  const plan = cfg.plans.find((p) => p.product === product);
-  const cohorts = cfg.cohorts.filter((c: Cohort) => c.product === product);
-  const [pref, setPref] = useState("");
-  const [msg, setMsg] = useState("");
-  if (mine) return null;
-  const blurb = product === "collective" ? "Public group classes, up to 20 students. 3 live classes a week, Elco AI and IELS Circle included." : "Small group of 3 to 5 students. 4 live sessions a month, more tutor attention, Elco AI and IELS Circle included.";
-  return (
-    <section id={`join-${product}`} className={cn(card, "mt-6 scroll-mt-24 p-5 sm:p-6")} aria-label={`Join ${PRODUCT_NAME[product]}`} data-testid={`join-${product}`}>
-      <h2 className="text-xl font-bold">{PRODUCT_NAME[product]} · {plan ? idr(plan.price_idr) : ""} a month</h2>
-      <p className="mt-1 text-base text-[#2F4157]/80">{blurb}</p>
-      {cohorts.length > 0 && (
-        <ul className="mt-4 grid gap-3 md:grid-cols-2">
-          {cohorts.map((c) => (
-            <li key={c.id} className="rounded-xl border border-[#E3E7ED] p-4">
-              <p className="font-semibold">{c.name}</p>
-              <p className="text-base">{c.schedule_text}</p>
-              <p className="text-sm text-[#2F4157]/70">{c.starts_on ? `Starts ${c.starts_on} · ` : ""}{c.seats_left > 0 ? `${c.seats_left} of ${c.capacity} seats left` : "Full"}</p>
-              <div className="mt-3">
-                {cfg.checkout.enabled && c.seats_left > 0 ? <PayButton label={`Pay ${idr(plan?.price_idr ?? 0)} and join`} body={{ product, cohort_id: c.id }} />
-                  : c.seats_left > 0 ? <a className={btnPrimary} href={joinUrl(product)} target="_blank" rel="noopener noreferrer">Register on WhatsApp</a> : null}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-      {cohorts.every((c) => c.seats_left === 0) && (
-        <div className="mt-4">
-          {waiting ? <p className="text-base">You&apos;re on the waiting list. We&apos;ll message you when a group with your times opens.</p> : (
-            <form className="flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={async (ev) => {
-              ev.preventDefault();
-              const { error } = await supabase.rpc("course_join_waitlist", { p_product: product, p_preferred: pref });
-              setMsg(error ? "Couldn't join the waiting list. Please try again." : "You're on the waiting list."); if (!error) onChange();
-            }}>
-              <label className="flex-1"><span className={labelClass}>{cohorts.length ? "All groups are full. " : "No group is open right now. "}Your preferred days and times</span>
-                <input className={inputClass} value={pref} onChange={(e) => setPref(e.target.value)} maxLength={300} placeholder="e.g. weekday evenings after 19:00 WIB" /></label>
-              <button className={btnSecondary} type="submit">Join the waiting list</button>
-            </form>
-          )}
-          {msg && <p role="status" className="mt-2 text-base">{msg}</p>}
-        </div>
-      )}
-      <p className="mt-3 text-sm text-[#2F4157]/70">Your seat is held for 60 minutes while you pay. Your class starts only after the payment is confirmed by Midtrans; a later month starts when your current month ends.</p>
-    </section>
-  );
-}
-
-function JoinOne({ cfg, hasUnpaid }: { cfg: CourseConfig; hasUnpaid: boolean }) {
-  const [pkg, setPkg] = useState<PackageId>("growth");
-  const [option, setOption] = useState<"full" | "deposit">("full");
-  const [agreed, setAgreed] = useState(false);
-  const p = TUTORING_PACKAGES.find((x) => x.id === pkg)!;
-  const deposit = pkg === "intensive" && option === "deposit";
-  const first = deposit ? Math.round(p.priceIdr * 0.5) : p.priceIdr;
-  return (
-    <section id="join-one" className={cn(card, "mt-6 scroll-mt-24 p-5 sm:p-6")} aria-label="Start IELScourse One" data-testid="join-one">
-      <h2 className="text-xl font-bold">{PRODUCT_NAME.one} · private 1-on-1</h2>
-      <p className="mt-1 text-base text-[#2F4157]/80">Sessions with your mentor, a personal roadmap and feedback, 1 month of Elco AI and IELS Circle. You propose times; your mentor confirms.</p>
-      {hasUnpaid && <p className="mt-2 text-base">You have a package waiting for payment: pay it from your <Link className="font-semibold underline" href="/dashboard/tutoring">tutoring workspace</Link>.</p>}
-      <div className="mt-4 grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Package">
-        {TUTORING_PACKAGES.map((x) => (
-          <button key={x.id} type="button" role="radio" aria-checked={pkg === x.id} onClick={() => { setPkg(x.id); if (x.id !== "intensive") setOption("full"); }}
-            className={cn("rounded-xl border p-4 text-left", pkg === x.id ? "border-[#2F4157] bg-[#F7F8FA]" : "border-[#E3E7ED]")}>
-            <span className="block font-semibold">{x.name} · {x.sessions} sessions</span><span className="block text-base">{idr(x.priceIdr)}</span>
-          </button>
-        ))}
-      </div>
-      {pkg === "intensive" && (
-        <fieldset className="mt-4"><legend className={labelClass}>How would you like to pay?</legend>
-          <label className="mr-6 inline-flex items-center gap-2 text-base"><input type="radio" checked={option === "full"} onChange={() => setOption("full")} /> Full payment</label>
-          <label className="inline-flex items-center gap-2 text-base"><input type="radio" checked={option === "deposit"} onChange={() => setOption("deposit")} /> Deposit 50% now, 25% after session 2, 25% before the final two sessions</label>
-        </fieldset>
-      )}
-      <label className="mt-4 flex items-start gap-2 text-base"><input type="checkbox" className="mt-1" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
-        <span>I agree to the payment schedule{deposit ? " (the same total as paying in full; later sessions are scheduled once each instalment is paid)" : ""} and understand my package starts after the payment is confirmed.</span></label>
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        {cfg.checkout.enabled ? <PayButton label={`Pay ${idr(first)}${deposit ? " deposit" : ""}`} body={{ product: "one", package: pkg, option, agreed }} disabled={!agreed} />
-          : <a className={btnPrimary} href={generalRequestUrl()} target="_blank" rel="noopener noreferrer">Register on WhatsApp</a>}
-        <Link className={btnSecondary} href="/products/courses#one">Compare packages</Link>
-      </div>
-    </section>
   );
 }
