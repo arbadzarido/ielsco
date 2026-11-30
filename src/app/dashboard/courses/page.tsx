@@ -17,6 +17,8 @@ import { transition, type Transition } from "@/components/courses/cefr";
 import { PACKAGE_LABEL } from "@/lib/tutoring/client";
 import { useTutoringRole } from "@/components/tutoring/dashboard/useStaff";
 import { ORDER_STATUS, payOnline, useCourseConfig } from "@/components/ielscourse/checkout";
+import { SlotCalendar, slotKey } from "@/components/booking/SlotCalendar";
+import { useViewerZone } from "@/components/time/TimeZoneProvider";
 
 type Membership = { id: string; product: ProductId; cohort_id: string; order_id: string; period_start: string; period_end: string; status: string; tutoring_enrolment_id: string | null; registration_id: string | null };
 type Entitlement = { membership_id: string; kind: "circle" | "elco_ai"; status: string; ends_at: string };
@@ -100,7 +102,9 @@ function Hub({ supabase, name }: { supabase: SupabaseClient; name: string }) {
     const paidUntil = current ? live.filter((m) => m.product === current.product).reduce((x, m) => (m.period_end > x ? m.period_end : x), current.period_end) : null;
     const cohort = current ? data.cohorts.find((c) => c.id === current.cohort_id) ?? null : null;
     const publicClass = cohort?.product === "studio" ? data.cohorts.find((c) => c.id === cohort.public_cohort_id) ?? null : cohort;
-    const smallGroup = cohort?.product === "studio" ? cohort : null;
+    // A learner can hold Studio alongside another package (e.g. after an upgrade): always show their small group.
+    const studioM = live.find((m) => m.product === "studio");
+    const smallGroup = cohort?.product === "studio" ? cohort : studioM ? data.cohorts.find((c) => c.id === studioM.cohort_id) ?? null : null;
     const reg = data.regs.find((r) => r.id === current?.registration_id) ?? data.regs[0] ?? null;
     const enrolment = current?.tutoring_enrolment_id ? data.enrolments.find((e) => e.id === current.tutoring_enrolment_id) ?? null : null;
     const ents = current ? data.ents.filter((x) => x.membership_id === current.id) : [];
@@ -199,6 +203,8 @@ function Hub({ supabase, name }: { supabase: SupabaseClient; name: string }) {
                 </div>
               )}
             </div>
+            {smallGroup && <StudioAvailability supabase={supabase} groupId={smallGroup.id}
+              classTimes={data.sessions.filter((s) => s.cohort_id === publicClass?.id && s.status !== "cancelled").map((s) => slotKey(s.starts_at))} />}
             {upcoming.length > 0 ? (
               <ul className="mt-5 divide-y divide-[#E3E7ED]">
                 {upcoming.map((s) => (
@@ -322,5 +328,38 @@ function PayButton({ label, body }: { label: string; body: Parameters<typeof pay
       }}><CreditCard size={16} aria-hidden="true" /> {busy ? "Opening payment…" : label}</button>
       {err && <span role="alert" className="text-sm text-[#B42318]">{err}</span>}
     </span>
+  );
+}
+
+// Studio: semi-private sessions follow the group's availability. Each member marks the hours they can do; the tutor books
+// the group's 4 sessions a month where most members can come (Teach page). Public class hours are greyed out.
+function StudioAvailability({ supabase, groupId, classTimes }: { supabase: SupabaseClient; groupId: string; classTimes: string[] }) {
+  const zone = useViewerZone();
+  const [picked, setPicked] = useState<string[] | null>(null);
+  const [note, setNote] = useState("");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    void supabase.from("course_group_availability").select("slots, note").eq("cohort_id", groupId).maybeSingle()
+      .then(({ data }) => { setPicked(((data?.slots as string[] | undefined) ?? []).map(slotKey)); setNote(data?.note ?? ""); });
+  }, [supabase, groupId]);
+  const blocked = new Map<string, string>(classTimes.map((t) => [t, "Public class"]));
+  if (!picked) return null;
+  return (
+    <div className="mt-5 rounded-xl border border-[#E3E7ED] p-4" data-testid="studio-availability">
+      <p className="font-semibold">When can you do your semi-private sessions?</p>
+      <p className="mt-1 text-sm text-[#2F4157]/75">Mark every hour that works for you in the next 2 weeks. Your tutor books the group&apos;s sessions at the times most of you can make, and they appear in your schedule.</p>
+      <div className="mt-3"><SlotCalendar zone={zone} picked={picked} max={40} onToggle={(iso) => { setMsg(""); setPicked((p) => (p!.includes(iso) ? p!.filter((x) => x !== iso) : [...p!, iso])); }} blocked={blocked} testId="studio-calendar" /></div>
+      <label className="mt-3 block"><span className="text-sm font-semibold">Anything your tutor should know? (optional)</span>
+        <input className="mt-1 w-full rounded-xl border border-[#E3E7ED] px-3 py-2 text-base" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder="e.g. weekdays after 19:00 only" /></label>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button className={btnPrimary} disabled={busy} data-testid="save-availability" onClick={async () => {
+          setBusy(true); setMsg("");
+          const { error } = await supabase.rpc("course_set_availability", { p_cohort: groupId, p_slots: picked, p_note: note || null });
+          setBusy(false); setMsg(error ? "Couldn't save your times. Please try again." : `Saved ${picked.length} ${picked.length === 1 ? "hour" : "hours"}. Your tutor has been told.`);
+        }}>{busy ? "Saving…" : "Save my times"}</button>
+        {msg && <span role="status" className="text-sm">{msg}</span>}
+      </div>
+    </div>
   );
 }

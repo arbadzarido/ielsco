@@ -13,6 +13,7 @@ export const STUDIO_MONTHLY_IDR = 399000;
 export const ONE_MONTHLY_IDR = 549000;
 export const PUBLIC_SESSIONS_PER_MONTH = 8;
 export const EXTRA_SESSIONS_PER_MONTH = 4;
+export const PUBLIC_CLASS_TIMES = "Thursday 19:00 and Saturday 14:00 WIB";
 
 export const IELSCOURSE_TAGLINE = "Learn English. Practice Daily. Connect Globally.";
 
@@ -49,7 +50,7 @@ export const PACKAGES: Package[] = [
     id: "one", name: "One", kind: "Private 1-on-1 Tutoring", priceIdr: ONE_MONTHLY_IDR, price: "Rp549,000",
     forWho: "The same public classes, plus private sessions built around your goal.",
     extra: { sessions: EXTRA_SESSIONS_PER_MONTH, label: "4 private 1-on-1 sessions", detail: "with a dedicated mentor" },
-    points: ["4 extra private 1-on-1 sessions a month", "Personalised learning with a dedicated mentor", "Personal learning roadmap and feedback", "Flexible times: you propose, your mentor confirms", "1 month of Elco AI included", "IELS Circle included"],
+    points: ["4 extra private 1-on-1 sessions a month", "Personalised learning with a dedicated mentor", "Personal learning roadmap and feedback", "Book private sessions at hours that suit you", "1 month of Elco AI included", "IELS Circle included"],
     cta: "Choose One",
   },
 ];
@@ -70,7 +71,8 @@ export const COMPARISON_ROWS: { feature: string; collective: string; studio: str
   { feature: "Extra-session group size", collective: "Not included", studio: "3 to 5 students", one: "Just you" },
   { feature: "Tutor feedback", collective: "In class", studio: "More individual", one: "Personal, every session" },
   { feature: "Learning plan", collective: "General curriculum for your level", studio: "Small-group learning plan", one: "Personal roadmap" },
-  { feature: "Scheduling", collective: "Fixed class times", studio: "Fixed class + group times", one: "Fixed class + times you agree with your mentor" },
+  { feature: "Public class times", collective: "Thu 19:00 + Sat 14:00 WIB", studio: "Thu 19:00 + Sat 14:00 WIB", one: "Thu 19:00 + Sat 14:00 WIB" },
+  { feature: "Extra-session times", collective: "Not included", studio: "Booked around your group's free hours", one: "Booked around your free hours" },
   { feature: "Elco AI", collective: "While your month is active", studio: "While your month is active", one: "1 month included" },
   { feature: "IELS Circle", collective: "Included", studio: "Included", one: "Included" },
   { feature: "Price", collective: "Rp199,000 a month", studio: "Rp399,000 a month", one: "Rp549,000 a month" },

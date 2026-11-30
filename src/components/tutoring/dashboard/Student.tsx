@@ -9,12 +9,13 @@ import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/d
 import { btnPrimary, btnSecondary, card, inputClass, labelClass, tag } from "@/components/dashboard/ui";
 import { cn } from "@/lib/utils";
 import { idr } from "@/lib/format";
-import { allZones, formatClock, zoneOptionLabel } from "@/lib/time/zone";
+import { allZones, zoneOptionLabel } from "@/lib/time/zone";
+import { SlotCalendar, slotKey } from "@/components/booking/SlotCalendar";
 import { elcoHref } from "@/lib/elco";
 import { ledgerSummary } from "@/lib/tutoring/payments";
 import { invoiceHtml, receiptHtml } from "@/lib/tutoring/documents";
 import {
-  BOOKING_LABEL, PACKAGE_LABEL, STATUS_LABEL, addHour, downloadHtml, loadEnrolmentBundle, rpc, toLedger, zonedLocalToUtc,
+  BOOKING_LABEL, PACKAGE_LABEL, STATUS_LABEL, addHour, downloadHtml, loadEnrolmentBundle, rpc, toLedger,
   type Booking, type Bundle, type Enrolment,
 } from "@/lib/tutoring/client";
 import { Notifications } from "./Notifications";
@@ -318,7 +319,6 @@ function BookSheet({ supabase, e, onClose, onDone }: { supabase: SupabaseClient;
   const [zone, setZone] = useState(viewer);
   const [slots, setSlots] = useState<string[] | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
-  const [manual, setManual] = useState("");
   const [focus, setFocus] = useState("");
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const zones = useMemo(() => allZones(), []);
@@ -328,13 +328,10 @@ function BookSheet({ supabase, e, onClose, onDone }: { supabase: SupabaseClient;
     rpc(supabase, "tutoring_open_slots", { p_mentor: e.mentor_id, p_from: from, p_to: to }).then((d) => setSlots(((d ?? []) as { starts_at: string }[]).map((r) => r.starts_at))).catch((x) => { setErr(x.message); setSlots([]); });
   }, [supabase, e.mentor_id]);
 
-  const byDay = useMemo(() => {
-    const m = new Map<string, string[]>();
-    for (const s of slots ?? []) { const k = new Intl.DateTimeFormat("en-GB", { timeZone: zone, weekday: "short", day: "numeric", month: "short" }).format(new Date(s)); m.set(k, [...(m.get(k) ?? []), s]); }
-    return [...m.entries()];
-  }, [slots, zone]);
+  // The mentor's usual free hours are shown as a hint only: learners may request ANY hour that suits them.
+  const suggested = useMemo(() => new Set((slots ?? []).map(slotKey)), [slots]);
   const toggle = (s: string) => setPicked((p) => p.includes(s) ? p.filter((x) => x !== s) : p.length >= 3 ? p : [...p, s]);
-  const all = [...picked, ...(manual ? [zonedLocalToUtc(manual, zone)] : [])];
+  const all = picked;
 
   return (
     <form className={cn(card, "space-y-4 p-5 sm:p-6")} data-testid="book-form" onSubmit={async (ev) => {
@@ -344,21 +341,10 @@ function BookSheet({ supabase, e, onClose, onDone }: { supabase: SupabaseClient;
       catch (x) { setErr(x instanceof Error ? x.message : "Failed"); setBusy(false); }
     }}>
       <h2 className="text-xl font-bold">Book a session</h2>
-      <p className="text-base text-[#2F4157]/75">Choose up to 3 times that suit you. Sessions are 60 minutes. Your mentor confirms one, or suggests another time. A requested time is not confirmed until then.</p>
+      <p className="text-base text-[#2F4157]/75">Pick up to 3 hours that suit you in the next 3 weeks, any hour you like. Sessions are 60 minutes. Your mentor confirms one, or suggests another time. A requested time is not confirmed until then.</p>
       <div><label className={labelClass} htmlFor="b-zone">Your timezone</label>
         <select id="b-zone" className={inputClass} value={zone} onChange={(x) => { setZone(x.target.value); }}>{zones.map((z) => <option key={z} value={z}>{zoneOptionLabel(z)}</option>)}</select></div>
-      {slots === null ? <LoadingState label="Finding times…" /> : byDay.length === 0 ? <p className="text-base">No open times in the next 3 weeks. Propose your own time below and your mentor will respond.</p> : (
-        <div className="space-y-3">
-          {byDay.map(([day, list]) => (
-            <div key={day}><p className="text-sm font-semibold text-[#577E90]">{day}</p>
-              <div className="mt-1 flex flex-wrap gap-2">{list.map((s) => (
-                <button type="button" key={s} onClick={() => toggle(s)} aria-pressed={picked.includes(s)} data-testid="slot"
-                  className={cn("rounded-full border px-4 py-2 text-base font-semibold", picked.includes(s) ? "border-[#2F4157] bg-[#2F4157] text-white" : "border-[#E3E7ED] bg-white text-[#2F4157]")}>{formatClock(s, zone)}</button>
-              ))}</div></div>
-          ))}
-        </div>
-      )}
-      <div><label className={labelClass} htmlFor="b-manual">Or propose another time (optional)</label><input id="b-manual" type="datetime-local" className={inputClass} value={manual} onChange={(x) => setManual(x.target.value)} /></div>
+      {slots === null ? <LoadingState label="Loading your calendar…" /> : <SlotCalendar zone={zone} picked={picked} onToggle={toggle} max={3} days={21} suggested={suggested} testId="book-calendar" />}
       <div><label className={labelClass} htmlFor="b-focus">What do you want to focus on? (optional)</label><textarea id="b-focus" rows={2} className={inputClass} value={focus} onChange={(x) => setFocus(x.target.value)} /></div>
       {err && <p role="alert" className="text-base text-[#B3373A]">{err}</p>}
       <div className="flex gap-3"><button className={btnPrimary} disabled={busy} data-testid="submit-booking">Send request{all.length ? ` (${all.length})` : ""}</button><button type="button" className={btnSecondary} onClick={onClose}>Cancel</button></div>
