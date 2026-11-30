@@ -8,10 +8,10 @@ export const dynamic = "force-dynamic";
 const noStore = { "Cache-Control": "no-store" };
 const uuid = z.string().uuid();
 // The browser says WHAT to buy, never the price: amounts come from course_plans / tutoring_instalments in Postgres.
+// Monthly membership (any package) with its class group and registration, or an open instalment of a legacy One package.
 const Body = z.union([
-  z.object({ product: z.enum(["collective", "studio"]), cohort_id: uuid }),
   z.object({ product: z.literal("one"), instalment_id: uuid, agreed: z.boolean() }),
-  z.object({ product: z.literal("one"), package: z.enum(["starter", "growth", "intensive"]), option: z.enum(["full", "deposit"]), agreed: z.boolean() }),
+  z.object({ product: z.enum(["collective", "studio", "one"]), cohort_id: uuid, registration_id: uuid.nullish() }),
 ]);
 
 export async function POST(request: Request) {

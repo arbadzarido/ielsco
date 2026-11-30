@@ -325,7 +325,7 @@ function Learning() {
           </div>
           <p className="mt-4 text-[14px] text-[#2F4157]/60">
             Elco AI is developed and operated by PT Elco Edukasi Berkah Indonesia, IELSco&apos;s learning technology partner.{" "}
-            <Link href="/products/courses" className="underline underline-offset-4">About private tutoring</Link>
+            <Link href="/products/courses" className="underline underline-offset-4">IELScourse live classes, from Rp199,000 a month</Link>
           </p>
         </div>
       </div>

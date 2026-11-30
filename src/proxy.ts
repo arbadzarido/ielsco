@@ -312,7 +312,7 @@ export async function proxy(request: NextRequest) {
     // Already signed in: go where the sign-in link was taking them (e.g. the careers application).
     const nextParam = request.nextUrl.searchParams.get('next');
     // GIF: the workspace and the signed hop to gif.ielsco.com (/api/gif/sso validates its own `next`).
-    const keep = nextParam && (/^\/dashboard\/(careers|gif)(\/[a-z0-9-]*)*$/.test(nextParam) || /^\/dashboard\/gif\?pathway=(fully_funded|mentoring|self_funded)$/.test(nextParam) || /^\/dashboard\/courses(\?join=(collective|studio|one))?$/.test(nextParam) || /^\/api\/gif\/sso\?next=%2F(portal|admin|apply)[\w%.-]*$/.test(nextParam));
+    const keep = nextParam && (/^\/dashboard\/(careers|gif)(\/[a-z0-9-]*)*$/.test(nextParam) || /^\/dashboard\/gif\?pathway=(fully_funded|mentoring|self_funded)$/.test(nextParam) || /^\/dashboard\/courses(\?join=(collective|studio|one))?$/.test(nextParam) || nextParam === '/products/courses/register?resume=1' || /^\/api\/gif\/sso\?next=%2F(portal|admin|apply)[\w%.-]*$/.test(nextParam));
     const target = keep ? nextParam : '/dashboard';
     return NextResponse.redirect(new URL(target, request.url));
   }
