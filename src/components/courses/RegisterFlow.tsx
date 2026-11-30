@@ -57,7 +57,7 @@ export function RegisterFlow() {
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const [done, setDone] = useState<null | "waitlisted" | "registered">(null);
+  const [done, setDone] = useState<null | "registered">(null);
 
   // Restore a draft (resume after sign-in), then apply ?package= / ?level= / ?placement=1 from the page that sent them here.
   useEffect(() => {
@@ -97,33 +97,33 @@ export function RegisterFlow() {
   const valid = [
     !!d.level && !!d.transition,
     !!d.purpose && !!d.skill && (d.purpose !== "other" || d.purposeOther.trim().length > 1),
-    !!d.product && (!!d.cohortId || d.schedule.trim().length > 2),
+    !!d.product && !!d.cohortId,
     d.fullName.trim().length > 1 && EMAIL_RE.test(d.email.trim()) && WA_RE.test(d.whatsapp.trim()),
   ];
 
   async function submit() {
     setBusy(true); setErr("");
     try {
-      const waitlist = !cohort;
+      if (!cohort) throw new Error("Choose a class first.");
       const r = await fetch("/api/ielscourse/registrations", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           full_name: d.fullName.trim(), email: d.email.trim(), whatsapp: d.whatsapp.trim(), current_level: d.level,
           placement_level: d.placement?.level ?? null, placement_score: d.placement?.score ?? null, transition: d.transition,
           purpose: d.purpose, purpose_other: d.purpose === "other" ? d.purposeOther.trim() : null, main_skill: d.skill, package: d.product,
-          preferred_schedule: d.schedule.trim() || null, waitlist,
+          preferred_schedule: d.schedule.trim() || null,
         }),
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.message || "Couldn't save your registration. Please try again.");
-      if (waitlist || !online) {
+      if (!online) {
         localStorage.removeItem(KEY);
-        setDone(waitlist ? "waitlisted" : "registered");
+        setDone("registered");
         setBusy(false);
         return;
       }
       localStorage.removeItem(KEY);
-      await payOnline({ product: d.product!, cohort_id: cohort!.id, registration_id: j.registration.id });
+      await payOnline({ product: d.product!, cohort_id: cohort.id, registration_id: j.registration.id });
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Something went wrong. Please try again.");
       setBusy(false);
@@ -135,11 +135,9 @@ export function RegisterFlow() {
     return (
       <div className={cn(card, "mx-auto max-w-[640px] p-7 text-center sm:p-10")} data-testid={`register-done-${done}`} role="status">
         <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#E7F3EC] text-[#2D7A58]"><Check size={28} aria-hidden="true" /></span>
-        <h2 className="mt-5 text-[28px] font-extrabold text-[#1A2534]">{done === "waitlisted" ? "You're on the waiting list" : "Registration received"}</h2>
+        <h2 className="mt-5 text-[28px] font-extrabold text-[#1A2534]">Registration received</h2>
         <p className="mt-3 text-[16px] text-[#2F4157]/80">
-          {done === "waitlisted"
-            ? `We'll message you on WhatsApp when a ${transition(d.transition!).label} class for ${pkg(d.product!).name} opens. You pay nothing until then.`
-            : "Online payment is opening soon. The IELSco team will confirm your class and payment with you on WhatsApp."}
+          Online payment is opening soon. The IELSco team will confirm your class and payment with you on WhatsApp.
         </p>
         <Link href="/dashboard/courses" className={cn(btnPrimary, "mt-7")}>Go to My Courses</Link>
       </div>
@@ -245,15 +243,16 @@ export function RegisterFlow() {
                           <span className="mt-1 flex items-center gap-1.5 text-[13px] text-[#2F4157]/65"><Users size={14} aria-hidden="true" /> {c.seats_left} {c.seats_left === 1 ? "seat" : "seats"} left{c.tutor_name ? ` · Tutor ${c.tutor_name}` : ""}</span>
                         </Choice>
                       ))}
-                      <Choice checked={d.cohortId === null && d.schedule.length > 0} onClick={() => set({ cohortId: null })} testId="group-none">None of these times work: add me to the waiting list</Choice>
                     </div>
                   ) : (
                     <p className="mt-3 rounded-[14px] bg-[#F4F6F9] p-4 text-[15px] text-[#2F4157]" data-testid="no-groups">
-                      No {pkg(d.product).name} class for {t?.label} is open right now. Register anyway: we&apos;ll add you to the waiting list and message you when one opens. You pay nothing until then.
+                      No {pkg(d.product).name} seat is free for {t?.label ?? "this level"} right now. Message us on{" "}
+                      <a className="font-semibold underline" href={`https://wa.me/6285770024261?text=${encodeURIComponent(`Hi IELSco, I'd like to join IELScourse ${pkg(d.product).name} (${t?.label ?? "level not sure"}) but I can't see a free seat.`)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>{" "}
+                      and we&apos;ll open a seat for you.
                     </p>
                   )}
                   <label className="mt-5 block">
-                    <span className={fieldLabel}>{d.product === "one" ? "Preferred times for your private sessions" : "Preferred learning schedule"}{d.cohortId ? " (optional)" : ""}</span>
+                    <span className={fieldLabel}>{d.product === "one" ? "Preferred times for your private sessions" : "Any other times that suit you"} (optional)</span>
                     <input className={fieldInput} value={d.schedule} maxLength={300} onChange={(e) => set({ schedule: e.target.value })} placeholder="e.g. weekday evenings after 19:00 WIB, Saturday mornings" data-testid="schedule" />
                   </label>
                 </div>
@@ -295,7 +294,7 @@ export function RegisterFlow() {
                   ...(cohort ? [[d.product === "studio" ? "Small group" : "Class", `${cohort.name}`] as [string, string],
                     ...(cohort.public_class ? [["Public class schedule", cohort.public_class.schedule_text ?? ""] as [string, string]] : []),
                     [d.product === "studio" ? "Small group schedule" : "Class schedule", `${cohort.schedule_text}${cohort.starts_on ? ` · starts ${day(cohort.starts_on)}` : ""}`] as [string, string]]
-                    : [["Class", "Waiting list: we'll offer you the next open class"] as [string, string]]),
+                    : []),
                   ...(d.product === "one" ? [["Private sessions", "4 a month, at times you agree with your mentor"] as [string, string]] : []),
                   ["Also included", d.product === "one" ? "1 month of Elco AI · IELS Circle" : "Elco AI while your month is active · IELS Circle"],
                   ["Goal", `${PURPOSES.find(([k]) => k === d.purpose)?.[1]}${d.purpose === "other" ? `: ${d.purposeOther}` : ""} · ${SKILLS.find(([k]) => k === d.skill)?.[1]}`],
@@ -312,7 +311,7 @@ export function RegisterFlow() {
                 {cohort ? <>
                   <li>Your seat is held for 60 minutes while you pay. Your month starts once Midtrans confirms the payment.</li>
                   <li>Renew each month from My Courses. There is no automatic charge.</li>
-                </> : <li>You&apos;ll be added to the waiting list for {pkg(d.product).name} {t.label}. Nothing is charged until you choose an open class.</li>}
+                </> : null}
               </ul>
               {cohort && online && (
                 <label className="mt-5 flex items-start gap-2.5 text-[15px]"><input type="checkbox" className="mt-1 h-4 w-4 accent-[#2F4157]" checked={agree} onChange={(e) => setAgree(e.target.checked)} data-testid="agree" />
@@ -326,7 +325,7 @@ export function RegisterFlow() {
                   </button>
                 ) : (
                   <button type="button" className={btnPrimary} disabled={busy} onClick={submit} data-testid="submit-registration">
-                    {busy ? "Saving…" : cohort ? "Send registration" : "Join the waiting list"}
+                    {busy ? "Saving…" : "Send registration"}
                   </button>
                 )}
               </div>

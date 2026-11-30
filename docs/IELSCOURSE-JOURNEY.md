@@ -52,4 +52,5 @@ Placement check: 20 original questions (`placementQuestions.ts`), 4 per level; p
 
 1. Merge (the Supabase integration applies the migration). No new environment variables; Midtrans configuration is unchanged.
 2. Admin → `/dashboard/admin/payments`: create public class groups per CEFR level with confirmed schedules (open), and semi-private groups linked to them. Until then every registration goes to the waiting list.
-3. Founder decisions still open: whether unused One private sessions roll over to the next month (today they stay bookable until used); which Elco plan the membership grants (still recorded manually).
+3. Founder decisions (30 Nov 2026): unused One private sessions never expire and stay bookable until used (the tutoring workspace shows the oldest package with sessions left first and lets the learner switch). Elco AI stays a manual grant; it never blocks registration, payment or class access. The team sees who is eligible, by package and end date, under "Elco AI eligibility" in /dashboard/admin/payments.
+4. No waiting list in registration (30 Nov 2026): a learner must choose an open class with a free seat; if none is free for their level the page points them to WhatsApp.

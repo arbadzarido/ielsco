@@ -10,6 +10,7 @@ import { useLocalFormat, useViewerZone } from "@/components/time/TimeZoneProvide
 import { useTutoringRole } from "@/components/tutoring/dashboard/useStaff";
 import { zonedLocalToUtc } from "@/lib/tutoring/client";
 import { cn } from "@/lib/utils";
+import { SlotCalendar, slotKey } from "@/components/booking/SlotCalendar";
 
 type Group = { id: string; product: "collective" | "studio"; name: string; status: string; schedule_text: string | null; starts_on: string | null; meeting_url: string | null; capacity: number; tutor_id: string | null; tutor_name: string | null };
 type Session = { id: string; starts_at: string; ends_at: string; topic: string | null; meeting_url: string | null; status: string };
@@ -108,6 +109,8 @@ function GroupView({ supabase, g, admin, onChange }: { supabase: SupabaseClient;
         {msg && <p role="status" className="mt-3 text-base font-semibold">{msg}</p>}
       </section>
 
+      {g.product === "studio" && <GroupAvailability supabase={supabase} g={g} roster={roster} onBooked={() => { setMsg("Group session booked. Members see it in My Courses."); void load(); }} />}
+
       <section className={cn(card, "p-5")} aria-label="Sessions">
         <h3 className="text-lg font-bold">Sessions</h3>
         <form className="mt-3 grid gap-3 sm:grid-cols-[1.4fr_0.6fr_1fr_1fr_auto] sm:items-end" onSubmit={(e) => {
@@ -175,5 +178,43 @@ function GroupView({ supabase, g, admin, onChange }: { supabase: SupabaseClient;
         </form>
       </section>
     </div>
+  );
+}
+
+// Studio: members mark the hours they can do (My Courses); the tutor books the semi-private session where most can come.
+function GroupAvailability({ supabase, g, roster, onBooked }: { supabase: SupabaseClient; g: Group; roster: Student[]; onBooked: () => void }) {
+  const zone = useViewerZone();
+  const fmt = useLocalFormat();
+  const [rows, setRows] = useState<{ student_id: string; slots: string[]; note: string | null }[]>([]);
+  const [pick, setPick] = useState<string | null>(null);
+  const [minutes, setMinutes] = useState("60");
+  const [err, setErr] = useState("");
+  useEffect(() => {
+    void supabase.from("course_group_availability").select("student_id, slots, note").eq("cohort_id", g.id).then(({ data }) => setRows((data ?? []) as typeof rows));
+  }, [supabase, g.id]);
+  const counts: Record<string, number> = {};
+  for (const r of rows) for (const x of r.slots) counts[slotKey(x)] = (counts[slotKey(x)] ?? 0) + 1;
+  const name = (id: string) => roster.find((x) => x.student_id === id)?.student_name ?? "A student";
+  const who = pick ? rows.filter((r) => r.slots.map(slotKey).includes(pick)).map((r) => name(r.student_id)) : [];
+  return (
+    <section className={cn(card, "p-5")} aria-label="Group availability" data-testid="group-availability">
+      <h3 className="text-lg font-bold">Book this group&apos;s semi-private sessions</h3>
+      <p className="mt-1 text-sm text-[#2F4157]/75">{rows.length} of {roster.length} members have marked their times. Book 4 sessions a month at hours most of them can make.</p>
+      <div className="mt-3"><SlotCalendar zone={zone} picked={pick ? [pick] : []} onToggle={(iso) => setPick(iso === pick ? null : iso)} counts={counts} total={roster.length || rows.length} max={1} minNoticeHours={2} testId="tutor-calendar" /></div>
+      {rows.some((r) => r.note) && <ul className="mt-3 space-y-1 text-sm">{rows.filter((r) => r.note).map((r) => <li key={r.student_id}><strong>{name(r.student_id)}:</strong> {r.note}</li>)}</ul>}
+      {pick && (
+        <div className="mt-4 flex flex-wrap items-end gap-3 rounded-xl bg-[#F4F6F9] p-4">
+          <div className="flex-1"><p className="font-semibold">{fmt.dateTime(pick)}</p><p className="text-sm text-[#2F4157]/75">{who.length ? `Available: ${who.join(", ")}` : "Nobody marked this hour yet."}</p></div>
+          <label><span className={labelClass}>Minutes</span><input className={inputClass} type="number" min={30} max={180} value={minutes} onChange={(e) => setMinutes(e.target.value)} /></label>
+          <button className={btnPrimary} data-testid="book-group-session" onClick={async () => {
+            setErr("");
+            const end = new Date(new Date(pick).getTime() + Number(minutes) * 60e3).toISOString();
+            const { error } = await supabase.rpc("course_save_session", { p_id: null, p_cohort: g.id, p_starts: pick, p_ends: end, p_topic: "Semi-private session", p_url: g.meeting_url ?? "", p_status: "scheduled" });
+            if (error) setErr(error.message); else { setPick(null); onBooked(); }
+          }}>Book group session</button>
+          {err && <p role="alert" className="w-full text-sm text-[#B42318]">{err}</p>}
+        </div>
+      )}
+    </section>
   );
 }

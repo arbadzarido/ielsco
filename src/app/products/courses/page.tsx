@@ -57,8 +57,9 @@ const FAQS: { q: string; a: string }[] = [
   { q: "What is CEFR?", a: "The Common European Framework of Reference for Languages. It describes English ability in six levels, from A1 (beginner) to C2 (mastery). It is used by schools, universities and employers around the world, and by tests such as IELTS. IELScourse teaches from A1 to C1." },
   { q: "I want IELTS, TOEFL or business English. Is there a separate course?", a: "No. Everyone learns through the same CEFR levels, because test scores and work English both depend on your general level. Tell us your purpose when you register: your tutor uses it in feedback, and One sessions can focus on it. Elco AI also has IELTS, TOEFL ITP and TOEIC practice." },
   { q: "How do I know my level?", a: "Pick the description on this page that sounds most like you, or take the free placement check during registration (20 questions, about 8 minutes). It gives a starting recommendation, not a certificate. Your tutor confirms your level in the first classes and can move you if needed." },
+  { q: "Do unused One private sessions expire?", a: "No. Each paid One month adds 4 private sessions, and any you haven't used stay bookable until you use them, even after the month ends." },
   { q: "How big are the classes?", a: "Public classes have up to 20 students. Studio's semi-private groups have 3 to 5. One is just you and your mentor." },
-  { q: "When are the classes?", a: "Each class group has a fixed, confirmed schedule that you see before you pay. One's private sessions are flexible: you propose times and your mentor confirms. If no class for your level is open yet, you join the waiting list and pay nothing until one opens." },
+  { q: "When are the classes?", a: "Public classes meet 8 times a month: Thursday 19:00 and Saturday 14:00 WIB (UTC+7), for every CEFR level. Studio's semi-private sessions are booked around your group: each member marks the hours they're free and your tutor books the times most of you can make. One's private sessions are booked around you: pick any hours that suit you and your mentor confirms." },
   { q: "How do I pay?", a: "Online through Midtrans: bank transfer (virtual account), QRIS, e-wallets and cards, depending on what Midtrans shows at checkout. Your payment is confirmed automatically and your receipt appears in My Courses." },
   { q: "How do monthly renewals work?", a: "Each payment covers one month. Before it ends you get a reminder in My Courses, and your next month starts when the current one ends, so you keep your place. There is no automatic card charge." },
   { q: "Is Elco AI included?", a: "Yes. In Collective and Studio, Elco AI is included while your month is active. One includes 1 month of Elco AI. The IELSco team activates it after your payment is confirmed." },
@@ -85,7 +86,7 @@ export default function CoursesPage() {
               <a href="#levels" className={btnPrimary} data-testid="hero-primary-cta">Find your level</a>
               <a href="#packages" className={btnSecondary}>See packages</a>
             </div>
-            <p className="mt-5 text-[14px] text-[#2F4157]/65">8 live classes a month · from Rp199,000 · online</p>
+            <p className="mt-5 text-[14px] text-[#2F4157]/65">8 live classes a month · Thu 19:00 + Sat 14:00 WIB · from Rp199,000 · online</p>
           </div>
           <div className="relative aspect-[4/3] overflow-hidden rounded-[28px] bg-[#EEF2F7]">
             <Image src="/images/site/online-session.webp" alt="An IELSco online English session" fill sizes="(min-width: 1024px) 480px, 92vw" className="object-cover" priority />
