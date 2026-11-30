@@ -26,6 +26,7 @@ const BANK_DETAILS = process.env.NEXT_PUBLIC_TUTORING_BANK_DETAILS || "the IELSc
 export function StudentWorkspace({ supabase, userName }: { supabase: SupabaseClient; userName: string }) {
   const [list, setList] = useState<Enrolment[] | null>(null);
   const [error, setError] = useState("");
+  const [picked, setPicked] = useState<string | null>(null);
   const load = useCallback(async () => {
     const { data, error: e } = await supabase.from("tutoring_enrolments").select("*").order("created_at", { ascending: false });
     if (e) setError(e.message); else setList((data ?? []) as Enrolment[]);
@@ -34,7 +35,10 @@ export function StudentWorkspace({ supabase, userName }: { supabase: SupabaseCli
 
   if (error) return <ErrorState message={error} onRetry={() => { setError(""); void load(); }} />;
   if (!list) return <LoadingState />;
-  const e = list.find((x) => x.status !== "cancelled");
+  // Unused sessions never expire: an older package with sessions left (e.g. last month's One sessions after a renewal) is
+  // shown first, so it is used up before the newer one. A learner with several open packages can switch between them.
+  const open = list.filter((x) => x.status === "active" && x.sessions_completed < x.sessions_total).sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const e = (picked && list.find((x) => x.id === picked)) || open[0] || list.find((x) => x.status !== "cancelled");
   if (!e) {
     return (
       <>
@@ -44,7 +48,22 @@ export function StudentWorkspace({ supabase, userName }: { supabase: SupabaseCli
       </>
     );
   }
-  return <Workspace supabase={supabase} e={e} userName={userName} onChange={load} />;
+  return (
+    <>
+      {open.length > 1 && (
+        <div className="mb-4 flex flex-wrap items-center gap-2" role="tablist" aria-label="Your packages" data-testid="package-switcher">
+          <span className="text-sm text-[#2F4157]/70">{open.reduce((n, x) => n + x.sessions_total - x.sessions_completed, 0)} sessions left across {open.length} packages:</span>
+          {open.map((x) => (
+            <button key={x.id} role="tab" aria-selected={x.id === e.id} onClick={() => setPicked(x.id)}
+              className={x.id === e.id ? "rounded-full bg-[#2F4157] px-3 py-1.5 text-sm font-semibold text-white" : "rounded-full border border-[#E3E7ED] px-3 py-1.5 text-sm font-semibold"}>
+              {PACKAGE_LABEL[x.package_code]} · from {x.created_at.slice(0, 10)} · {x.sessions_total - x.sessions_completed} left
+            </button>
+          ))}
+        </div>
+      )}
+      <Workspace key={e.id} supabase={supabase} e={e} userName={userName} onChange={load} />
+    </>
+  );
 }
 
 function Workspace({ supabase, e, userName, onChange }: { supabase: SupabaseClient; e: Enrolment; userName: string; onChange: () => void }) {

@@ -111,12 +111,15 @@ function Hub({ supabase, name }: { supabase: SupabaseClient; name: string }) {
     const activeNow = current ? new Date(current.period_start).getTime() <= now && new Date(current.period_end).getTime() > now : false;
     const renewSoon = !!paidUntil && new Date(paidUntil).getTime() - now < 10 * 864e5;
     const legacy = data.enrolments.filter((e) => e.package_code !== "one_monthly");
-    return { current, paidUntil, cohort, publicClass, smallGroup, reg, enrolment, ents, held, attended, upcoming, activeNow, renewSoon, legacy };
+    // Private sessions never expire: remaining = every paid One month's unused sessions.
+    const monthly = data.enrolments.filter((e) => e.package_code === "one_monthly" && e.status === "active");
+    const privateLeft = monthly.reduce((n, e) => n + Math.max(0, e.sessions_total - e.sessions_completed), 0);
+    return { privateLeft, current, paidUntil, cohort, publicClass, smallGroup, reg, enrolment, ents, held, attended, upcoming, activeNow, renewSoon, legacy };
   }, [data]);
 
   if (err) return <ErrorState message={err} onRetry={() => { setErr(""); void load(); }} />;
   if (!data || !cfg || !view) return <LoadingState />;
-  const { current, paidUntil, publicClass, smallGroup, reg, enrolment, ents, held, attended, upcoming, activeNow, renewSoon, legacy } = view;
+  const { privateLeft, current, paidUntil, publicClass, smallGroup, reg, enrolment, ents, held, attended, upcoming, activeNow, renewSoon, legacy } = view;
   const groupName = (id: string) => (id === smallGroup?.id ? "Small group" : "Public class");
   const elco = ents.find((x) => x.kind === "elco_ai")?.status;
   const circle = ents.find((x) => x.kind === "circle")?.status;
@@ -172,7 +175,7 @@ function Hub({ supabase, name }: { supabase: SupabaseClient; name: string }) {
               <div className="mt-4 grid grid-cols-3 gap-3 text-center">
                 <div className="rounded-xl bg-[#F4F6F9] p-3"><p className="text-3xl font-extrabold">{attended}</p><p className="text-sm text-[#2F4157]/70">attended</p></div>
                 <div className="rounded-xl bg-[#F4F6F9] p-3"><p className="text-3xl font-extrabold">{held.length}</p><p className="text-sm text-[#2F4157]/70">classes held</p></div>
-                <div className="rounded-xl bg-[#F4F6F9] p-3"><p className="text-3xl font-extrabold">{enrolment ? `${enrolment.sessions_completed}/${enrolment.sessions_total}` : upcoming.length}</p><p className="text-sm text-[#2F4157]/70">{enrolment ? "private done" : "coming up"}</p></div>
+                <div className="rounded-xl bg-[#F4F6F9] p-3"><p className="text-3xl font-extrabold">{current.product === "one" ? privateLeft : upcoming.length}</p><p className="text-sm text-[#2F4157]/70">{current.product === "one" ? "private sessions left" : "coming up"}</p></div>
               </div>
               {held.length > 0 && <p className="mt-3 text-sm text-[#2F4157]/75">Attendance {Math.round((attended / held.length) * 100)}%. Regular attendance is the biggest predictor of progress.</p>}
               {upcoming[0] && <p className="mt-3 flex items-center gap-2 text-base"><CalendarClock size={16} aria-hidden="true" /> Next: <strong>{fmt.dateTime(upcoming[0].starts_at)}</strong>{upcoming[0].topic ? ` · ${upcoming[0].topic}` : ""}</p>}
@@ -189,8 +192,8 @@ function Hub({ supabase, name }: { supabase: SupabaseClient; name: string }) {
                 <div className="rounded-xl border border-[#E3E7ED] p-4" data-testid="private-sessions">
                   <p className="text-sm font-semibold text-[#577E90]">Private 1-on-1 · 4 a month</p>
                   {enrolment ? <>
-                    <p className="mt-1 font-semibold">{enrolment.sessions_completed} of {enrolment.sessions_total} sessions completed this month</p>
-                    <p className="mt-1 text-sm text-[#2F4157]/75">Propose times; your mentor confirms. Your roadmap and feedback are in your tutoring workspace.</p>
+                    <p className="mt-1 font-semibold">{privateLeft} private {privateLeft === 1 ? "session" : "sessions"} left to book</p>
+                    <p className="mt-1 text-sm text-[#2F4157]/75">Unused sessions stay bookable until you use them. Propose times; your mentor confirms. Your roadmap and feedback are in your tutoring workspace.</p>
                     <Link className={cn(btnSecondary, "mt-3")} href="/dashboard/tutoring">Book private sessions</Link>
                   </> : <p className="mt-1 text-sm text-[#2F4157]/75">Your mentor is being assigned. The team will message you shortly.</p>}
                 </div>

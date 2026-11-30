@@ -155,17 +155,25 @@ function Centre({ supabase }: { supabase: SupabaseClient }) {
 
       <Cohorts supabase={supabase} cohorts={d.cohorts} seats={seats} onChange={load} />
 
-      <section className={cn(card, "mt-6 p-5")} aria-label="Elco AI activations">
-        <h2 className="text-xl font-bold">Elco AI to activate</h2>
-        <p className="text-sm text-[#2F4157]/70">Activate in Elco admin (or the partner grant), then record it here. Students see &quot;being activated&quot; until then.</p>
-        {d.ents.filter((x) => x.status === "pending_activation").length === 0 ? <p className="mt-2 text-base">None pending.</p> : (
-          <ul className="mt-2 divide-y divide-[#E3E7ED]">{d.ents.filter((x) => x.status === "pending_activation").map((x) => (
-            <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 py-2"><span>{d.names[x.student_id]} · until {fmt.date(x.ends_at)}</span>
-              <button className={btnSecondary} onClick={async () => {
-                const ref = window.prompt("Elco grant reference"); if (!ref) return;
-                const { error } = await supabase.rpc("course_admin_set_elco", { p_entitlement: x.id, p_status: "granted", p_reference: ref }); if (error) alert(error.message); else void load();
-              }}>Mark granted</button></li>))}</ul>
-        )}
+      <section className={cn(card, "mt-6 p-5")} aria-label="Elco AI eligibility" data-testid="elco-eligibility">
+        <h2 className="text-xl font-bold">Elco AI eligibility</h2>
+        <p className="text-sm text-[#2F4157]/70">Every paid IELScourse month includes Elco AI until the date shown (Collective and Studio: while the month is active; One: 1 month). Grant it in Elco admin (or the partner grant), then click Mark granted. Course access never waits for this.</p>
+        {(() => {
+          const rows = d.ents.filter((x) => x.status !== "ended" && new Date(x.ends_at).getTime() > Date.now())
+            .map((x) => ({ ...x, product: d.members.find((m) => m.id === x.membership_id)?.product ?? "" }))
+            .sort((a, b) => (a.status === "pending_activation" ? 0 : 1) - (b.status === "pending_activation" ? 0 : 1) || a.ends_at.localeCompare(b.ends_at));
+          if (!rows.length) return <p className="mt-2 text-base">Nobody eligible right now.</p>;
+          return (
+            <ul className="mt-2 divide-y divide-[#E3E7ED]">{rows.map((x) => (
+              <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span><strong>{d.names[x.student_id]}</strong> · {PRODUCT_NAME[x.product as "collective"] ?? x.product} · Elco AI until {fmt.date(x.ends_at)} <span className={tag}>{x.status === "granted" ? "Granted" : "To grant"}</span></span>
+                {x.status === "pending_activation" && <button className={btnSecondary} onClick={async () => {
+                  const ref = window.prompt("Elco grant reference"); if (!ref) return;
+                  const { error } = await supabase.rpc("course_admin_set_elco", { p_entitlement: x.id, p_status: "granted", p_reference: ref }); if (error) alert(error.message); else void load();
+                }}>Mark granted</button>}
+              </li>))}</ul>
+          );
+        })()}
       </section>
 
       <section className={cn(card, "mt-6 p-5")} aria-label="Waiting list">
