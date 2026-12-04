@@ -6,6 +6,7 @@
 // Document control follows the master templates: reference, version, status, owner, approver, effective and review date.
 
 import portfolio from "./portfolio.json";
+import { RECRUITMENT } from "@/data/careers/recruitment";
 
 export type Block =
   | { p: string }
@@ -400,11 +401,11 @@ export const HANDBOOK: HandbookDoc[] = [
     slug: "sop-recruitment-onboarding", ref: "HB-SOP-2026-06", title: "SOP: Recruitment and onboarding", kind: "SOP", department: "operations", division: "PPL",
     summary: "From application to the first 30-day goals, for the 2027 cohort and later intakes.", owner: "Yasmine (People Manager)", approver: "Farrel (COO)", ...DRAFT,
     sections: [
-      { heading: "2027 cohort timeline (published)", blocks: [{ table: [["Date", "Step"], ["9–29 Nov", "Applications open (close 29 Nov, 23:59 WIB)"], ["30 Nov", "Session schedule sent (Arba approves the message)"], ["1–4 Dec", "Group sessions"], ["5–8 Dec", "Review"], ["9 Dec", "Decisions and offers (founders)"], ["10–18 Dec", "Acceptance and onboarding"], ["4–10 Jan 2027", "Assignments and 30-day goals"], ["11 Jan 2027", "First cycle starts"]] }] },
+      { heading: "2027 cohort timeline (revised 4 Dec 2026, authoritative)", blocks: [{ table: [["Date", "Step"], ...RECRUITMENT.timeline.map(([d, t]) => [d, t])] }] },
       { heading: "Procedure", blocks: [{ list: [
         "Candidates arrive in Recruitment at stage New application. Each HQ Leader screens the roles of their division (CV screening, then Under review).",
         "Evaluate in words, never scores or ranks; record the evaluation on the candidate.",
-        "Interview stage: group sessions; each leader joins the sessions for their roles.",
+        "Shortlisted candidates join the Founder Introduction & Alignment Session (not an interview; missing it never disqualifies). Division managers add interview times in Recruitment → Interviews; candidates choose slots in their dashboard; People reviews and publishes the groups; managers interview and submit the interview evaluation.",
         "Final evaluation: shortlist per role; assess the nature of the relationship before any offer.",
         "Founders decide and send offers; People records acceptances and the reserve list.",
         "Onboarding: convert the accepted candidate into a Company OS person (invited), onboarding checklist (TPL-D22), orientation and OS walkthrough.",

@@ -15,11 +15,13 @@ import { CAMPAIGN_TASKS } from "@/data/careers/recruitment";
 import { countryName } from "@/lib/dashboard/countries";
 import { fmtDate, fmtDateTime, personLabel } from "@/lib/os/meta";
 import { CANDIDATE_COLUMNS, CRITERIA, EVAL_KINDS, RATINGS, RECOMMENDATIONS, TASK_STATUS_LABEL, overallCampaign, type CandidateRow, type Stage } from "@/lib/os/recruitment";
+import { INTERVIEW_CRITERIA, INTERVIEW_RECOMMENDATIONS, INTERVIEW_STATUS_LABEL, PHASE1_LABEL, WHATSAPP_LABEL, lifecycleStep } from "@/lib/os/interview-scheduling";
 import { cn } from "@/lib/utils";
 
 type Pipe = { application_id: string; stage: string; reviewer_person_id: string | null; decision_note: string | null; decided_by: string | null; decided_at: string | null; employee_person_id: string | null; converted_at: string | null };
 type Assignment = { id: string; person_id: string; role: string; created_at: string; revoked_at: string | null };
-type Evaluation = { id: string; author_person_id: string; kind: string; ratings: Record<string, string>; recommendation: string | null; summary: string | null; interview_feedback: string | null; updated_at: string };
+type Evaluation = { id: string; author_person_id: string; kind: string; ratings: Record<string, string>; recommendation: string | null; summary: string | null; interview_feedback: string | null; strengths?: string | null; concerns?: string | null; suggested_division_id?: string | null; updated_at: string };
+type Phase2 = { assigned_division_id: string | null; phase1_status: string; phase1_note: string | null; whatsapp_status: string; availability_submitted_at: string | null; availability_note: string | null; no_slot_works: boolean; interview_status: string; interview_kind: string | null; alt_arrangement: string | null; stage: string; interview_slot: { starts_at: string; meeting_url: string | null } | null };
 type Note = { id: string; author_person_id: string; visibility: string; body: string; created_at: string };
 type History = { id: number; from_stage: string | null; to_stage: string; actor_person_id: string | null; note: string | null; at: string };
 type TaskRow = { id: string; title: string; status: string; owner_person_id: string | null; due_date: string | null };
@@ -46,9 +48,11 @@ export default function CandidatePage() {
   const pipe = useQuery<Pipe | null>((s) => s.from("os_recruitment_candidates").select("application_id, stage, reviewer_person_id, decision_note, decided_by, decided_at, employee_person_id, converted_at").eq("application_id", id).maybeSingle(), [id]);
   const stages = useQuery<Stage[]>((s) => s.from("os_recruitment_stages").select("key, label, sort, applicant_status, is_final, active").order("sort"), []);
   const assignments = useQuery<Assignment[]>((s) => s.from("os_recruitment_assignments").select("id, person_id, role, created_at, revoked_at").eq("application_id", id).is("revoked_at", null), [id]);
-  const evals = useQuery<Evaluation[]>((s) => s.from("os_recruitment_evaluations").select("id, author_person_id, kind, ratings, recommendation, summary, interview_feedback, updated_at").eq("application_id", id).order("updated_at", { ascending: false }), [id]);
+  const evals = useQuery<Evaluation[]>((s) => s.from("os_recruitment_evaluations").select("id, author_person_id, kind, ratings, recommendation, summary, interview_feedback, strengths, concerns, suggested_division_id, updated_at").eq("application_id", id).order("updated_at", { ascending: false }), [id]);
   const notes = useQuery<Note[]>((s) => s.from("os_recruitment_notes").select("id, author_person_id, visibility, body, created_at").eq("application_id", id).order("created_at", { ascending: false }), [id]);
   const history = useQuery<History[]>((s) => (team ? s.from("os_recruitment_stage_history").select("id, from_stage, to_stage, actor_person_id, note, at").eq("application_id", id).order("at", { ascending: false }) : Promise.resolve({ data: [], error: null })), [id, team]);
+  const phase2 = useQuery<Phase2 | null>((s) => s.from("os_recruitment_candidates").select("stage, assigned_division_id, phase1_status, phase1_note, whatsapp_status, availability_submitted_at, availability_note, no_slot_works, interview_status, interview_kind, alt_arrangement, interview_slot:os_interview_slots(starts_at, meeting_url)").eq("application_id", id).maybeSingle(), [id]);
+  const divisionsQ = useQuery<{ id: string; name: string }[]>((s) => s.from("os_divisions").select("id, name").order("id"), []);
   const tasks = useQuery<TaskRow[]>((s) => s.from("os_tasks").select("id, title, status, owner_person_id, due_date").eq("candidate_id", id).order("created_at", { ascending: false }), [id]);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const run = async (label: string, p: PromiseLike<{ error: { message: string } | null }>, after?: () => void) => {
@@ -85,6 +89,8 @@ export default function CandidatePage() {
       <div className="grid gap-6 xl:grid-cols-[1.15fr_1fr]">
         <div className="space-y-6">
           {edit && p && <StageBox p={p} stages={stageList} onSave={(patch, label) => run(label, supabase.from("os_recruitment_candidates").update(patch).eq("application_id", a.id), () => { pipe.reload(); history.reload(); })} />}
+
+          {phase2.data && <Phase2Box p={phase2.data} divisions={divisionsQ.data ?? []} edit={edit && team} onSave={(patch) => run("Recruitment", supabase.from("os_recruitment_candidates").update(patch).eq("application_id", a.id), phase2.reload)} />}
 
           <Section title="Personal information">
             <KeyValue items={[
@@ -150,7 +156,7 @@ export default function CandidatePage() {
         </div>
 
         <div className="space-y-6">
-          <EvaluationBox appId={a.id} myId={myId} evals={evals.data ?? []} people={people} showTeam={team} hasPortfolio={!!(a.portfolio_path || a.portfolio_url)}
+          <EvaluationBox divisions={divisionsQ.data ?? []} appId={a.id} myId={myId} evals={evals.data ?? []} people={people} showTeam={team} hasPortfolio={!!(a.portfolio_path || a.portfolio_url)}
             onSave={(row, existing) => run("Evaluation", existing
               ? supabase.from("os_recruitment_evaluations").update(row).eq("id", existing)
               : supabase.from("os_recruitment_evaluations").insert({ application_id: a.id, ...row }), evals.reload)} />
@@ -234,7 +240,8 @@ function StageBox({ p, stages, onSave }: { p: Pipe; stages: Stage[]; onSave: (pa
   );
 }
 
-function EvaluationBox({ appId, myId, evals, people, showTeam, hasPortfolio, onSave }: {
+function EvaluationBox({ appId, myId, evals, people, showTeam, hasPortfolio, onSave, divisions }: {
+  divisions: { id: string; name: string }[];
   appId: string; myId: string; evals: Evaluation[]; people: Map<string, { full_name: string; short_name: string | null }>; showTeam: boolean; hasPortfolio: boolean;
   onSave: (row: Omit<Evaluation, "id" | "author_person_id" | "updated_at">, existingId: string | null) => void;
 }) {
@@ -244,9 +251,16 @@ function EvaluationBox({ appId, myId, evals, people, showTeam, hasPortfolio, onS
   const [rec, setRec] = useState("");
   const [summary, setSummary] = useState("");
   const [feedback, setFeedback] = useState("");
+  const [strengths, setStrengths] = useState("");
+  const [concerns, setConcerns] = useState("");
+  const [suggested, setSuggested] = useState("");
+  const interview = kind === "interview";
+  const criteria = interview ? INTERVIEW_CRITERIA : CRITERIA;
+  const recs = interview ? INTERVIEW_RECOMMENDATIONS : RECOMMENDATIONS;
   useEffect(() => {
-    setRatings(mine?.ratings ?? (hasPortfolio ? {} : { portfolio_quality: "not_applicable" }));
+    setRatings(mine?.ratings ?? (hasPortfolio || kind === "interview" ? {} : { portfolio_quality: "not_applicable" }));
     setRec(mine?.recommendation ?? ""); setSummary(mine?.summary ?? ""); setFeedback(mine?.interview_feedback ?? "");
+    setStrengths(mine?.strengths ?? ""); setConcerns(mine?.concerns ?? ""); setSuggested(mine?.suggested_division_id ?? "");
   }, [mine, kind, hasPortfolio, appId]);
   const others = useMemo(() => evals.filter((e) => e.author_person_id !== myId), [evals, myId]);
   return (
@@ -254,15 +268,19 @@ function EvaluationBox({ appId, myId, evals, people, showTeam, hasPortfolio, onS
       <div className="space-y-3" data-testid="os-candidate-evaluation">
         <Field label="Evaluation">{(id) => <Select id={id} value={kind} onChange={setKind} options={EVAL_KINDS} />}</Field>
         <div className="grid gap-2 sm:grid-cols-2">
-          {CRITERIA.map((c) => (
+          {criteria.map((c) => (
             <Field key={c.key} label={c.label} hint={c.hint}>{(id) => <Select id={id} value={ratings[c.key] ?? ""} onChange={(v) => setRatings((r) => { const n = { ...r }; if (v) n[c.key] = v; else delete n[c.key]; return n; })} options={RATINGS} placeholder="Not rated" />}</Field>
           ))}
         </div>
-        <Field label="Recommendation">{(id) => <Select id={id} value={rec} onChange={setRec} options={RECOMMENDATIONS} placeholder="No recommendation yet" />}</Field>
+        {interview && <p className="text-xs text-[#66768A]">We&apos;re recruiting Associates: judge potential, general requirements and fit with the division, not years of experience.</p>}
+        <Field label={interview ? "Recommended outcome" : "Recommendation"}>{(id) => <Select id={id} value={rec} onChange={setRec} options={recs} placeholder="No recommendation yet" />}</Field>
+        {interview && <Field label="Strengths">{(id) => <textarea id={id} className={input} rows={2} maxLength={2000} value={strengths} onChange={(e) => setStrengths(e.target.value)} data-testid="os-eval-strengths" />}</Field>}
+        {interview && <Field label="Concerns">{(id) => <textarea id={id} className={input} rows={2} maxLength={2000} value={concerns} onChange={(e) => setConcerns(e.target.value)} data-testid="os-eval-concerns" />}</Field>}
+        {interview && <Field label="Suggested division (if different)">{(id) => <Select id={id} value={suggested} onChange={setSuggested} options={divisions.map((d) => ({ value: d.id, label: d.name }))} placeholder="Keep the allocated division" />}</Field>}
         <Field label="Summary">{(id) => <textarea id={id} className={input} rows={3} maxLength={4000} value={summary} onChange={(e) => setSummary(e.target.value)} />}</Field>
-        {kind === "interview" && <Field label="Interview feedback">{(id) => <textarea id={id} className={input} rows={4} maxLength={6000} value={feedback} onChange={(e) => setFeedback(e.target.value)} data-testid="os-eval-feedback" />}</Field>}
+        {kind === "interview" && <Field label="Interview notes">{(id) => <textarea id={id} className={input} rows={4} maxLength={6000} value={feedback} onChange={(e) => setFeedback(e.target.value)} data-testid="os-eval-feedback" />}</Field>}
         <div className="flex items-center gap-2">
-          <button type="button" className={btnPrimary} onClick={() => onSave({ kind, ratings, recommendation: rec || null, summary: summary.trim() || null, interview_feedback: kind === "interview" ? feedback.trim() || null : null } as never, mine?.id ?? null)} data-testid="os-eval-save">{mine ? "Update my evaluation" : "Save my evaluation"}</button>
+          <button type="button" className={btnPrimary} onClick={() => onSave({ kind, ratings, recommendation: rec || null, summary: summary.trim() || null, interview_feedback: kind === "interview" ? feedback.trim() || null : null, ...(interview ? { strengths: strengths.trim() || null, concerns: concerns.trim() || null, suggested_division_id: suggested || null } : {}) } as never, mine?.id ?? null)} data-testid="os-eval-save">{mine ? "Update my evaluation" : "Save my evaluation"}</button>
           <span className="text-xs text-[#66768A]">Words, not scores. Nothing is totalled or ranked; decisions are made by the team.</span>
         </div>
       </div>
@@ -273,7 +291,10 @@ function EvaluationBox({ appId, myId, evals, people, showTeam, hasPortfolio, onS
             {others.map((e) => (
               <li key={e.id} className={cn(panel, "p-2.5 text-sm")}>
                 <p className="font-medium">{personLabel(people, e.author_person_id)} · {EVAL_KINDS.find((k) => k.value === e.kind)?.label}{e.recommendation ? ` · ${RECOMMENDATIONS.find((r) => r.value === e.recommendation)?.label}` : ""}</p>
-                <p className={cn("mt-1 text-xs", muted)}>{CRITERIA.filter((c) => e.ratings[c.key]).map((c) => `${c.label}: ${RATINGS.find((r) => r.value === e.ratings[c.key])?.label}`).join(" · ") || "No ratings"}</p>
+                <p className={cn("mt-1 text-xs", muted)}>{(e.kind === "interview" ? INTERVIEW_CRITERIA : CRITERIA).filter((c) => e.ratings[c.key]).map((c) => `${c.label}: ${RATINGS.find((r) => r.value === e.ratings[c.key])?.label}`).join(" · ") || "No ratings"}</p>
+                {e.strengths && <p className="mt-1 text-xs"><span className="font-medium">Strengths:</span> {e.strengths}</p>}
+                {e.concerns && <p className="mt-1 text-xs"><span className="font-medium">Concerns:</span> {e.concerns}</p>}
+                {e.suggested_division_id && <p className="mt-1 text-xs"><span className="font-medium">Suggested division:</span> {divisions.find((d) => d.id === e.suggested_division_id)?.name ?? e.suggested_division_id}</p>}
                 {e.summary && <p className="mt-1 whitespace-pre-line">{e.summary}</p>}
                 {e.interview_feedback && <p className="mt-1 whitespace-pre-line text-[#3A4B60]">{e.interview_feedback}</p>}
               </li>
@@ -344,5 +365,24 @@ function ConvertForm({ onConvert }: { onConvert: (email: string, companies: stri
       <Select ariaLabel="Division" value={division} onChange={setDivision} options={(dir?.divisions ?? []).map((d) => ({ value: d.id, label: d.name }))} placeholder="No division yet" />
       <button type="submit" className={btnPrimary} disabled={!email || !companies.length}>Create invited person record</button>
     </form>
+  );
+}
+
+function Phase2Box({ p, divisions, edit, onSave }: { p: Phase2; divisions: { id: string; name: string }[]; edit: boolean; onSave: (patch: Record<string, unknown>) => void }) {
+  const div = divisions.find((d) => d.id === p.assigned_division_id)?.name ?? "Not allocated";
+  return (
+    <Section title="Associate recruitment (phase 2)">
+      <div className="grid gap-3 sm:grid-cols-2" data-testid="os-candidate-phase2">
+        <Field label="Allocated division">{(id) => edit ? <Select id={id} value={p.assigned_division_id ?? ""} onChange={(v) => onSave({ assigned_division_id: v || null })} placeholder="Not allocated" options={divisions.map((d) => ({ value: d.id, label: d.name }))} /> : <p id={id} className="text-sm">{div}</p>}</Field>
+        <Field label="Step">{(id) => <p id={id} className="text-sm">{lifecycleStep(p)}</p>}</Field>
+        <Field label="Founder session (5 Dec)">{(id) => edit ? <Select id={id} value={p.phase1_status} onChange={(v) => onSave({ phase1_status: v })} options={Object.entries(PHASE1_LABEL).map(([value, label]) => ({ value, label }))} /> : <p id={id} className="text-sm">{PHASE1_LABEL[p.phase1_status]}</p>}</Field>
+        <Field label="WhatsApp group">{(id) => edit ? <Select id={id} value={p.whatsapp_status} onChange={(v) => onSave({ whatsapp_status: v })} options={Object.entries(WHATSAPP_LABEL).map(([value, label]) => ({ value, label }))} /> : <p id={id} className="text-sm">{WHATSAPP_LABEL[p.whatsapp_status]}</p>}</Field>
+        <Field label="Interview">{(id) => <p id={id} className="text-sm">{INTERVIEW_STATUS_LABEL[p.interview_status] ?? p.interview_status}{p.interview_slot ? ` · ${fmtDateTime(p.interview_slot.starts_at)} WIB` : ""}{p.interview_kind ? ` · ${p.interview_kind}` : ""}</p>}</Field>
+        <Field label="Availability">{(id) => <p id={id} className="text-sm">{p.availability_submitted_at ? `Submitted ${fmtDateTime(p.availability_submitted_at)}` : "Not submitted"}{p.no_slot_works ? " · none of the times fit" : ""}{p.availability_note ? ` · "${p.availability_note}"` : ""}</p>}</Field>
+      </div>
+      {p.phase1_note && <p className="mt-2 text-xs text-[#3A4B60]">{p.phase1_note}</p>}
+      {p.alt_arrangement && <p className="mt-2 text-xs text-[#3A4B60]">Alternative: {p.alt_arrangement}</p>}
+      {edit && p.stage !== "withdrawn" && <button type="button" className={cn(btn, "mt-3")} onClick={() => { if (confirm("Record that this candidate has withdrawn? Only do this when they said so explicitly.")) onSave({ stage: "withdrawn", decision_note: "Withdrew (explicitly told us)." }); }}>Record withdrawal</button>}
+    </Section>
   );
 }

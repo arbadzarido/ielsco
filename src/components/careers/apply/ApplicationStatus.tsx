@@ -23,9 +23,9 @@ export type MyApplication = {
 
 const STAGES = [
   { key: "submitted", label: "Submitted", when: `By ${RECRUITMENT.closesLabel}` },
-  { key: "review", label: "Campaign check & review", when: "From 30 Nov" },
-  { key: "session", label: "Group session", when: "1 – 4 Dec" },
-  { key: "decision", label: "Decision", when: "9 Dec" },
+  { key: "review", label: "Screening", when: "30 Nov – 3 Dec" },
+  { key: "session", label: "Founder session & interviews", when: "5 – 12 Dec" },
+  { key: "decision", label: "Results", when: "16 Dec" },
 ];
 const stageIndex = (status: string) =>
   ({ submitted: 0, under_review: 1, invited: 2, shortlisted: 2, accepted: 3, reserve: 3, rejected: 3, withdrawn: 0 } as Record<string, number>)[status] ?? 0;
@@ -104,7 +104,7 @@ export function ApplicationStatus({ app, supabase, onEdit }: { app: MyApplicatio
       <section className="flex flex-col gap-4 rounded-[24px] bg-[#F7F8FA] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7">
         <div>
           <p className="text-[16px] font-bold text-[#1A2534]">What happens next</p>
-          <p className="mt-1 text-[15px] leading-relaxed text-[#2F4157]/75">On 30 November everyone with a complete application gets the group-session schedule at <strong className="text-[#1A2534]">{app.email}</strong>. Check your spam folder too.</p>
+          <p className="mt-1 text-[15px] leading-relaxed text-[#2F4157]/75">We email every update to <strong className="text-[#1A2534]">{app.email}</strong> (check your spam folder too). Shortlisted applicants see their Founder Introduction session, interview slots and schedule in their <Link href="/dashboard/passport" className="font-semibold underline">Elco-Pass dashboard</Link>. Results: {RECRUITMENT.resultsLabel}.</p>
         </div>
         <div className="flex shrink-0 flex-col gap-2 sm:items-end">
           <a href="mailto:careers@ielsco.com" className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-[#2F4157] underline-offset-4 hover:underline"><Mail size={16} aria-hidden="true" />careers@ielsco.com</a>
