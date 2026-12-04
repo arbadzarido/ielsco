@@ -268,8 +268,8 @@ export default function CareersPage() {
           </div>
           <div>
             <p className={eyebrow}>Timeline</p>
-            <h3 className="mt-3 text-[24px] font-bold text-[#1A2534]">From application to your first cycle</h3>
-            <p className={cn(body, "mt-2 text-[15px]")}>All dates are 2026 unless marked otherwise. Holiday break: 21 December – 3 January.</p>
+            <h3 className="mt-3 text-[24px] font-bold text-[#1A2534]">From application to onboarding</h3>
+            <p className={cn(body, "mt-2 text-[15px]")}>All dates are 2026. Revised on 4 December: the selection now has two phases, a Founder Introduction session and division group interviews.</p>
             <ol className="relative mt-6 space-y-5 border-l border-[#E6E9EE] pl-7" data-testid="recruitment-timeline">
               {RECRUITMENT.timeline.map(([date, t, d]) => (
                 <li key={t} className="relative">

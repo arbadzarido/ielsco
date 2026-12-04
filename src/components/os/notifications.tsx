@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 type Note = { id: number; kind: string; entity_type: string; entity_id: string; title: string; body: string | null; created_at: string; read_at: string | null };
 type Attention = { key: string; text: string; href: string; tone: "red" | "amber" };
 
-const hrefFor = (n: { entity_type: string; entity_id: string }) => (n.entity_type === "event" ? `/os/calendar?event=${n.entity_id}` : n.entity_type === "candidate" ? `/os/recruitment/${n.entity_id}`
+const hrefFor = (n: { entity_type: string; entity_id: string }) => (n.entity_type === "event" ? `/os/calendar?event=${n.entity_id}` : n.entity_type === "candidate" ? `/os/recruitment/${n.entity_id}` : n.entity_type === "interview_slot" || n.entity_type === "recruitment" ? "/os/recruitment/interviews"
   : n.entity_type === "access_request" ? `/os/access?focus=${n.entity_id}` : n.entity_type === "request" ? `/os/requests/${n.entity_id}`
   : n.entity_type === "transaction" ? `/os/finance/${n.entity_id}` : n.entity_type === "budget" ? "/os/d/fin?tab=budgets"
   : n.entity_type === "letter" || n.entity_type === "agreement" ? `/os/legal/${n.entity_id}` : n.entity_type === "compliance" ? "/os/d/leg?tab=compliance"

@@ -65,7 +65,8 @@ export default function RecruitmentPage() {
 
   return (
     <div data-testid="os-recruitment">
-      <PageTitle title="Recruitment" description={`${RECRUITMENT.cohortName}. Applications from ielsco.com/careers, in one place. Candidate details are private to the recruitment team; interviewers see only the candidates assigned to them.`} />
+      <PageTitle title="Recruitment" description={`${RECRUITMENT.cohortName}. Applications from ielsco.com/careers, in one place. Candidate details are private to the recruitment team; interviewers see only the candidates assigned to them.`}
+        actions={team ? <Link href="/os/recruitment/interviews" className="inline-flex min-h-9 items-center rounded-lg bg-[#2F4157] px-3 text-sm font-semibold text-white" data-testid="os-recruitment-interviews-link">Interviews &amp; scheduling</Link> : undefined} />
 
       {(mine.data?.length ?? 0) > 0 && (
         <section className="mb-6" aria-labelledby="mine-h" data-testid="os-recruitment-mine">

@@ -1,0 +1,121 @@
+// Group-interview scheduling for Associate recruitment (phase 2). Pure functions: the OS page proposes a schedule
+// from the slots managers added and the slots applicants ticked; a person reviews it before anything is published.
+//
+// Rules (founder brief, 4 Dec 2026):
+//   1. Prefer the slots that the most still-unplaced candidates can attend.
+//   2. Only slots a manager added (so the manager is available) and that aren't cancelled.
+//   3. Never more candidates in a slot than its maximum group size.
+//   4. Groups are per division (a slot belongs to one division; candidates are allocated to one).
+//   5. One interview per candidate, and one interviewer is never put in two overlapping slots.
+//   6. Candidates with no common slot (or who submitted nothing) are flagged for an alternative arrangement, never
+//      dropped or rejected.
+
+export type SchedSlot = {
+  id: string; division_id: string; starts_at: string; duration_minutes: number; max_candidates: number;
+  manager_person_id: string; status: "open" | "proposed" | "confirmed" | "cancelled";
+};
+export type SchedCandidate = {
+  id: string; division_id: string | null; votes: string[];
+  // Already in a confirmed slot: kept where they are and counted against that slot's capacity.
+  confirmed_slot_id?: string | null;
+};
+export type Proposal = {
+  assignments: Record<string, string>;          // candidate id → slot id (new proposals only)
+  kept: Record<string, string>;                 // candidate id → confirmed slot id (unchanged)
+  unplaced: { id: string; reason: "no_availability" | "no_common_slot" | "no_division" }[];
+  slotLoad: Record<string, number>;             // slot id → candidates (kept + proposed)
+};
+
+const end = (s: SchedSlot) => Date.parse(s.starts_at) + s.duration_minutes * 60_000;
+export const overlaps = (a: SchedSlot, b: SchedSlot) => Date.parse(a.starts_at) < end(b) && Date.parse(b.starts_at) < end(a);
+
+export function proposeSchedule(slots: SchedSlot[], candidates: SchedCandidate[]): Proposal {
+  const usable = slots.filter((s) => s.status !== "cancelled");
+  const byId = new Map(usable.map((s) => [s.id, s]));
+  const load: Record<string, number> = Object.fromEntries(usable.map((s) => [s.id, 0]));
+  const kept: Record<string, string> = {};
+  const assignments: Record<string, string> = {};
+  const unplaced: Proposal["unplaced"] = [];
+  // Slots that will run (confirmed already, or chosen now): used to stop one interviewer being double-booked.
+  const running: SchedSlot[] = [];
+
+  for (const c of candidates) {
+    const s = c.confirmed_slot_id ? byId.get(c.confirmed_slot_id) : undefined;
+    if (s && s.status === "confirmed") { kept[c.id] = s.id; load[s.id] += 1; if (!running.includes(s)) running.push(s); }
+  }
+  for (const s of usable) if (s.status === "confirmed" && !running.includes(s)) running.push(s);
+
+  let pool = candidates.filter((c) => !kept[c.id]);
+  for (const c of pool) {
+    if (!c.division_id) unplaced.push({ id: c.id, reason: "no_division" });
+    else if (!c.votes.some((v) => byId.get(v)?.division_id === c.division_id)) unplaced.push({ id: c.id, reason: "no_availability" });
+  }
+  const skip = new Set(unplaced.map((u) => u.id));
+  pool = pool.filter((c) => !skip.has(c.id));
+  const options = (c: SchedCandidate) => c.votes.filter((v) => { const s = byId.get(v); return s && s.division_id === c.division_id; });
+
+  for (;;) {
+    const blocked = (s: SchedSlot) => !running.includes(s) && running.some((r) => r.manager_person_id === s.manager_person_id && overlaps(r, s));
+    let best: SchedSlot | null = null, bestN = 0;
+    for (const s of usable) {
+      if (load[s.id] >= s.max_candidates || blocked(s)) continue;
+      const n = pool.filter((c) => options(c).includes(s.id)).length;
+      if (n > bestN || (n === bestN && n > 0 && best && Date.parse(s.starts_at) < Date.parse(best.starts_at))) { best = s; bestN = n; }
+    }
+    if (!best || bestN === 0) break;
+    // Fill it, hardest-to-place first (fewest options), then by id for a stable result.
+    const takers = pool.filter((c) => options(c).includes(best!.id))
+      .sort((a, b) => options(a).length - options(b).length || a.id.localeCompare(b.id))
+      .slice(0, best.max_candidates - load[best.id]);
+    for (const c of takers) { assignments[c.id] = best.id; load[best.id] += 1; }
+    if (!running.includes(best)) running.push(best);
+    const placed = new Set(takers.map((t) => t.id));
+    pool = pool.filter((c) => !placed.has(c.id));
+  }
+  for (const c of pool) unplaced.push({ id: c.id, reason: "no_common_slot" });
+  return { assignments, kept, unplaced, slotLoad: load };
+}
+
+export const UNPLACED_LABEL: Record<Proposal["unplaced"][number]["reason"], string> = {
+  no_availability: "Hasn't chosen any slot yet",
+  no_common_slot: "No slot left that fits: arrange an individual or video interview",
+  no_division: "No division allocated",
+};
+
+// Interview evaluation (managers). Words, not scores, like screening; nothing is totalled or ranked.
+export const INTERVIEW_CRITERIA: { key: string; label: string; hint: string }[] = [
+  { key: "motivation_alignment", label: "Motivation and alignment", hint: "With IELSco's vision" },
+  { key: "division_understanding", label: "Understanding of the division", hint: "What the work involves" },
+  { key: "communication", label: "Communication", hint: "Clear, respectful, listens" },
+  { key: "skills_potential", label: "Relevant skills and potential", hint: "Potential counts more than experience" },
+  { key: "ownership", label: "Ownership and accountability", hint: "Follows through" },
+  { key: "collaboration", label: "Collaboration and teamwork", hint: "Works well with others" },
+  { key: "learning_mindset", label: "Learning mindset", hint: "Open to feedback and new things" },
+  { key: "commitment", label: "Availability and commitment", hint: "10–12 hours a week is realistic" },
+];
+export const INTERVIEW_RECOMMENDATIONS: { value: string; label: string }[] = [
+  { value: "advance", label: "Recommend" }, { value: "hold", label: "Maybe / discuss" }, { value: "decline", label: "Don't recommend" },
+];
+
+export const PHASE1_LABEL: Record<string, string> = {
+  unknown: "No reply yet", confirmed: "Confirmed", cannot_attend: "Can't attend", attended: "Attended", absent: "Didn't attend",
+};
+export const WHATSAPP_LABEL: Record<string, string> = { unknown: "Not verified", joined: "Joined", not_joined: "Not joined" };
+export const INTERVIEW_STATUS_LABEL: Record<string, string> = {
+  none: "Not scheduled", proposed: "Proposed", confirmed: "Scheduled", completed: "Completed", missed: "Missed",
+};
+
+// The candidate's place in the revised lifecycle, derived from the stored stage and interview fields (no extra
+// stage per step, so earlier history stays valid). Missing the Founder Introduction never changes the stage.
+export function lifecycleStep(c: { stage: string | null; availability_submitted_at?: string | null; interview_status?: string | null }): string {
+  const s = c.stage ?? "new";
+  if (s === "withdrawn") return "Withdrawn";
+  if (s === "accepted") return "Selected";
+  if (s === "rejected") return "Not selected";
+  if (s === "final_evaluation") return "Final review";
+  if (s !== "interview") return s === "new" ? "Application received" : "Screening";
+  if (c.interview_status === "completed") return "Interview completed";
+  if (c.interview_status === "confirmed") return "Interview scheduled";
+  if (c.availability_submitted_at) return "Interview availability";
+  return "Shortlisted";
+}
