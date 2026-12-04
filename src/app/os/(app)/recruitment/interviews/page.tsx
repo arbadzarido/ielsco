@@ -126,12 +126,39 @@ function Overview({ cands, slots, votesBy, evals, onb, divName, all, isAdmin }: 
           </table>
         </div>
       </Section>
+      <Guides isAdmin={isAdmin} />
       <Section title="Timeline">
         <ol className="grid gap-2 text-sm sm:grid-cols-2">
           {RECRUITMENT.timeline.slice(2).map(([d, t]) => <li key={t} className={cn(panel, "p-2.5")}><span className={cn("block text-xs", muted)}>{d}</span>{t}</li>)}
         </ol>
       </Section>
     </div>
+  );
+}
+
+// The recruitment guides: the People guide and gap analysis are for recruitment admins, the manager guide for the
+// team; the files sit in the private recruitment-docs bucket and open through a short signed link.
+const GUIDES = [
+  { path: "internal/IELSco-People-Manager-Recruitment-Guide.pdf", label: "People Manager Recruitment Operations Guide", admin: true },
+  { path: "internal/IELSco-Recruitment-Gap-Analysis.pdf", label: "Recruitment gap analysis (internal)", admin: true },
+  { path: "team/IELSco-Division-Manager-Interview-Guide.pdf", label: "Division Manager Interview Guide", admin: false },
+];
+function Guides({ isAdmin }: { isAdmin: boolean }) {
+  const { supabase } = useOsMe();
+  const [err, setErr] = useState<string | null>(null);
+  const open = async (path: string) => {
+    const { data, error } = await supabase.storage.from("recruitment-docs").createSignedUrl(path, 300);
+    if (error || !data) return setErr("You can't open this guide.");
+    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+  };
+  return (
+    <Section title="Guides">
+      <div className="flex flex-wrap gap-2" data-testid="os-recruitment-guides">
+        {GUIDES.filter((g) => isAdmin || !g.admin).map((g) => <button key={g.path} type="button" className={btn} onClick={() => open(g.path)}>{g.label}</button>)}
+        <a className={btn} href={RECRUITMENT.applicantGuideUrl} target="_blank" rel="noopener noreferrer">Applicant guide (public)</a>
+      </div>
+      <ErrorLine message={err} />
+    </Section>
   );
 }
 

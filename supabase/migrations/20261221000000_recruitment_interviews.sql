@@ -391,3 +391,19 @@ begin
 end $$;
 revoke all on function public.os_recruitment_onboarding() from public, anon;
 grant execute on function public.os_recruitment_onboarding() to authenticated;
+
+-- ── Recruitment guides (private bucket) ──────────────────────────────────────────────────────────────────────────
+-- internal/… (People operations guide, gap analysis): recruitment admins only. team/… (division manager guide): the
+-- recruitment team. The applicant guide is public (public-asset bucket). Files are uploaded with the service key.
+do $$
+begin
+  if to_regclass('storage.buckets') is null or to_regclass('storage.objects') is null then return; end if;
+  insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+  values ('recruitment-docs', 'recruitment-docs', false, 10485760, array['application/pdf'])
+  on conflict (id) do nothing;
+  drop policy if exists "recruitment_docs_read" on storage.objects;
+  execute $p$create policy "recruitment_docs_read" on storage.objects for select to authenticated using (
+    bucket_id = 'recruitment-docs' and (
+      (name like 'internal/%' and public.os_recruitment_admin())
+      or (name like 'team/%' and public.os_recruitment_access('view'))))$p$;
+end $$;
