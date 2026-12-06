@@ -7,15 +7,20 @@
 //   3. Never more candidates in a slot than its maximum group size.
 //   4. Groups are per division (a slot belongs to one division; candidates are allocated to one).
 //   5. One interview per candidate, and one interviewer is never put in two overlapping slots.
+//   7. Never more than 6 candidates in a group (founder rule, 6 Dec), whatever a slot says; same-role candidates are
+//      kept together where possible.
 //   6. Candidates with no common slot (or who submitted nothing) are flagged for an alternative arrangement, never
 //      dropped or rejected.
 
 export type SchedSlot = {
   id: string; division_id: string; starts_at: string; duration_minutes: number; max_candidates: number;
   manager_person_id: string; status: "open" | "proposed" | "confirmed" | "cancelled";
+  // Tied to one role (optional): only candidates allocated to that role can be placed in it.
+  role_key?: string | null;
 };
 export type SchedCandidate = {
   id: string; division_id: string | null; votes: string[];
+  role?: string | null;
   // Already in a confirmed slot: kept where they are and counted against that slot's capacity.
   confirmed_slot_id?: string | null;
 };
@@ -26,6 +31,8 @@ export type Proposal = {
   slotLoad: Record<string, number>;             // slot id → candidates (kept + proposed)
 };
 
+export const MAX_GROUP = 6;
+export const SESSION_MINUTES = 45;
 const end = (s: SchedSlot) => Date.parse(s.starts_at) + s.duration_minutes * 60_000;
 export const overlaps = (a: SchedSlot, b: SchedSlot) => Date.parse(a.starts_at) < end(b) && Date.parse(b.starts_at) < end(a);
 
@@ -48,25 +55,32 @@ export function proposeSchedule(slots: SchedSlot[], candidates: SchedCandidate[]
   let pool = candidates.filter((c) => !kept[c.id]);
   for (const c of pool) {
     if (!c.division_id) unplaced.push({ id: c.id, reason: "no_division" });
-    else if (!c.votes.some((v) => byId.get(v)?.division_id === c.division_id)) unplaced.push({ id: c.id, reason: "no_availability" });
+    else if (!c.votes.some((v) => { const s = byId.get(v); return !!s && s.division_id === c.division_id && (!s.role_key || s.role_key === c.role); })) unplaced.push({ id: c.id, reason: "no_availability" });
   }
   const skip = new Set(unplaced.map((u) => u.id));
   pool = pool.filter((c) => !skip.has(c.id));
-  const options = (c: SchedCandidate) => c.votes.filter((v) => { const s = byId.get(v); return s && s.division_id === c.division_id; });
+  const fits = (c: SchedCandidate, s: SchedSlot) => s.division_id === c.division_id && (!s.role_key || s.role_key === c.role);
+  const options = (c: SchedCandidate) => c.votes.filter((v) => { const s = byId.get(v); return !!s && fits(c, s); });
+  const cap = (s: SchedSlot) => Math.min(s.max_candidates, MAX_GROUP);
 
   for (;;) {
     const blocked = (s: SchedSlot) => !running.includes(s) && running.some((r) => r.manager_person_id === s.manager_person_id && overlaps(r, s));
     let best: SchedSlot | null = null, bestN = 0;
     for (const s of usable) {
-      if (load[s.id] >= s.max_candidates || blocked(s)) continue;
+      if (load[s.id] >= cap(s) || blocked(s)) continue;
       const n = pool.filter((c) => options(c).includes(s.id)).length;
       if (n > bestN || (n === bestN && n > 0 && best && Date.parse(s.starts_at) < Date.parse(best.starts_at))) { best = s; bestN = n; }
     }
     if (!best || bestN === 0) break;
-    // Fill it, hardest-to-place first (fewest options), then by id for a stable result.
-    const takers = pool.filter((c) => options(c).includes(best!.id))
-      .sort((a, b) => options(a).length - options(b).length || a.id.localeCompare(b.id))
-      .slice(0, best.max_candidates - load[best.id]);
+    // Fill it: candidates of the role most of its voters share first (same-role groups), then hardest-to-place first
+    // (fewest options), then by id for a stable result.
+    const voters = pool.filter((c) => options(c).includes(best!.id));
+    const roleCount = new Map<string, number>();
+    for (const c of voters) roleCount.set(c.role ?? "", (roleCount.get(c.role ?? "") ?? 0) + 1);
+    const lead = [...roleCount.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? "";
+    const takers = voters
+      .sort((a, b) => Number((a.role ?? "") !== lead) - Number((b.role ?? "") !== lead) || options(a).length - options(b).length || a.id.localeCompare(b.id))
+      .slice(0, cap(best) - load[best.id]);
     for (const c of takers) { assignments[c.id] = best.id; load[best.id] += 1; }
     if (!running.includes(best)) running.push(best);
     const placed = new Set(takers.map((t) => t.id));
@@ -118,4 +132,19 @@ export function lifecycleStep(c: { stage: string | null; availability_submitted_
   if (c.interview_status === "confirmed") return "Interview scheduled";
   if (c.availability_submitted_at) return "Interview availability";
   return "Shortlisted";
+}
+
+// Sessions a division needs at the maximum group size (a planning figure for managers).
+export const sessionsNeeded = (candidates: number) => Math.ceil(candidates / MAX_GROUP);
+
+// Case cards: inside one session every candidate of the same role gets a different variant (A, B, C…).
+export function caseIndices(slotOf: Record<string, string>, roleOf: (id: string) => string | null | undefined): Record<string, number> {
+  const out: Record<string, number> = {};
+  const groups = new Map<string, string[]>();
+  for (const [cid, sid] of Object.entries(slotOf)) {
+    const k = `${sid}|${roleOf(cid) ?? ""}`;
+    groups.set(k, [...(groups.get(k) ?? []), cid]);
+  }
+  for (const ids of groups.values()) ids.sort().forEach((cid, i) => { out[cid] = i; });
+  return out;
 }

@@ -23,10 +23,10 @@ export const RECRUITMENT = {
     ["9 – 29 Nov", "Applications", "Applications closed on 29 November at 23:59 WIB."],
     ["30 Nov – 3 Dec", "Screening and shortlist", "Every CV and answer was reviewed; shortlisted applicants were emailed on 3 December."],
     ["Sat 5 Dec, 13:00 WIB", "Founder Introduction & Alignment Session", "Hosted by Arbadza Rido, Founder of IELSco, on Zoom (link shared in the official WhatsApp group on the day). Not an interview: missing it doesn't disqualify you."],
-    ["5 – 6 Dec", "Managers add interview times", "Division managers add the times they can run group interviews."],
-    ["6 Dec – Mon 7 Dec, 12:00 WIB", "Choose your interview slots", "Shortlisted applicants tick every slot they can attend in their dashboard."],
-    ["Mon 7 Dec", "Interview schedule published", "We pick the slots that suit the most candidates and the manager, then confirm your time."],
-    ["8 – 12 Dec", "Division group interviews", "Small group interviews with your division manager, plus individual or video interviews where needed."],
+    ["5 – Mon 7 Dec", "Managers add interview times", "Division managers add the times they can run 45-minute group interviews (up to 6 candidates each)."],
+    ["Until Tue 8 Dec, 12:00 WIB", "Choose your interview slots", "Shortlisted applicants tick every slot they can attend in their dashboard."],
+    ["Tue 8 Dec", "Interview schedule published", "We pick the slots that suit the most candidates and the manager, then confirm your time."],
+    ["9 – 12 Dec", "Division group interviews", "45-minute role-based group interviews (up to 6 candidates) with your division manager on Zoom. Can't make any slot? A short video interview instead, due Sat 12 Dec."],
     ["13 – 14 Dec", "Final review", "Managers' recommendations are reviewed by People and the founders."],
     ["Wed 16 Dec", "Results", "Results are sent by email and shown in your dashboard."],
     ["Sat 19 Dec", "Onboarding kick-off", "Welcome session, team introductions and first steps."],
@@ -38,8 +38,8 @@ export const RECRUITMENT = {
     host: "Arbadza Rido, Founder of IELSco",
     where: "Zoom. The link is shared in the official recruitment WhatsApp group on the day.",
   },
-  interviewsLabel: "8 – 12 December 2026",
-  availabilityDeadlineLabel: "Monday 7 December 2026, 12:00 WIB",
+  interviewsLabel: "9 – 12 December 2026",
+  availabilityDeadlineLabel: "Tuesday 8 December 2026, 12:00 WIB",
   resultsLabel: "Wednesday 16 December 2026",
   onboardingLabel: "Saturday 19 December 2026",
   // Official links (set by the founder). The applicant guide is the PDF emailed on 4 Dec.
@@ -120,4 +120,24 @@ export const STATUS_COPY: Record<string, { label: string; text: string }> = {
   reserve: { label: "Reserve list", text: "You're on the reserve list. We'll email you if a place opens." },
   rejected: { label: "Not selected", text: "Thank you for applying. We weren't able to offer you a place in this cohort." },
   withdrawn: { label: "Withdrawn", text: "This application was withdrawn." },
+};
+
+// The asynchronous video interview (Associate recruitment 2027): for candidates who can't attend any group interview
+// slot. One video, about 5–7 minutes, in English, no editing needed. Section 4 uses the candidate's own case study.
+export const VIDEO_SECTIONS: [string, string, string][] = [
+  ["1", "Personal introduction (max 60 s)", "Please introduce yourself, your background, and one thing you would like us to know about you."],
+  ["2", "Motivation (max 60 s)", "Why are you interested in joining IELSco, and what do you understand about what we are building?"],
+  ["3", "Role understanding (max 60 s)", "What do you think the most important responsibility of your allocated role is, and how would you contribute?"],
+  ["4", "Your case study (max 90 s)", "Answer the case study shown in your dashboard."],
+  ["5", "Commitment (max 60 s)", "How would you manage your responsibilities at IELSco alongside your academic, personal or organisational commitments?"],
+];
+
+// Allocated Associate roles (keys stored in os_recruitment_candidates.assigned_role). Titles only: the interview
+// questions and case cards stay in Company OS.
+export const ROLE_TITLES: Record<string, string> = {
+  project_manager: "Project Manager", delegate_experience: "Delegate Experience", social_growth: "Social Media & Audience Growth",
+  kol_ugc: "KOL & UGC", graphic_designer: "Graphic Designer", people_development: "People Development",
+  people_branding: "People Branding & Community Care", academic_partnerships: "Academic Partnerships",
+  media_partnerships: "Media Partnerships", corporate_partnerships: "Corporate Partnerships", content_writer: "Content Writer",
+  content_creator: "Content Creator",
 };

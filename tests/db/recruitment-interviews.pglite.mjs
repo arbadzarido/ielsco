@@ -62,7 +62,7 @@ await db.exec(`insert into auth.sessions (id, user_id) values ${Object.values(U)
 
 await db.exec(`update auth.users set email_confirmed_at = now()`);
 for (const f of ["20261101000000_career_applications.sql", "20261107000000_company_os_foundation.sql", "20261107010000_company_os_access.sql", "20261108000000_company_os_work.sql", "20261108010000_company_os_kpi_timeline_data.sql", "20261108020000_company_os_drive_connection.sql",
-  "20261109000000_company_os_calendar_ai.sql", "20261110000000_company_os_planning.sql", "20261111000000_career_applications_accounts.sql", "20261112000000_career_applications_domicile.sql", "20261112010000_os_recruitment.sql", "20261121000000_os_recruitment_managers.sql", "__stubs__", "20261221000000_recruitment_interviews.sql"]) {
+  "20261109000000_company_os_calendar_ai.sql", "20261110000000_company_os_planning.sql", "20261111000000_career_applications_accounts.sql", "20261112000000_career_applications_domicile.sql", "20261112010000_os_recruitment.sql", "20261121000000_os_recruitment_managers.sql", "__stubs__", "20261221000000_recruitment_interviews.sql", "20261222000000_recruitment_group_interviews.sql"]) {
   const sql = f === "__stubs__" ? STUBS : readFileSync(join(dir, f), "utf8");
   await db.exec(sql);
   await db.exec(sql);
@@ -202,6 +202,30 @@ await t("…and nothing for outsiders", () => user(U.outsider, `select count(*):
 await t("availability requests notify managers once", async () => { await user(U.people, `select public.os_recruitment_request_availability()`); await user(U.people, `select public.os_recruitment_request_availability()`); return db.query(`select count(*)::int n from public.os_notifications where kind = 'interview_availability'`); }, (r) => (r.rows[0].n >= 1 && r.rows[0].n <= 2 ? null : `n ${r.rows[0].n}`));
 await te("…and only admins can send them", () => user(U.manager, `select public.os_recruitment_request_availability()`), /Only recruitment admins/);
 await t("recording a withdrawal sets the applicant status", async () => { await user(U.people, `update public.os_recruitment_candidates set stage = 'withdrawn' where application_id = $1`, [appB]); return db.query(`select status from public.career_applications where id = $1`, [appB]); }, (r) => (r.rows[0].status === "withdrawn" ? null : r.rows[0].status));
+
+// ── Group interview system (20261222000000) ──
+await te("a group slot can't exceed 6 candidates", () => user(U.manager, `insert into public.os_interview_slots (division_id, starts_at, max_candidates, manager_person_id) values ('DIV-03', now() + interval '3 days', 7, 'PPL-9002')`), /check constraint|violates/);
+await te("a group slot can't exceed 45 minutes", () => user(U.manager, `insert into public.os_interview_slots (division_id, starts_at, duration_minutes, manager_person_id) values ('DIV-03', now() + interval '3 days', 60, 'PPL-9002')`), /check constraint|violates/);
+let kolSlot;
+await t("new slots default to 45 minutes", () => user(U.manager, `insert into public.os_interview_slots (division_id, starts_at, manager_person_id, role_key) values ('DIV-03', now() + interval '4 days', 'PPL-9002', 'kol_ugc') returning duration_minutes, id`), (r) => { kolSlot = r.rows[0].id; return r.rows[0].duration_minutes === 45 ? null : JSON.stringify(r.rows[0]); });
+await db.exec(`update public.os_recruitment_settings set availability_closes_at = now() + interval '1 day', video_closes_at = now() + interval '2 days';
+  update public.os_recruitment_candidates set stage = 'interview', interview_slot_id = null, interview_status = 'none', interview_kind = null, assigned_role = 'social_growth' where application_id = '${appA}'`);
+await t("role-tied slots are hidden from other roles", () => J(U.applicant), (j) => (j.role === "social_growth" && !j.slots.some((x) => x.id === kolSlot) ? null : JSON.stringify({ role: j.role, n: j.slots.length })));
+await te("…and can't be voted for by another role", () => asApplicant(U.applicant, SET, [[kolSlot], null, false]), /invalid_slot/);
+await t("a manager sets role and case index", () => user(U.manager, `update public.os_recruitment_candidates set assigned_role = 'kol_ugc', case_index = 2 where application_id = $1 returning assigned_role`, [appA]), (r) => (r.rows[0]?.assigned_role === "kol_ugc" ? null : JSON.stringify(r.rows)));
+await t("…then the role-tied slot is available", () => asApplicant(U.applicant, SET, [[kolSlot], null, false]), (r) => (r.rows[0].r.slots === 1 ? null : JSON.stringify(r.rows[0])));
+await te("unknown recommendations are refused", () => user(U.manager, `update public.os_recruitment_evaluations set recommendation = 'maybe' where author_person_id = 'PPL-9002'`), /check constraint|violates/);
+await t("'strongly_recommended' saves", () => user(U.manager, `update public.os_recruitment_evaluations set recommendation = 'strongly_recommended', ratings = '{"problem_solving":"4"}' where author_person_id = 'PPL-9002' returning recommendation`), (r) => (r.rows[0]?.recommendation === "strongly_recommended" ? null : JSON.stringify(r.rows)));
+const VID = `select public.set_my_video_interview($1) r`;
+await te("no video submission without a video interview", () => asApplicant(U.applicant, VID, ["https://drive.google.com/file/d/abc"]), /no_video_interview/);
+await user(U.people, `update public.os_recruitment_candidates set interview_kind = 'video', alt_arrangement = 'Video interview', video_case = 'A KOL agreed to post on Friday but has not.' where application_id = $1`, [appA]);
+await t("the video candidate sees only their own case and the deadline", () => J(U.applicant), (j) => (j.video?.case === "A KOL agreed to post on Friday but has not." && j.video.closes_at ? null : JSON.stringify(j.video)));
+await te("a non-https link is refused", () => asApplicant(U.applicant, VID, ["drive.google.com/x"]), /invalid_url/);
+await asApplicant(U.applicant, VID, ["https://drive.google.com/file/d/abc123/view"]);
+await t("the video link is recorded", () => db.query(`select video_url, video_submitted_at from public.os_recruitment_candidates where application_id = $1`, [appA]), (r) => (r.rows[0].video_url?.includes("abc123") && r.rows[0].video_submitted_at ? null : JSON.stringify(r.rows[0])));
+await db.exec(`update public.os_recruitment_settings set video_closes_at = now() - interval '1 minute'`);
+await te("…and not after the deadline", () => asApplicant(U.applicant, VID, ["https://drive.google.com/file/d/late"]), /video_closed/);
+await te("applicants can't set their own role", () => asApplicant(U.applicant, `update public.os_recruitment_candidates set assigned_role = 'content_writer' where application_id = '${appA}' returning 1`).then((r) => { throw new Error(r.rows.length ? "updated" : "blocked"); }), /blocked|permission|row-level/);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

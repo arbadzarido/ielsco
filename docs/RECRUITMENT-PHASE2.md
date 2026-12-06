@@ -39,3 +39,12 @@ One source: `RECRUITMENT.timeline` in `src/data/careers/recruitment.ts` (careers
 ## Tests
 
 `npm test` (scheduler + timeline) and `tests/db/recruitment-interviews.pglite.mjs` (42 checks: RLS, votes, deadline, placement guard, publishing, notifications, division-scoped assessments, withdrawals).
+
+## Group interview system (6 Dec 2026, migration `20261222000000`)
+
+- **Format:** Zoom, role-based group interviews of at most **6 candidates** and **45 minutes** (enforced on `os_interview_slots`; the scheduler never fills more than 6). Slots can be tied to one role (`role_key`).
+- **Roles:** every candidate has an `assigned_role` inside their division (12 roles, `src/lib/os/interview-bank.ts`), editable on the candidate page and the Candidates tab.
+- **Interview kit** (Company OS → Recruitment → Interviews → Interview kit): 45-minute plan, rules (60-second answers, no follow-ups), general questions, a question bank per role and six case cards per role. Saving a schedule gives every same-role candidate in a session a different case (`case_index`); the case card shows on the candidate page.
+- **Rubric:** interview evaluations score six weighted criteria 1–5 (15/15/20/25/15/10) with four recommendations (strongly recommended … not recommended). The evaluation trigger accepts these for `kind = 'interview'`.
+- **Video alternative:** People records "Video" under Schedule → Need an alternative; the candidate's case is copied to `video_case`; the applicant sees the five prompts and submits a private link with `set_my_video_interview()` before `video_closes_at` (Sat 12 Dec 23:59 WIB).
+- **Revised dates:** applicants choose slots until Tue 8 Dec 12:00 WIB; interviews 9–12 Dec.
