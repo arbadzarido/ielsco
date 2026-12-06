@@ -5,7 +5,7 @@ import Link from "next/link";
 import { CalendarCheck, CheckCircle2, Circle, Clock, ExternalLink, FileText, MessageCircle, Video } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useLocalFormat } from "@/components/time/TimeZoneProvider";
-import { RECRUITMENT, STATUS_COPY } from "@/data/careers/recruitment";
+import { RECRUITMENT, ROLE_TITLES, STATUS_COPY, VIDEO_SECTIONS } from "@/data/careers/recruitment";
 import { cn } from "@/lib/utils";
 
 // The shortlisted applicant's recruitment journey (Associate recruitment 2027, phase 2), shown in the Elco-Pass
@@ -13,7 +13,8 @@ import { cn } from "@/lib/utils";
 // applicants) and saves availability through public.set_my_interview_availability().
 type Slot = { id: string; starts_at: string; duration_minutes: number; timezone: string; kind: string; role_label: string | null };
 export type Journey = {
-  application_id: string; status: string; stage: string | null; division: { id: string; name: string } | null;
+  application_id: string; status: string; stage: string | null; division: { id: string; name: string } | null; role?: string | null;
+  video?: { case: string; closes_at: string | null; open: boolean; submitted_at: string | null; url: string | null } | null;
   phase1_status: string; whatsapp_status: string;
   availability: { opens_at: string; closes_at: string; open: boolean; submitted_at: string | null; note: string | null; no_slot_works: boolean };
   slots: Slot[]; votes: string[];
@@ -49,7 +50,7 @@ export function RecruitmentJourney({ compact = false }: { compact?: boolean }) {
       <div className="overflow-hidden rounded-[24px] bg-[#2F4157] p-6 text-white sm:p-8">
         <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-[#F9E15B]">{RECRUITMENT.cohortName}</p>
         <h2 id="recruitment-h" className="mt-2 text-[24px] font-bold leading-tight sm:text-[30px]">{shortlisted ? "You're shortlisted" : copy.label}</h2>
-        <p className="mt-2 max-w-[620px] text-[15px] leading-relaxed text-white/80">{shortlisted && divName ? <>Division: <strong className="text-white" data-testid="recruitment-division">{divName}</strong>. {copy.text}</> : copy.text}</p>
+        <p className="mt-2 max-w-[620px] text-[15px] leading-relaxed text-white/80">{shortlisted && divName ? <>Division: <strong className="text-white" data-testid="recruitment-division">{divName}</strong>{j.role && ROLE_TITLES[j.role] ? <> · Role: <strong className="text-white" data-testid="recruitment-role">{ROLE_TITLES[j.role]}</strong></> : null}. {copy.text}</> : copy.text}</p>
         {shortlisted && (
           <div className="mt-4 flex flex-wrap gap-2 text-[13px] font-semibold">
             <a href={RECRUITMENT.applicantGuideUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[#2F4157]"><FileText size={14} aria-hidden="true" />Recruitment guide (PDF)</a>
@@ -61,7 +62,7 @@ export function RecruitmentJourney({ compact = false }: { compact?: boolean }) {
       {shortlisted && (
         <>
           <Phase1 />
-          <Availability j={j} fmt={fmt} supabase={supabase} onSaved={load} />
+          {j.video ? <VideoInterview v={j.video} fmt={fmt} supabase={supabase} onSaved={load} /> : <Availability j={j} fmt={fmt} supabase={supabase} onSaved={load} />}
           {!compact && <Checklist c={j.checklist} />}
           {!compact && <Timeline />}
         </>
@@ -125,7 +126,7 @@ function Availability({ j, fmt, supabase, onSaved }: { j: Journey; fmt: Fmt; sup
       {j.interview_status === "proposed" && <p className="mt-3 rounded-[12px] bg-[#F5F7FA] px-3 py-2 text-[14px] text-[#2F4157]">Your interview time is being confirmed. It will appear here once it&apos;s published.</p>}
       {j.alt_arrangement && <p className="mt-3 rounded-[12px] bg-[#FFF8E6] px-3 py-2 text-[14px] text-[#5C4A12]" data-testid="recruitment-alt">Alternative arrangement: {j.alt_arrangement}</p>}
       {!j.slots.length ? (
-        <p className="mt-4 flex items-center gap-2 rounded-[14px] bg-[#F7F8FA] px-4 py-3 text-[14px] text-[#2F4157]/80" data-testid="recruitment-no-slots"><Clock size={16} aria-hidden="true" />Your division&apos;s interview times aren&apos;t published yet. They open on {RECRUITMENT.timeline[4][0].split(" –")[0]}; we&apos;ll email you.</p>
+        <p className="mt-4 flex items-center gap-2 rounded-[14px] bg-[#F7F8FA] px-4 py-3 text-[14px] text-[#2F4157]/80" data-testid="recruitment-no-slots"><Clock size={16} aria-hidden="true" />Your division&apos;s interview times aren&apos;t published yet. We&apos;ll email you as soon as they open (you can choose until {RECRUITMENT.availabilityDeadlineLabel}).</p>
       ) : (
         <div className="mt-4 space-y-3">
           {[...byDay.entries()].map(([day, list]) => (
@@ -204,6 +205,43 @@ function Timeline() {
           </li>
         ))}
       </ol>
+    </div>
+  );
+}
+
+// The asynchronous video interview, when People has arranged one: the five prompts (section 4 is the candidate's own
+// case) and a private link submission. Videos are never published.
+function VideoInterview({ v, fmt, supabase, onSaved }: { v: NonNullable<Journey["video"]>; fmt: Fmt; supabase: ReturnType<typeof createClient>; onSaved: () => void }) {
+  const [url, setUrl] = useState(v.url ?? "");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const save = async () => {
+    setBusy(true); setMsg(null);
+    const { error } = await supabase.rpc("set_my_video_interview", { p_url: url });
+    setBusy(false);
+    if (error) setMsg({ ok: false, text: error.message.includes("video_closed") ? "The deadline has passed. Email careers@ielsco.com." : error.message.includes("invalid_url") ? "Please paste a full link that starts with https://" : "Couldn't save. Please try again." });
+    else { setMsg({ ok: true, text: "Submitted. Thank you! You can replace the link until the deadline." }); onSaved(); }
+  };
+  return (
+    <div className={card} data-testid="recruitment-video">
+      <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-[#577E90]">Phase 2 · Video interview</p>
+      <h3 className={h2}>Record one video, about 5–7 minutes</h3>
+      <p className={sub}>Answer in English, in one take if you like: no editing needed. Record somewhere quiet, with your face and voice clear, and start by saying your name and division.{v.closes_at ? <> Deadline: <strong>{fmt.dateTime(v.closes_at)}</strong>.</> : null}</p>
+      <ol className="mt-3 space-y-2">
+        {VIDEO_SECTIONS.map(([n, t, d]) => (
+          <li key={n} className="rounded-[14px] border border-[#E6E9EE] px-3.5 py-2.5 text-[14px]">
+            <span className="block font-semibold text-[#1A2534]">{n}. {t}</span>
+            <span className="block text-[#2F4157]/80">{n === "4" ? v.case : d}</span>
+          </li>
+        ))}
+      </ol>
+      <p className={sub}>Upload the video to Google Drive, share it only with <strong>careers@ielsco.com</strong> (don&apos;t make it public), then paste the link here.</p>
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+        <input type="url" className="min-h-11 flex-1 rounded-[12px] border border-[#D5DBE3] px-3 text-[14px]" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://drive.google.com/…" disabled={!v.open} aria-label="Video link" data-testid="recruitment-video-url" />
+        <button type="button" onClick={save} disabled={busy || !v.open || !url.trim()} className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#2F4157] px-5 text-[14px] font-semibold text-white disabled:opacity-50" data-testid="recruitment-video-save">{busy ? "Saving…" : v.submitted_at ? "Replace link" : "Submit video"}</button>
+      </div>
+      {v.submitted_at && <p className="mt-2 text-[13px] text-[#2F4157]/60">Submitted {fmt.dateTime(v.submitted_at)}.</p>}
+      {msg && <p role="status" className={cn("mt-2 text-[14px]", msg.ok ? "text-[#2D7A58]" : "text-[#A23B3D]")}>{msg.text}</p>}
     </div>
   );
 }
