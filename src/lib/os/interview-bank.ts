@@ -332,4 +332,4 @@ export function weightedScore(ratings: Record<string, string | number | undefine
 }
 
 // The asynchronous video interview prompts live with the applicant-facing data (src/data/careers/recruitment.ts).
-export { VIDEO_SECTIONS } from "../../data/careers/recruitment.ts";
+export { VIDEO_SECTIONS, VIDEO_ROLE_QUESTIONS } from "../../data/careers/recruitment.ts";

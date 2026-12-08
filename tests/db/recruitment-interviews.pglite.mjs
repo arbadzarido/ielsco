@@ -227,5 +227,73 @@ await db.exec(`update public.os_recruitment_settings set video_closes_at = now()
 await te("…and not after the deadline", () => asApplicant(U.applicant, VID, ["https://drive.google.com/file/d/late"]), /video_closed/);
 await te("applicants can't set their own role", () => asApplicant(U.applicant, `update public.os_recruitment_candidates set assigned_role = 'content_writer' where application_id = '${appA}' returning 1`).then((r) => { throw new Error(r.rows.length ? "updated" : "blocked"); }), /blocked|permission|row-level/);
 
+
+// ── Two equal interview formats (20261223000000) ──
+await db.exec(`alter table storage.objects add column if not exists metadata jsonb`);
+for (let i = 0; i < 2; i++) await db.exec(readFileSync(join(dir, "20261223000000_recruitment_interview_formats.sql"), "utf8"));
+ok("formats migration applies twice");
+await t("the case bank is seeded (12 roles × 6)", () => db.query(`select count(*)::int n, count(distinct role_key)::int r from public.os_interview_cases`), (r) => (r.rows[0].n === 72 && r.rows[0].r === 12 ? null : JSON.stringify(r.rows[0])));
+await t("applicants can't read the case bank", () => asApplicant(U.applicant, `select count(*)::int n from public.os_interview_cases`), (r) => (r.rows[0].n === 0 ? null : `saw ${r.rows[0].n}`));
+await te("…or call the case lookup", () => asApplicant(U.applicant, `select public.os_recruitment_case_for('kol_ugc', 0)`), /permission denied/);
+await db.exec(`update public.os_recruitment_settings set availability_opens_at = now() - interval '1 day', availability_closes_at = now() + interval '1 day', video_closes_at = now() + interval '2 days';
+  delete from public.os_interview_votes where application_id = '${appA}';
+  update public.os_recruitment_candidates set stage = 'interview', interview_format = null, format_chosen_at = null, interview_kind = null, video_case = null, video_url = null, video_submitted_at = null,
+    interview_slot_id = null, interview_status = 'none', assigned_role = 'kol_ugc', case_index = 2 where application_id = '${appA}';
+  update public.os_recruitment_candidates set stage = 'interview', interview_format = null, interview_kind = null, no_slot_works = false where application_id = '${appB}';`);
+const FMT = `select public.set_my_interview_format($1) r`;
+await t("no format yet: both options open, no video block", () => J(U.applicant), (j) => (j.format.chosen === null && j.format.can_choose_group && j.format.can_choose_video && !j.video ? null : JSON.stringify(j.format)));
+await asApplicant(U.applicant, SET, [[kolSlot], null, false]);
+await t("ticking slots chooses the group format", () => J(U.applicant), (j) => (j.format.chosen === "group" && j.votes.length === 1 ? null : JSON.stringify(j.format)));
+await t("switching to video clears the group votes", async () => { await asApplicant(U.applicant, FMT, ["video"]); return J(U.applicant); }, (j) => (j.format.chosen === "video" && j.votes.length === 0 && j.video && j.video.case === null && !j.format.locked ? null : JSON.stringify({ f: j.format, v: j.video, votes: j.votes })));
+await te("video candidates can't tick group slots", () => asApplicant(U.applicant, SET, [[kolSlot], null, false]), /video_format/);
+await t("…but can switch back before opening the case", async () => { await asApplicant(U.applicant, FMT, ["group"]); return J(U.applicant); }, (j) => (j.format.chosen === "group" && !j.video ? null : JSON.stringify(j.format)));
+await te("unknown formats are refused", () => asApplicant(U.applicant, FMT, ["phone"]), /invalid_format/);
+await asApplicant(U.applicant, FMT, ["video"]);
+const vid = "11111111-2222-4333-8444-555555555555";
+const PART = `insert into storage.objects (bucket_id, name, metadata) values ('recruitment-videos', $1, $2::jsonb) returning name`;
+await te("no upload before the case is opened", () => asApplicant(U.applicant, PART, [`${appA}/${vid}/part-000`, '{"size": 100}']), /row-level security|violates/);
+let bankCase;
+await t("opening the case shows the bank case for their role and index", async () => { bankCase = (await db.query(`select body from public.os_interview_cases where role_key = 'kol_ugc' and idx = 2`)).rows[0].body; return asApplicant(U.applicant, `select public.reveal_my_video_case() r`); }, (r) => (r.rows[0].r.case === bankCase ? null : JSON.stringify(r.rows[0].r)));
+await t("…and fixes the format", () => J(U.applicant), (j) => (j.format.locked && !j.format.can_choose_group && j.video.case === bankCase && j.video.case_revealed_at ? null : JSON.stringify(j.format)));
+await te("no switching back to group after opening the case", () => asApplicant(U.applicant, FMT, ["group"]), /format_locked/);
+await t("the applicant uploads parts under their own application", async () => { await asApplicant(U.applicant, PART, [`${appA}/${vid}/part-000`, '{"size": 47185920}']); return asApplicant(U.applicant, PART, [`${appA}/${vid}/part-001`, '{"size": 1000}']); }, (r) => (r.rows.length === 1 ? null : "no row"));
+await te("…not under someone else's application", () => asApplicant(U.applicant, PART, [`${appB}/${vid}/part-000`, '{"size": 1}']), /row-level security|violates/);
+await te("…and only in the expected path shape", () => asApplicant(U.applicant, PART, [`${appA}/${vid}/notes.txt`, '{"size": 1}']), /row-level security|violates/);
+await te("another applicant can't upload into a video folder", () => asApplicant(U.applicant2, PART, [`${appA}/${vid}/part-002`, '{"size": 1}']), /row-level security|violates/);
+await t("another applicant can't see the video", () => asApplicant(U.applicant2, `select count(*)::int n from storage.objects where bucket_id = 'recruitment-videos'`), (r) => (r.rows[0].n === 0 ? null : `saw ${r.rows[0].n}`));
+const SUB = `select public.submit_my_video($1, $2, $3, $4, $5, $6) r`;
+await te("submit refuses a size that doesn't match the stored parts", () => asApplicant(U.applicant, SUB, [vid, 2, 47186000, "me.mp4", "video/mp4", 400]), /upload_incomplete/);
+await te("…a missing part", () => asApplicant(U.applicant, SUB, [vid, 3, 47186920, "me.mp4", "video/mp4", 400]), /upload_incomplete/);
+await te("…more than 6 parts", () => asApplicant(U.applicant, SUB, [vid, 7, 47186920, "me.mp4", "video/mp4", 400]), /invalid_parts/);
+await te("…videos longer than 7 minutes", () => asApplicant(U.applicant, SUB, [vid, 2, 47186920, "me.mp4", "video/mp4", 500]), /too_long/);
+await te("…files over 250 MB", () => asApplicant(U.applicant, SUB, [vid, 2, 262144001, "me.mp4", "video/mp4", 400]), /too_large/);
+await te("…other file types", () => asApplicant(U.applicant, SUB, [vid, 2, 47186920, "me.avi", "video/x-msvideo", 400]), /invalid_type/);
+await t("a complete upload submits", () => asApplicant(U.applicant, SUB, [vid, 2, 47186920, "me.mp4", "video/mp4", 400]), (r) => (r.rows[0].r.ok ? null : JSON.stringify(r.rows[0])));
+await t("the journey shows the submission", () => J(U.applicant), (j) => (j.video.submitted_at && j.video.upload?.parts === 2 && j.video.upload.size === 47186920 && !j.video.under_review ? null : JSON.stringify(j.video)));
+await t("the division manager can read the video parts", () => user(U.manager, `select count(*)::int n from storage.objects where bucket_id = 'recruitment-videos'`), (r) => (r.rows[0].n === 2 ? null : `n ${r.rows[0].n}`));
+await t("…a member of another division can't", () => user(U.creative, `select count(*)::int n from storage.objects where bucket_id = 'recruitment-videos'`), (r) => (r.rows[0].n === 0 ? null : `n ${r.rows[0].n}`));
+await te("…nor mark it as under review", () => user(U.creative, `select public.os_recruitment_video_opened($1)`, [appA]), /forbidden/);
+await t("opening it marks the video as under review", async () => { await user(U.manager, `select public.os_recruitment_video_opened($1)`, [appA]); return J(U.applicant); }, (j) => (j.video.under_review ? null : "not under review"));
+await te("reviewers can't write into the bucket", () => user(U.manager, PART, [`${appA}/${vid}/part-005`, '{"size": 1}']), /row-level security|violates/);
+await t("interview evaluations record the format assessed", async () => { await user(U.manager, `update public.os_recruitment_evaluations set summary = 'Watched the video' where author_person_id = 'PPL-9002' and application_id = $1`, [appA]); return db.query(`select interview_format from public.os_recruitment_evaluations where author_person_id = 'PPL-9002' and application_id = $1`, [appA]); }, (r) => (r.rows[0].interview_format === "video" ? null : JSON.stringify(r.rows)));
+await t("…and every save is kept in the history", () => user(U.manager, `select count(*)::int n, bool_and(interview_format = 'video') v from public.os_recruitment_evaluation_history where application_id = $1`, [appA]), (r) => (r.rows[0].n >= 1 && r.rows[0].v ? null : JSON.stringify(r.rows[0])));
+await t("…which other divisions can't read", () => user(U.creative, `select count(*)::int n from public.os_recruitment_evaluation_history`), (r) => (r.rows[0].n === 0 ? null : `n ${r.rows[0].n}`));
+await t("the journey still carries no internal fields", () => J(U.applicant), (j) => (["comms", "decision_note", "phase1_note", "recommendation", "ratings", "video_review_started_at"].some((k) => JSON.stringify(j).includes(`"${k}"`)) ? "leak" : null));
+// Group: confirmed interview, attendance confirmation, and giving the place up for video.
+await db.exec(`update public.os_interview_slots set status = 'confirmed' where id = '${sCreative}';
+  update public.os_recruitment_candidates set interview_slot_id = '${sCreative}', interview_status = 'confirmed', interview_format = 'group' where application_id = '${appB}'`);
+await t("the applicant confirms they'll attend", async () => { await asApplicant(U.applicant2, `select public.confirm_my_interview()`); return J(U.applicant2); }, (j) => (j.interview?.attendance_confirmed_at ? null : JSON.stringify(j.interview)));
+await te("…which needs a confirmed interview", () => asApplicant(U.applicant, `select public.confirm_my_interview()`), /no_confirmed_interview/);
+await t("switching to video frees the group place", async () => { await asApplicant(U.applicant2, FMT, ["video"]); return db.query(`select interview_slot_id, interview_status, interview_format from public.os_recruitment_candidates where application_id = $1`, [appB]); }, (r) => (r.rows[0].interview_slot_id === null && r.rows[0].interview_status === "none" && r.rows[0].interview_format === "video" ? null : JSON.stringify(r.rows[0])));
+// Deadlines
+await db.exec(`update public.os_recruitment_settings set availability_closes_at = now() - interval '1 minute'`);
+await t("after the slot deadline only video can be chosen", () => J(U.applicant2), (j) => (!j.format.can_choose_group && j.format.can_choose_video ? null : JSON.stringify(j.format)));
+await te("…and group is refused", () => asApplicant(U.applicant2, FMT, ["group"]), /availability_closed/);
+await db.exec(`update public.os_recruitment_settings set video_closes_at = now() - interval '1 minute'`);
+await te("after the video deadline nothing uploads", () => asApplicant(U.applicant, PART, [`${appA}/${vid}/part-002`, '{"size": 1}']), /row-level security|violates/);
+await te("…or submits", () => asApplicant(U.applicant, SUB, [vid, 2, 47186920, "me.mp4", "video/mp4", 400]), /video_closed/);
+await te("…and video can't be chosen any more", () => asApplicant(U.applicant, FMT, ["video"]).then(() => asApplicant(U.applicant2, FMT, ["video"])).then(() => db.exec(`update public.os_recruitment_candidates set interview_format = null where application_id = '${appB}'`)).then(() => asApplicant(U.applicant2, FMT, ["video"])), /video_closed/);
+await t("the applicant can still read their own video after the deadline", () => asApplicant(U.applicant, `select count(*)::int n from storage.objects where bucket_id = 'recruitment-videos'`), (r) => (r.rows[0].n === 2 ? null : `n ${r.rows[0].n}`));
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

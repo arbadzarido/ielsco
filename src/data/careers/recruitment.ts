@@ -24,10 +24,11 @@ export const RECRUITMENT = {
     ["30 Nov – 3 Dec", "Screening and shortlist", "Every CV and answer was reviewed; shortlisted applicants were emailed on 3 December."],
     ["Sat 5 Dec, 13:00 WIB", "Founder Introduction & Alignment Session", "Hosted by Arbadza Rido, Founder of IELSco, on Zoom (link shared in the official WhatsApp group on the day). Not an interview: missing it doesn't disqualify you."],
     ["5 – Mon 7 Dec", "Managers add interview times", "Division managers add the times they can run 45-minute group interviews (up to 6 candidates each)."],
-    ["Until Tue 8 Dec, 12:00 WIB", "Choose your interview slots", "Shortlisted applicants tick every slot they can attend in their dashboard."],
-    ["Tue 8 Dec", "Interview schedule published", "We pick the slots that suit the most candidates and the manager, then confirm your time."],
-    ["9 – 12 Dec", "Division group interviews", "45-minute role-based group interviews (up to 6 candidates) with your division manager on Zoom. Can't make any slot? A short video interview instead, due Sat 12 Dec."],
-    ["13 – 14 Dec", "Final review", "Managers' recommendations are reviewed by People and the founders."],
+    ["Until Wed 9 Dec, 12:00 WIB", "Choose your interview format", "In your dashboard: a live group interview on Zoom (tick every slot you can attend) or an individual video interview. Both are assessed in exactly the same way."],
+    ["Wed 9 Dec", "Group schedule published", "We pick the slots that suit the most candidates and the manager, then confirm your time in your dashboard."],
+    ["9 – 12 Dec", "Group interviews", "45-minute role-based group interviews (up to 6 candidates) with your division manager on Zoom."],
+    ["Until Mon 14 Dec, 23:59 WIB", "Video interviews due", "Record one video (up to 7 minutes) with your personal questions and case study, and upload it in your dashboard."],
+    ["Until Tue 15 Dec", "Final review", "Managers' evaluations are reviewed by People and the founders."],
     ["Wed 16 Dec", "Results", "Results are sent by email and shown in your dashboard."],
     ["Sat 19 Dec", "Onboarding kick-off", "Welcome session, team introductions and first steps."],
   ] as [string, string, string][],
@@ -39,12 +40,16 @@ export const RECRUITMENT = {
     where: "Zoom. The link is shared in the official recruitment WhatsApp group on the day.",
   },
   interviewsLabel: "9 – 12 December 2026",
-  availabilityDeadlineLabel: "Tuesday 8 December 2026, 12:00 WIB",
+  availabilityDeadlineLabel: "Wednesday 9 December 2026, 12:00 WIB",
+  videoDeadlineLabel: "Monday 14 December 2026, 23:59 WIB",
   resultsLabel: "Wednesday 16 December 2026",
   onboardingLabel: "Saturday 19 December 2026",
   // Official links (set by the founder). The applicant guide is the PDF emailed on 4 Dec.
   whatsappGroupUrl: "https://chat.whatsapp.com/INta5A2ri8v3xbHvZif54R?mode=gi_t",
   applicantGuideUrl: "https://hkubzamchahvdpvojepc.supabase.co/storage/v1/object/public/public-asset/recruitment-2027/IELSco-Associate-Applicant-Guide.pdf",
+  // The candidate interview guide (8 Dec 2026): both formats, the video questions, upload steps. No case studies in it.
+  interviewGuideUrl: "https://hkubzamchahvdpvojepc.supabase.co/storage/v1/object/public/public-asset/recruitment-2027/IELSco-Associate-Interview-Guide.pdf",
+  supportEmail: "careers@ielsco.com",
   instagram: {
     ielsco: { handle: "@iels.co", url: "https://www.instagram.com/iels.co/" },
     elco: { handle: "@elco.ai", url: "https://www.instagram.com/elco.ai/" },
@@ -122,15 +127,38 @@ export const STATUS_COPY: Record<string, { label: string; text: string }> = {
   withdrawn: { label: "Withdrawn", text: "This application was withdrawn." },
 };
 
-// The asynchronous video interview (Associate recruitment 2027): for candidates who can't attend any group interview
-// slot. One video, about 5–7 minutes, in English, no editing needed. Section 4 uses the candidate's own case study.
-export const VIDEO_SECTIONS: [string, string, string][] = [
-  ["1", "Personal introduction (max 60 s)", "Please introduce yourself, your background, and one thing you would like us to know about you."],
-  ["2", "Motivation (max 60 s)", "Why are you interested in joining IELSco, and what do you understand about what we are building?"],
-  ["3", "Role understanding (max 60 s)", "What do you think the most important responsibility of your allocated role is, and how would you contribute?"],
-  ["4", "Your case study (max 90 s)", "Answer the case study shown in your dashboard."],
-  ["5", "Commitment (max 60 s)", "How would you manage your responsibilities at IELSco alongside your academic, personal or organisational commitments?"],
+// The individual video interview (Associate recruitment 2027): one of two equal formats, chosen by the candidate.
+// One video, up to 7 minutes in total (target 5–6), in English; several takes and simple cuts are fine. Part 3 is the
+// question for the candidate's allocated role (VIDEO_ROLE_QUESTIONS); part 4 is their own case study, shown only to
+// them in the dashboard. Assessed on the same rubric as the group interview.
+export type VideoSection = { n: string; title: string; seconds: number; prompt: string };
+export const VIDEO_SECTIONS: VideoSection[] = [
+  { n: "1", title: "Personal introduction", seconds: 60, prompt: "Introduce yourself: your academic or professional background, and something about you that is relevant to your role." },
+  { n: "2", title: "Motivation and understanding of IELSco", seconds: 60, prompt: "Why do you want to be part of IELSco? What interests you about your division and role, and what do you hope to contribute and learn?" },
+  { n: "3", title: "Your role", seconds: 90, prompt: "Answer the question for your role (shown in your dashboard)." },
+  { n: "4", title: "Your case study", seconds: 120, prompt: "Read your own case. Explain how you understand the problem, what you would prioritise, the actions you would take, and why." },
+  { n: "5", title: "Commitment and availability", seconds: 60, prompt: "What commitment can you realistically offer? How would you balance IELSco with university, work or other commitments, and what would you do if you could no longer meet an agreed deadline?" },
 ];
+export const VIDEO_MAX_SECONDS = 420;
+export const VIDEO_MAX_BYTES = 250 * 1024 * 1024;
+export const VIDEO_TYPES = ["video/mp4", "video/quicktime", "video/x-m4v"];
+
+// Part 3 of the video interview, per allocated role. Each assesses the same competency as that role's live questions
+// in Company OS (src/lib/os/interview-bank.ts), phrased for a 90-second recorded answer.
+export const VIDEO_ROLE_QUESTIONS: Record<string, string> = {
+  project_manager: "A project has several deadlines and nobody is clearly responsible for each part. How would you organise it so that everyone knows what to do next, and how would you keep your manager updated?",
+  delegate_experience: "What makes a great experience for a programme participant, from their first question until the programme starts? How would you keep their questions answered, organised and on time?",
+  social_growth: "An IELSco Instagram campaign isn't getting engagement. How would you find out why, and what would you test first?",
+  kol_ugc: "How would you decide whether a content creator (KOL) is a good fit for Elco AI, and what would you include in their brief?",
+  graphic_designer: "You receive a creative brief with an unclear visual direction and a short deadline. How would you approach it, from your first questions to the final design?",
+  people_development: "A team member is struggling with their responsibilities and has started missing deadlines. How would you support them while keeping the team on track?",
+  people_branding: "How would you help new Associates feel welcome and part of the community in their first month, when everyone works remotely?",
+  academic_partnerships: "How would you research and approach a university office that could partner with IELSco on a programme?",
+  media_partnerships: "How would you choose and approach a media or community partner for an IELSco event, and what would you agree on before you start?",
+  corporate_partnerships: "How would you research a company that could sponsor an IELSco programme, and how would you make your first approach?",
+  content_writer: "How would you turn a broad goal, such as \"more students should know about our scholarship guide\", into a practical piece of content and a plan to publish it?",
+  content_creator: "How would you plan, film and edit a short video that explains one English-learning tip clearly, without a big budget?",
+};
 
 // Allocated Associate roles (keys stored in os_recruitment_candidates.assigned_role). Titles only: the interview
 // questions and case cards stay in Company OS.

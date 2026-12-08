@@ -9,8 +9,8 @@ import { useDirectory, useQuery } from "@/components/os/data";
 import { useRecruitmentAccess } from "@/components/os/recruitment-access";
 import { Badge, Empty, ErrorLine, Field, Loading, PageTitle, Section, Select, Stat, Tabs, btn, btnPrimary, input, linkCls, muted, panel } from "@/components/os/ui";
 import { RECRUITMENT } from "@/data/careers/recruitment";
-import { INTERVIEW_STATUS_LABEL, MAX_GROUP, PHASE1_LABEL, SESSION_MINUTES, UNPLACED_LABEL, WHATSAPP_LABEL, caseIndices, lifecycleStep, proposeSchedule, sessionsNeeded, type SchedSlot } from "@/lib/os/interview-scheduling";
-import { GENERAL_QUESTIONS, ROLES, ROLE_BY_KEY, RUBRIC, SESSION_PLAN, VIDEO_SECTIONS, caseFor, rolesFor } from "@/lib/os/interview-bank";
+import { INTERVIEW_STATUS_LABEL, MAX_GROUP, PHASE1_LABEL, SESSION_MINUTES, UNPLACED_LABEL, WHATSAPP_LABEL, FORMAT_LABEL, VIDEO_STATUS_LABEL, caseIndices, formatOf, lifecycleStep, proposeSchedule, videoStatus, sessionsNeeded, type SchedSlot } from "@/lib/os/interview-scheduling";
+import { GENERAL_QUESTIONS, ROLES, ROLE_BY_KEY, RUBRIC, SESSION_PLAN, VIDEO_ROLE_QUESTIONS, VIDEO_SECTIONS, caseFor, rolesFor } from "@/lib/os/interview-bank";
 import { fmtDateTime, personLabel } from "@/lib/os/meta";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +19,7 @@ type Cand = {
   whatsapp_status: string; availability_submitted_at: string | null; availability_note: string | null; no_slot_works: boolean;
   interview_slot_id: string | null; interview_status: string; interview_kind: string | null; alt_arrangement: string | null; comms: Record<string, { at?: string; subject?: string; result?: string }>;
   assigned_role: string | null; case_index: number | null; video_case: string | null; video_url: string | null; video_submitted_at: string | null;
+  interview_format: string | null; video_case_revealed_at: string | null; video_review_started_at: string | null; video_upload: { size: number; duration: number } | null;
 };
 type App = { id: string; full_name: string; email: string };
 type Slot = SchedSlot & { role_label: string | null; timezone: string; kind: string; notes: string | null; meeting_url: string | null; published_at: string | null };
@@ -45,7 +46,7 @@ export default function InterviewsPage() {
   const admin = useQuery<boolean>((s) => (team ? s.rpc("os_recruitment_admin") : Promise.resolve({ data: false, error: null })), [team]);
   const myDivs = useQuery<string[]>((s) => s.rpc("os_recruitment_my_divisions"), []);
   const divs = useQuery<Div[]>((s) => s.from("os_divisions").select("id, name").order("id"), []);
-  const cands = useQuery<Cand[]>((s) => (team ? s.from("os_recruitment_candidates").select("application_id, stage, assigned_division_id, phase1_status, phase1_note, whatsapp_status, availability_submitted_at, availability_note, no_slot_works, interview_slot_id, interview_status, interview_kind, alt_arrangement, comms, assigned_role, case_index, video_case, video_url, video_submitted_at").limit(2000) : Promise.resolve({ data: [], error: null })), [team]);
+  const cands = useQuery<Cand[]>((s) => (team ? s.from("os_recruitment_candidates").select("application_id, stage, assigned_division_id, phase1_status, phase1_note, whatsapp_status, availability_submitted_at, availability_note, no_slot_works, interview_slot_id, interview_status, interview_kind, alt_arrangement, comms, assigned_role, case_index, video_case, video_url, video_submitted_at, interview_format, video_case_revealed_at, video_review_started_at, video_upload").limit(2000) : Promise.resolve({ data: [], error: null })), [team]);
   const apps = useQuery<App[]>((s) => (team ? s.from("career_applications").select("id, full_name, email").eq("cohort", RECRUITMENT.cohort).limit(2000) : Promise.resolve({ data: [], error: null })), [team]);
   const slots = useQuery<Slot[]>((s) => (team ? s.from("os_interview_slots").select("id, division_id, role_key, role_label, starts_at, duration_minutes, timezone, max_candidates, kind, notes, meeting_url, status, manager_person_id, published_at").eq("cohort", RECRUITMENT.cohort).order("starts_at") : Promise.resolve({ data: [], error: null })), [team]);
   const votes = useQuery<Vote[]>((s) => (team ? s.from("os_interview_votes").select("application_id, slot_id").limit(5000) : Promise.resolve({ data: [], error: null })), [team]);
@@ -104,13 +105,14 @@ function Overview({ cands, slots, votesBy, evals, onb, divName, all, isAdmin }: 
         <Stat label="WhatsApp group" value={`${n((c) => c.whatsapp_status === "joined")} verified`} hint={`${n((c) => c.whatsapp_status === "not_joined")} not joined · ${n((c) => c.whatsapp_status === "unknown")} not verified`} tone={n((c) => c.whatsapp_status !== "joined") ? "amber" : undefined} />
         <Stat label="Manager times" value={slots.filter((s) => s.status !== "cancelled").length} hint={`${new Set(slots.filter((s) => s.status !== "cancelled").map((s) => s.division_id)).size} of ${divisions.length} divisions`} />
         <Stat label="Applicant availability" value={`${n((c) => !!c.availability_submitted_at)} of ${active.length}`} hint={`${n((c) => c.no_slot_works)} need an alternative`} />
+        <Stat label="Interview format" value={`${n((c) => formatOf(c) === "group")} group · ${n((c) => formatOf(c) === "video")} video`} hint={`${n((c) => !formatOf(c))} not chosen · ${n((c) => !!c.video_submitted_at)} videos submitted`} tone={n((c) => !formatOf(c)) ? "amber" : undefined} />
         <Stat label="Interviews" value={`${n((c) => c.interview_status === "confirmed")} scheduled`} hint={`${n((c) => c.interview_status === "proposed")} proposed · ${n((c) => c.interview_status === "completed")} completed`} />
         <Stat label="Evaluations" value={`${active.filter((c) => evaluated.has(c.application_id)).length} of ${n((c) => c.interview_status === "completed" || evaluated.has(c.application_id))}`} hint={`Decisions: ${n((c) => c.stage === "accepted")} selected`} />
       </div>
       <Section title="By division">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] text-sm">
-            <thead><tr className={cn("text-left text-xs", muted)}><th className="py-2 pr-3">Division</th><th className="pr-3">Shortlisted</th><th className="pr-3">Sessions needed (max 6)</th><th className="pr-3">Session confirmed</th><th className="pr-3">Times added</th><th className="pr-3">Chose slots</th><th className="pr-3">Scheduled</th><th className="pr-3">Evaluated</th><th>Pass public</th></tr></thead>
+          <table className="w-full min-w-[880px] text-sm">
+            <thead><tr className={cn("text-left text-xs", muted)}><th className="py-2 pr-3">Division</th><th className="pr-3">Shortlisted</th><th className="pr-3">Sessions needed (max 6)</th><th className="pr-3">Session confirmed</th><th className="pr-3">Times added</th><th className="pr-3">Chose slots</th><th className="pr-3">Group · video · none</th><th className="pr-3">Videos in</th><th className="pr-3">Scheduled</th><th className="pr-3">Evaluated</th><th>Pass public</th></tr></thead>
             <tbody>
               {divisions.map((d) => {
                 const cs = active.filter((c) => c.assigned_division_id === d);
@@ -121,6 +123,8 @@ function Overview({ cands, slots, votesBy, evals, onb, divName, all, isAdmin }: 
                     <td className="pr-3">{cs.filter((c) => c.phase1_status === "confirmed" || c.phase1_status === "attended").length}</td>
                     <td className="pr-3">{slots.filter((s) => s.division_id === d && s.status !== "cancelled").length}</td>
                     <td className="pr-3">{cs.filter((c) => c.availability_submitted_at || (votesBy.get(c.application_id)?.length ?? 0) > 0).length}</td>
+                    <td className="pr-3">{cs.filter((c) => formatOf(c) === "group").length} · {cs.filter((c) => formatOf(c) === "video").length} · {cs.filter((c) => !formatOf(c)).length}</td>
+                    <td className="pr-3">{cs.filter((c) => !!c.video_submitted_at).length}</td>
                     <td className="pr-3">{cs.filter((c) => c.interview_status === "confirmed").length}</td>
                     <td className="pr-3">{cs.filter((c) => evaluated.has(c.application_id)).length}</td>
                     <td>{cs.filter((c) => { const o = onbBy.get(c.application_id); return o && (o.directory_public || o.connect_public); }).length}</td>
@@ -241,7 +245,7 @@ function Schedule({ cands, slots, votesBy, appById, divName, run, supabase }: {
   cands: Cand[]; slots: Slot[]; votesBy: Map<string, string[]>; appById: Map<string, App>; divName: (id: string | null) => string;
   run: (l: string, p: PromiseLike<{ error: { message: string } | null }>) => Promise<boolean>; supabase: ReturnType<typeof useOsMe>["supabase"];
 }) {
-  const proposal = useMemo(() => proposeSchedule(slots, cands.map((c) => ({
+  const proposal = useMemo(() => proposeSchedule(slots, cands.filter((c) => formatOf(c) !== "video").map((c) => ({
     id: c.application_id, division_id: c.assigned_division_id, votes: votesBy.get(c.application_id) ?? [],
     confirmed_slot_id: c.interview_status === "confirmed" ? c.interview_slot_id : null, role: c.assigned_role,
   }))), [slots, cands, votesBy]);
@@ -309,7 +313,7 @@ function AltRow({ cand, label, reason, run, supabase }: { cand: Cand; label: str
       <div><Link className={linkCls} href={`/os/recruitment/${cand.application_id}`}>{label}</Link><p className={cn("text-xs", muted)}>{reason}{cand.availability_note ? ` · "${cand.availability_note}"` : ""}</p></div>
       <Select ariaLabel="Alternative format" value={kind} onChange={setKind} options={[{ value: "individual", label: "Individual" }, { value: "video", label: "Video" }, { value: "group", label: "Later group" }]} />
       <input className={input} value={text} maxLength={500} onChange={(e) => setText(e.target.value)} placeholder="What was agreed (shown to the applicant)" aria-label="Alternative arrangement" />
-      <button type="button" className={btn} onClick={() => { const cs = caseFor(cand.assigned_role, cand.case_index); run("Alternative saved", supabase.from("os_recruitment_candidates").update({ interview_kind: kind, alt_arrangement: text.trim() || (kind === "video" ? "Video interview: record and submit it in your dashboard." : null), video_case: kind === "video" && cs ? cs.text : null }).eq("application_id", cand.application_id)); }}>Save</button>
+      <button type="button" className={btn} onClick={() => { const cs = caseFor(cand.assigned_role, cand.case_index); run("Alternative saved", supabase.from("os_recruitment_candidates").update({ interview_kind: kind, ...(kind === "video" ? { interview_format: "video" } : {}), alt_arrangement: text.trim() || (kind === "video" ? "Video interview: record and submit it in your dashboard." : null), video_case: kind === "video" && cs ? cs.text : null }).eq("application_id", cand.application_id)); }}>Save</button>
     </li>
   );
 }
@@ -342,7 +346,7 @@ function Candidates({ cands, appById, divName, slots, votesBy, evals, onb, isAdm
                   <td className="pr-3"><Select ariaLabel="Founder session" value={c.phase1_status} onChange={(v) => upd(c.application_id, { phase1_status: v })} options={Object.entries(PHASE1_LABEL).map(([value, label]) => ({ value, label }))} className="w-36" /></td>
                   <td className="pr-3"><Select ariaLabel="WhatsApp group" value={c.whatsapp_status} onChange={(v) => upd(c.application_id, { whatsapp_status: v })} options={Object.entries(WHATSAPP_LABEL).map(([value, label]) => ({ value, label }))} className="w-32" /></td>
                   <td className="pr-3">{c.no_slot_works ? <Badge tone="amber">None fit</Badge> : `${votesBy.get(c.application_id)?.length ?? 0}`}</td>
-                  <td className="pr-3">{INTERVIEW_STATUS_LABEL[c.interview_status] ?? c.interview_status}{s ? <span className={cn("block text-xs", muted)}>{fmtDateTime(s.starts_at)}</span> : null}{c.alt_arrangement ? <span className={cn("block text-xs", muted)}>{c.interview_kind}: {c.alt_arrangement}</span> : null}{c.interview_kind === "video" ? <span className={cn("block text-xs", c.video_submitted_at ? "text-[#22663F]" : muted)}>{c.video_submitted_at ? <a className={linkCls} href={c.video_url ?? "#"} target="_blank" rel="noopener noreferrer">Video submitted</a> : "Video not submitted yet"}</span> : null}
+                  <td className="pr-3">{INTERVIEW_STATUS_LABEL[c.interview_status] ?? c.interview_status}{s ? <span className={cn("block text-xs", muted)}>{fmtDateTime(s.starts_at)}</span> : null}{c.alt_arrangement ? <span className={cn("block text-xs", muted)}>{c.interview_kind}: {c.alt_arrangement}</span> : null}<span className="block text-xs font-medium" data-testid="os-cand-format">{FORMAT_LABEL[formatOf(c) ?? "none"]}</span>{formatOf(c) === "video" ? <span className={cn("block text-xs", c.video_submitted_at ? "text-[#22663F]" : muted)}>{c.video_submitted_at ? <Link className={linkCls} href={`/os/recruitment/${c.application_id}#video`}>{VIDEO_STATUS_LABEL[videoStatus(c, ev.some((e) => e.kind === "interview" && !!e.recommendation))]}</Link> : VIDEO_STATUS_LABEL[videoStatus(c)]}</span> : null}
                     {(c.interview_status === "confirmed") && <button type="button" className={cn(btn, "mt-1 min-h-7 px-2 text-xs")} onClick={() => upd(c.application_id, { interview_status: "completed" })}>Mark done</button>}</td>
                   <td className="pr-3">{ev.length ? ev.map((e) => <span key={e.author_person_id} className="block text-xs">{personLabel(people, e.author_person_id)}: {({ strongly_recommended: "Strongly recommended", recommended: "Recommended", further_consideration: "Further consideration", not_recommended: "Not recommended", advance: "Recommend", hold: "Maybe", decline: "Don't recommend" } as Record<string, string>)[e.recommendation ?? ""] ?? "draft"}</span>) : <span className={muted}>Pending</span>}</td>
                   <td>{o ? `${[o.profile, o.directory_public || o.connect_public, o.connections > 0].filter(Boolean).length + 1}/4` : <span className={muted}>no account</span>}</td>
@@ -395,9 +399,10 @@ function Kit({ roles }: { roles: typeof ROLES }) {
         </div>
         <p className={cn("mt-2 text-xs", muted)}>Judge potential and learning ability, not years of experience or polish of English: is their communication enough for the role?</p>
       </Section>
-      <Section title="Video interview alternative (5–7 minutes)">
-        <ol className="list-decimal space-y-1 pl-5 text-sm">{VIDEO_SECTIONS.map(([, t, d]) => <li key={t}><b>{t}.</b> {d}</li>)}</ol>
-        <p className={cn("mt-2 text-xs", muted)}>Record it under Schedule → Need an alternative → Video. The candidate then sees their own case and submits a private link in their dashboard. Score it with the same rubric.</p>
+      <Section title="Video interview (equal format, up to 7 minutes)">
+        <ol className="list-decimal space-y-1 pl-5 text-sm">{VIDEO_SECTIONS.map((v) => <li key={v.n}><b>{v.title}</b> <span className={muted}>({v.seconds} s)</span>. {v.n === "3" ? "Their role question (below)." : v.n === "4" ? "Their own case study, shown only to them." : v.prompt}</li>)}</ol>
+        <p className={cn("mt-2 text-xs", muted)}>Candidates choose the video format themselves in their dashboard (or you set it under Schedule → Need an alternative → Video). Opening their case fixes the format as video. They upload privately (MP4/MOV, max 7 minutes, 250 MB); watch it on the candidate&apos;s page and score it with the same rubric. Several takes and simple cuts are allowed; don&apos;t reward production polish.</p>
+        <ul className="mt-2 space-y-1 text-sm">{Object.entries(VIDEO_ROLE_QUESTIONS).map(([k, q]) => <li key={k}><b>{ROLE_BY_KEY[k]?.title ?? k}:</b> {q}</li>)}</ul>
       </Section>
     </div>
   );
