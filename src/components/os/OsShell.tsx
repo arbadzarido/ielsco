@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
+  GraduationCap,
   ArrowLeft, BarChart3, BookOpen, Bot, Clapperboard, ClipboardCheck, Briefcase, CalendarDays, CalendarRange, CheckSquare, ChevronsLeft, ChevronsRight, ChevronDown, FileText, Handshake,
   FolderKanban, Hash, Home, Inbox, KeyRound, Layers, LineChart, LogOut, Mail, Megaphone, Menu, PenLine, PiggyBank, Plane, ScrollText, Settings, Shield, Target, UserPlus, Users, Wallet, X,
 } from "lucide-react";
@@ -167,7 +168,7 @@ function SidebarBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
   const nav = recruit && (recruit.team || recruit.assigned > 0)
     ? NAV.map((g) => (g.group === "Performance" ? { ...g, items: [...g.items, { href: "/os/recruitment", label: "Recruitment", icon: UserPlus }] } : g))
     : NAV;
-  const groups = [...nav, ...(isFounder ? [{ group: "Founders", items: [{ href: "/os/admin", label: "Admin", icon: Shield }] }] : [])];
+  const groups = [...nav, ...(isFounder ? [{ group: "Founders", items: [{ href: "/os/admin", label: "Admin", icon: Shield }, { href: "/os/batch-3", label: "Batch 3 closing", icon: GraduationCap }] }] : [])];
   const wsCode = workspaceFromPath(pathname);
 
   return (
