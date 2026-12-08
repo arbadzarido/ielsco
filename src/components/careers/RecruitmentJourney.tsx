@@ -39,7 +39,7 @@ const sub = "mt-1 text-[14px] leading-relaxed text-[#2F4157]/75";
 const btnDark = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-[#2F4157] px-5 text-[14px] font-semibold text-white disabled:opacity-50";
 const btnLight = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[#2F4157] px-5 text-[14px] font-semibold text-[#2F4157] disabled:opacity-50";
 const PART = 45 * 1024 * 1024; // the project's per-object limit is 50 MB: upload in parts, rejoined byte for byte for review
-const mb = (n: number) => `${(n / 1024 / 1024).toFixed(n < 10 * 1024 * 1024 ? 1 : 0)} MB`;
+const mb = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(n < 10 * 1024 * 1024 ? 1 : 0)} MB`);
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
 
 export function RecruitmentJourney({ compact = false }: { compact?: boolean }) {
@@ -413,7 +413,7 @@ function VideoPanel({ j, v, fmt, supabase, onSaved }: { j: Journey; v: VideoInfo
           {progress !== null && (
             <div className="mt-3" aria-live="polite">
               <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#EEF1F5]"><div className="h-full rounded-full bg-[#2F4157] transition-all" style={{ width: `${progress}%` }} /></div>
-              <p className="mt-1 text-[13px] text-[#2F4157]/70" data-testid="recruitment-video-progress">Uploading… {progress}%</p>
+              <p className="mt-1 text-[13px] text-[#2F4157]/70" data-testid="recruitment-video-progress">{uploaded ? "Uploaded 100%" : `Uploading… ${progress}%`}</p>
             </div>
           )}
           <div className="mt-3 flex flex-wrap gap-2">
