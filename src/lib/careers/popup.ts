@@ -10,7 +10,7 @@ const BLOCKED = [
   /^\/careers(\/|$)/, /^\/dashboard\/careers(\/|$)/, /^\/sign-(in|up)(\/|$)/, /^\/auth(\/|$)/, /^\/welcome(\/|$)/,
   /^\/dashboard\/onboarding(\/|$)/, /^\/dashboard\/membership(\/|$)/, /^\/membership\/(checkout|pay)/, /^\/api(\/|$)/,
   /^\/(test|quiz)(\/|$)/, /^\/dashboard\/test(\/|$)/, /^\/dashboard\/connect\/(quick-match|rooms|messages)(\/|$)/, /^\/connect\/elco(\/|$)/,
-  /^\/os(\/|$)/, /^\/admin(\/|$)/, /^\/dashboard\/admin(\/|$)/, /^\/school(\/|$)/, /^\/planner(\/|$)/,
+  /^\/os(\/|$)/, /^\/batch-3(\/|$)/, /^\/certificates(\/|$)/, /^\/admin(\/|$)/, /^\/dashboard\/admin(\/|$)/, /^\/school(\/|$)/, /^\/planner(\/|$)/,
 ];
 
 export function popupAllowedOn(pathname: string | null | undefined, host = ""): boolean {

@@ -1,6 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
-import Link from "next/link";
 import { BadgeCheck, ShieldAlert } from "lucide-react";
 import { publicSupabase } from "@/lib/supabase/public";
 import { CERT_ID_RE, formatIssued } from "@/lib/batch3/certificate-text";
@@ -28,8 +26,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   return (
     <div className="min-h-screen bg-[#F7F8FA] px-4 py-10 text-[#1A2534]">
       <div className="mx-auto max-w-lg">
-        <Link href="/" aria-label="IELSco home" className="inline-block"><Image src="/images/logos/iels_horizontal_navy.png" alt="IELSco" width={120} height={31} /></Link>
-        <div className="mt-6 rounded-2xl border border-[#E6E9EE] bg-white p-6 sm:p-8">
+        <div className="rounded-2xl border border-[#E6E9EE] bg-white p-6 sm:p-8">
           {r && r.valid ? (
             <>
               <p className="flex items-center gap-2 text-[15px] font-semibold text-[#2E7D5B]"><BadgeCheck className="h-5 w-5" aria-hidden /> Valid certificate</p>

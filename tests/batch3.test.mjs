@@ -74,3 +74,12 @@ test("no Batch 4 recruitment and no earlier special GIF selection promised in me
     assert.ok(!/special (gif )?selection|guaranteed (place|seat)/i.test(src), `${f} promises a special selection`);
   }
 });
+
+test("no recruitment or GIF popup on the private Batch 3 page or certificate checks", async () => {
+  const { popupAllowedOn } = await import("../src/lib/careers/popup.ts");
+  const { gifPopupAllowedOn } = await import("../src/lib/gif/recruit-popup.ts");
+  for (const p of ["/batch-3", "/certificates/IELSCO-B3-0A1B2C3D"]) {
+    assert.equal(popupAllowedOn(p), false, p);
+    assert.equal(gifPopupAllowedOn(p), false, p);
+  }
+});
