@@ -10,9 +10,10 @@ import { useRecruitmentAccess } from "@/components/os/recruitment-access";
 import { Badge, Empty, ErrorLine, Field, Loading, PageTitle, Section, Select, Stat, Tabs, btn, btnPrimary, input, linkCls, muted, panel } from "@/components/os/ui";
 import { RECRUITMENT } from "@/data/careers/recruitment";
 import { INTERVIEW_STATUS_LABEL, MAX_GROUP, PHASE1_LABEL, SESSION_MINUTES, UNPLACED_LABEL, WHATSAPP_LABEL, FORMAT_LABEL, VIDEO_STATUS_LABEL, caseIndices, formatOf, lifecycleStep, proposeSchedule, videoStatus, sessionsNeeded, type SchedSlot } from "@/lib/os/interview-scheduling";
-import { GENERAL_QUESTIONS, ROLES, ROLE_BY_KEY, RUBRIC, SESSION_PLAN, VIDEO_ROLE_QUESTIONS, VIDEO_SECTIONS, caseFor, rolesFor } from "@/lib/os/interview-bank";
+import { ROLES, ROLE_BY_KEY, caseFor, rolesFor } from "@/lib/os/interview-bank";
 import { fmtDateTime, personLabel } from "@/lib/os/meta";
 import { cn } from "@/lib/utils";
+import { InterviewKit } from "@/components/os/InterviewKit";
 
 type Cand = {
   application_id: string; stage: string; assigned_division_id: string | null; phase1_status: string; phase1_note: string | null;
@@ -84,7 +85,7 @@ export default function InterviewsPage() {
       {tab === "overview" && <Overview cands={scoped} slots={scopedSlots} votesBy={votesBy} evals={evals.data ?? []} onb={onb.data ?? []} divName={divName} all={cands.data ?? []} isAdmin={isAdmin} />}
       {tab === "availability" && <Availability slots={scopedSlots} divs={(divs.data ?? []).filter((d) => isAdmin ? shortlisted.some((c) => c.assigned_division_id === d.id) || mine.includes(d.id) : mine.includes(d.id))} myId={me.person.id} people={people} votes={votes.data ?? []} run={run} supabase={supabase} />}
       {tab === "schedule" && <Schedule cands={scoped.filter((c) => c.stage === "interview")} slots={scopedSlots} votesBy={votesBy} appById={appById} divName={divName} run={run} supabase={supabase} />}
-      {tab === "kit" && <Kit roles={isAdmin ? ROLES : ROLES.filter((r) => mine.includes(r.division))} />}
+      {tab === "kit" && <InterviewKit roles={isAdmin ? ROLES : ROLES.filter((r) => mine.includes(r.division))} divName={divName} initialDivision={params.get("division")} initialRole={params.get("role")} />}
       {tab === "candidates" && <Candidates cands={scoped} appById={appById} divName={divName} slots={scopedSlots} votesBy={votesBy} evals={evals.data ?? []} onb={onb.data ?? []} isAdmin={isAdmin} run={run} supabase={supabase} people={people} />}
     </div>
   );
@@ -358,52 +359,5 @@ function Candidates({ cands, appById, divName, slots, votesBy, evals, onb, isAdm
       </div>
       <p className={cn("mt-2 text-xs", muted)}>Founder session and WhatsApp are recorded by hand (from email replies and the group&apos;s member list): &ldquo;Not verified&rdquo; means nobody has checked yet, not that they haven&apos;t joined. Missing the founder session never changes the stage.</p>
     </Section>
-  );
-}
-
-// The interview kit managers use in every session: the 45-minute plan, the rules, the question banks, the case cards,
-// the rubric and the video alternative. The same content is in the manager PDF guide.
-function Kit({ roles }: { roles: typeof ROLES }) {
-  return (
-    <div className="space-y-6" data-testid="os-interview-kit">
-      <Section title={`${SESSION_MINUTES}-minute group session (max ${MAX_GROUP} candidates)`}>
-        <ol className="space-y-1.5 text-sm">{SESSION_PLAN.map(([t, a, d]) => <li key={t} className="grid gap-1 sm:grid-cols-[110px_200px_1fr]"><span className="font-mono text-xs text-[#3A4B60]">{t}</span><span className="font-medium">{a}</span><span className={muted}>{d}</span></li>)}</ol>
-      </Section>
-      <Section title="Rules (read them out at the start)">
-        <ul className="list-disc space-y-1 pl-5 text-sm">
-          <li><b>60 seconds per answer</b>, with a visible timer. At 60 seconds: &ldquo;Thank you. I&apos;ll have to stop you there so we can give everyone equal time.&rdquo;</li>
-          <li><b>No follow-up questions, hints or coaching.</b> Incomplete answers are noted in the evaluation.</li>
-          <li><b>Equal opportunity:</b> same number of questions, comparable difficulty, a question about each person&apos;s allocated role.</li>
-          <li><b>Individual case cards:</b> every candidate gets their own case; nobody answers someone else&apos;s.</li>
-          <li><b>No public evaluation:</b> never say who did better; evaluate privately on the candidate page within 24 hours.</li>
-          <li>Candidates: on time, real name in Zoom, microphone muted when not speaking, camera on if possible. Technical problems are never held against them: note it and arrange a fair alternative.</li>
-        </ul>
-      </Section>
-      <Section title="General questions (all roles)">
-        <ul className="space-y-2 text-sm">{GENERAL_QUESTIONS.map((q) => <li key={q.text}><Badge tone="neutral">{q.area}</Badge> {q.text}<span className={cn("block text-xs", muted)}>Look for: {q.look}</span></li>)}</ul>
-      </Section>
-      {roles.map((r) => (
-        <Section key={r.key} title={r.title} id={`role-${r.key}`}>
-          <p className={cn("mb-2 text-sm", muted)}>{r.summary}</p>
-          <ol className="list-decimal space-y-2 pl-5 text-sm">{r.questions.map((q) => <li key={q.text}><Badge tone="neutral">{q.area}</Badge> {q.text}<span className={cn("block text-xs", muted)}>Look for: {q.look}</span></li>)}</ol>
-          <h3 className="mt-4 text-xs font-semibold uppercase tracking-wide text-[#66768A]">Case cards (one per candidate)</h3>
-          <ul className="mt-1 grid gap-2 md:grid-cols-2">{r.cases.map((c, i) => <li key={c} className={cn(panel, "p-2.5 text-sm")}><span className="font-semibold">Case {String.fromCharCode(65 + i)}.</span> {c}</li>)}</ul>
-        </Section>
-      ))}
-      <Section title="Scoring rubric (1–5 per criterion)">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-sm">
-            <thead><tr className={cn("text-left text-xs", muted)}><th className="py-2 pr-3">Criterion</th><th className="pr-3">Weight</th><th className="pr-3">1</th><th className="pr-3">3</th><th>5</th></tr></thead>
-            <tbody>{RUBRIC.map((c) => <tr key={c.key} className="border-t border-[#EEF1F5] align-top"><td className="py-2 pr-3 font-medium">{c.label}</td><td className="pr-3">{c.weight}%</td><td className="pr-3">{c.one}</td><td className="pr-3">{c.three}</td><td>{c.five}</td></tr>)}</tbody>
-          </table>
-        </div>
-        <p className={cn("mt-2 text-xs", muted)}>Judge potential and learning ability, not years of experience or polish of English: is their communication enough for the role?</p>
-      </Section>
-      <Section title="Video interview (equal format, up to 7 minutes)">
-        <ol className="list-decimal space-y-1 pl-5 text-sm">{VIDEO_SECTIONS.map((v) => <li key={v.n}><b>{v.title}</b> <span className={muted}>({v.seconds} s)</span>. {v.n === "3" ? "Their role question (below)." : v.n === "4" ? "Their own case study, shown only to them." : v.prompt}</li>)}</ol>
-        <p className={cn("mt-2 text-xs", muted)}>Candidates choose the video format themselves in their dashboard (or you set it under Schedule → Need an alternative → Video). Opening their case fixes the format as video. They upload privately (MP4/MOV, max 7 minutes, 250 MB); watch it on the candidate&apos;s page and score it with the same rubric. Several takes and simple cuts are allowed; don&apos;t reward production polish.</p>
-        <ul className="mt-2 space-y-1 text-sm">{Object.entries(VIDEO_ROLE_QUESTIONS).map(([k, q]) => <li key={k}><b>{ROLE_BY_KEY[k]?.title ?? k}:</b> {q}</li>)}</ul>
-      </Section>
-    </div>
   );
 }
