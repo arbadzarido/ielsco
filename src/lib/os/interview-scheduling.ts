@@ -121,7 +121,7 @@ export const INTERVIEW_STATUS_LABEL: Record<string, string> = {
 
 // The candidate's place in the revised lifecycle, derived from the stored stage and interview fields (no extra
 // stage per step, so earlier history stays valid). Missing the Founder Introduction never changes the stage.
-export function lifecycleStep(c: { stage: string | null; availability_submitted_at?: string | null; interview_status?: string | null }): string {
+export function lifecycleStep(c: { stage: string | null; availability_submitted_at?: string | null; interview_status?: string | null } & FormatFields): string {
   const s = c.stage ?? "new";
   if (s === "withdrawn") return "Withdrawn";
   if (s === "accepted") return "Selected";
@@ -129,9 +129,32 @@ export function lifecycleStep(c: { stage: string | null; availability_submitted_
   if (s === "final_evaluation") return "Final review";
   if (s !== "interview") return s === "new" ? "Application received" : "Screening";
   if (c.interview_status === "completed") return "Interview completed";
+  if (formatOf(c) === "video") return c.video_submitted_at ? "Video submitted" : "Video interview";
   if (c.interview_status === "confirmed") return "Interview scheduled";
   if (c.availability_submitted_at) return "Interview availability";
   return "Shortlisted";
+}
+
+// Two equal interview formats (8 Dec 2026): the candidate's choice, stored in interview_format ('group' | 'video');
+// a video interview People arranged earlier (interview_kind = 'video') counts as video.
+export type FormatFields = {
+  interview_format?: string | null; interview_kind?: string | null; video_case_revealed_at?: string | null;
+  video_submitted_at?: string | null; video_review_started_at?: string | null;
+};
+export const formatOf = (c: FormatFields): "group" | "video" | null =>
+  c.interview_format === "group" || c.interview_format === "video" ? c.interview_format : c.interview_kind === "video" ? "video" : null;
+export const FORMAT_LABEL: Record<string, string> = { group: "Group interview", video: "Video interview", none: "Not chosen yet" };
+
+// Video submission status (the dashboard adds "Upload failed" on the applicant's side).
+export const VIDEO_STATUS_LABEL: Record<string, string> = {
+  not_started: "Not started", format_selected: "Format selected", in_progress: "In progress", submitted: "Submitted",
+  under_review: "Under review", reviewed: "Reviewed",
+};
+export function videoStatus(c: FormatFields, reviewed = false): keyof typeof VIDEO_STATUS_LABEL {
+  if (formatOf(c) !== "video") return "not_started";
+  if (c.video_submitted_at) return reviewed ? "reviewed" : c.video_review_started_at ? "under_review" : "submitted";
+  if (c.video_case_revealed_at) return "in_progress";
+  return "format_selected";
 }
 
 // Sessions a division needs at the maximum group size (a planning figure for managers).

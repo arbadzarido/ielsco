@@ -1,9 +1,10 @@
 // Run: npm test. Group-interview scheduling (Associate recruitment phase 2).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { proposeSchedule, lifecycleStep, overlaps, caseIndices, sessionsNeeded, MAX_GROUP } from "../src/lib/os/interview-scheduling.ts";
+import { proposeSchedule, lifecycleStep, overlaps, caseIndices, sessionsNeeded, MAX_GROUP, formatOf, videoStatus } from "../src/lib/os/interview-scheduling.ts";
+import { readFileSync } from "node:fs";
 import { ROLES, GENERAL_QUESTIONS, RUBRIC, RECOMMENDATIONS_V2, SESSION_PLAN, defaultRole, caseFor, weightedScore } from "../src/lib/os/interview-bank.ts";
-import { RECRUITMENT } from "../src/data/careers/recruitment.ts";
+import { RECRUITMENT, VIDEO_SECTIONS, VIDEO_ROLE_QUESTIONS, VIDEO_MAX_SECONDS, VIDEO_MAX_BYTES } from "../src/data/careers/recruitment.ts";
 
 const slot = (id, div, start, max = 3, manager = "PPL-0007", status = "open", dur = 60) =>
   ({ id, division_id: div, starts_at: start, duration_minutes: dur, max_candidates: max, manager_person_id: manager, status });
@@ -76,9 +77,10 @@ test("lifecycle: missing the founder session never moves a candidate out", () =>
 test("one authoritative timeline with the founder's fixed milestones", () => {
   const t = RECRUITMENT.timeline.map(([d, title]) => `${d}|${title}`).join("\n");
   assert.match(t, /Sat 5 Dec, 13:00 WIB\|Founder Introduction & Alignment Session/);
-  assert.match(t, /9 – 12 Dec\|Division group interviews/);
-  assert.match(t, /Until Tue 8 Dec, 12:00 WIB\|Choose your interview slots/);
-  assert.match(t, /13 – 14 Dec\|Final review/);
+  assert.match(t, /9 – 12 Dec\|Group interviews/);
+  assert.match(t, /Until Wed 9 Dec, 12:00 WIB\|Choose your interview format/);
+  assert.match(t, /Until Mon 14 Dec, 23:59 WIB\|Video interviews due/);
+  assert.match(t, /Wed 16 Dec\|Results/);
   assert.doesNotMatch(t, /1 – 4 Dec/);
   assert.equal(RECRUITMENT.phase1.startsAt, "2026-12-05T13:00:00+07:00");
 });
@@ -138,4 +140,38 @@ test("default role follows the preferences inside the allocated division", () =>
   assert.equal(defaultRole("DIV-06", "C1", "R1"), "academic_partnerships");
   assert.equal(defaultRole(null, "O1", null), null);
   assert.match(caseFor("graphic_designer", 7).label, /Case B/);
+});
+
+// ── Two equal interview formats (8 Dec 2026) ──
+test("the migration's case bank is exactly the TypeScript bank", () => {
+  const sql = readFileSync(new URL("../supabase/migrations/20261223000000_recruitment_interview_formats.sql", import.meta.url), "utf8");
+  const rows = [...sql.matchAll(/\('([a-z_]+)', (\d+), '((?:[^']|'')*)'\)/g)].map(([, k, i, b]) => [k, Number(i), b.replace(/''/g, "'")]);
+  const want = ROLES.flatMap((r) => r.cases.map((c, i) => [r.key, i, c]));
+  assert.deepEqual(rows, want);
+});
+
+test("the video interview fits in 7 minutes and every role has its own question", () => {
+  assert.deepEqual(VIDEO_SECTIONS.map((v) => v.n), ["1", "2", "3", "4", "5"]);
+  assert.ok(VIDEO_SECTIONS.reduce((n, v) => n + v.seconds, 0) <= VIDEO_MAX_SECONDS);
+  assert.equal(VIDEO_MAX_SECONDS, 420);
+  assert.equal(VIDEO_MAX_BYTES, 250 * 1024 * 1024);
+  for (const r of ROLES) assert.ok((VIDEO_ROLE_QUESTIONS[r.key] ?? "").length > 20, r.key);
+});
+
+test("format and video status", () => {
+  assert.equal(formatOf({}), null);
+  assert.equal(formatOf({ interview_format: "group" }), "group");
+  assert.equal(formatOf({ interview_kind: "video" }), "video");
+  assert.equal(videoStatus({ interview_format: "video" }), "format_selected");
+  assert.equal(videoStatus({ interview_format: "video", video_case_revealed_at: "x" }), "in_progress");
+  assert.equal(videoStatus({ interview_format: "video", video_case_revealed_at: "x", video_submitted_at: "y" }), "submitted");
+  assert.equal(videoStatus({ interview_format: "video", video_submitted_at: "y", video_review_started_at: "z" }), "under_review");
+  assert.equal(videoStatus({ interview_format: "video", video_submitted_at: "y" }, true), "reviewed");
+  assert.equal(lifecycleStep({ stage: "interview", interview_format: "video", video_submitted_at: "y", interview_status: "none", phase1_status: "unknown" }), "Video submitted");
+});
+
+test("the applicant dashboard never bundles the case bank", () => {
+  const src = readFileSync(new URL("../src/components/careers/RecruitmentJourney.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /interview-bank/);
+  assert.match(src, /Both formats are assessed equally\./);
 });
