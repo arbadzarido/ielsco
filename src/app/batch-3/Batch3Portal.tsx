@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, Award, Briefcase, Check, Download, ExternalLink, Linkedin, Loader2, MessageSquareText, ShieldCheck } from "lucide-react";
@@ -98,17 +97,12 @@ export default function Batch3Portal() {
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-[#F7F8FA] text-[#1A2534]">
-      <header className="border-b border-[#E6E9EE] bg-white">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3 sm:px-6">
-          <Link href="/" className={cn("rounded", focus)} aria-label="IELSco home">
-            <Image src="/images/logos/iels_horizontal_navy.png" alt="IELSco" width={112} height={29} priority />
-          </Link>
-          <Link href="/dashboard" className={cn("inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-semibold text-[#2F4157] hover:bg-[#EEF1F5]", focus)}>
-            <ArrowLeft className="h-4 w-4" aria-hidden /> Dashboard
-          </Link>
-        </div>
-      </header>
-      <main className="mx-auto max-w-3xl px-4 pb-20 pt-6 sm:px-6 sm:pt-10">{children}</main>
+      <div className="mx-auto flex max-w-3xl justify-end px-4 pt-4 sm:px-6">
+        <Link href="/dashboard" className={cn("inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-semibold text-[#2F4157] hover:bg-[#EEF1F5]", focus)}>
+          <ArrowLeft className="h-4 w-4" aria-hidden /> Dashboard
+        </Link>
+      </div>
+      <div className="mx-auto max-w-3xl px-4 pb-20 pt-2 sm:px-6 sm:pt-4">{children}</div>
     </div>
   );
 }

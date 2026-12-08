@@ -46,13 +46,13 @@ export async function buildCertificatePdf(c: CertificateData): Promise<jsPDF> {
   doc.rect(cx - 20, 13.5, 40, 1.6, "F");
 
   const logo = await imageData("/images/logos/iels_horizontal_navy.png");
-  if (logo) doc.addImage(logo, "PNG", cx - 26, 24, 52, 52 * (409 / 1564));
+  if (logo) doc.addImage(logo, "PNG", cx - 26, 24, 52, 52 * (409 / 1564), undefined, "FAST");
   else { doc.setFont("helvetica", "bold"); doc.setFontSize(22); doc.setTextColor(...NAVY); doc.text("IELSco", cx, 34, { align: "center" }); }
 
   doc.setTextColor(...NAVY);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(30);
-  doc.text(t.title.toUpperCase(), cx, 56, { align: "center", charSpace: 0.8 });
+  doc.text(t.title.toUpperCase(), cx, 56, { align: "center" });
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(13);

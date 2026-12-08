@@ -24,7 +24,7 @@ export const OTHER_POPUP_SESSION_KEYS = ["iels:recruit2027:closed"];
 const BLOCKED = [
   /^\/dashboard(\/|$)/, /^\/sign-(in|up)(\/|$)/, /^\/auth(\/|$)/, /^\/welcome(\/|$)/, /^\/membership\/(checkout|pay)/, /^\/checkout(\/|$)/,
   /^\/api(\/|$)/, /^\/(test|quiz|planner|cafe)(\/|$)/, /^\/os(\/|$)/, /^\/admin(\/|$)/, /^\/school(\/|$)/, /^\/careers(\/|$)/,
-  /^\/events\/gif(\/|$)/, /^\/connect(\/|$)/,
+  /^\/events\/gif(\/|$)/, /^\/connect(\/|$)/, /^\/batch-3(\/|$)/, /^\/certificates(\/|$)/,
 ];
 
 export function gifPopupAllowedOn(pathname: string | null | undefined, host = ""): boolean {
