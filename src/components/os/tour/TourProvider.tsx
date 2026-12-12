@@ -56,6 +56,7 @@ export function TourProvider({ children, viewer }: { children: ReactNode; viewer
   // First sign-in: offer the default tour once (until started, skipped or finished).
   useEffect(() => {
     if (!ready || !progress || active || welcome) return;
+    try { if (sessionStorage.getItem("os.tour.later") === "1") return; } catch { /* storage blocked */ }
     const k = defaultTour(viewer!);
     const row = progress.find((p) => p.tour_key === k);
     if (!row) setWelcome({ key: k, resume: null });
@@ -76,7 +77,7 @@ export function TourProvider({ children, viewer }: { children: ReactNode; viewer
     <TourCtx.Provider value={value}>
       {children}
       {welcome && !active && <Welcome k={welcome.key} resume={welcome.resume} onStart={() => start(welcome.key, welcome.resume ?? 0)} onRestart={() => start(welcome.key, 0)}
-        onSkip={() => { save(welcome.key, 0, "skipped"); setWelcome(null); }} onLater={() => setWelcome(null)} />}
+        onSkip={() => { save(welcome.key, 0, "skipped"); setWelcome(null); }} onLater={() => { try { sessionStorage.setItem("os.tour.later", "1"); } catch { /* storage blocked */ } setWelcome(null); }} />}
       {active && <Spotlight key={`${active.key}-${active.i}-${pathname}`} step={active.steps[active.i]} i={active.i} n={active.steps.length} title={TOURS[active.key].title}
         onBack={() => go(active.i - 1)} onNext={() => (active.i + 1 < active.steps.length ? go(active.i + 1) : finish("completed"))} onClose={() => finish("skipped")} />}
     </TourCtx.Provider>
