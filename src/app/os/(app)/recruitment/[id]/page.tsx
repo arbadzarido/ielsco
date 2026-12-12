@@ -18,10 +18,13 @@ import { CANDIDATE_COLUMNS, CRITERIA, EVAL_KINDS, RATINGS, RECOMMENDATIONS, TASK
 import { INTERVIEW_CRITERIA, FORMAT_LABEL, INTERVIEW_STATUS_LABEL, PHASE1_LABEL, VIDEO_STATUS_LABEL, WHATSAPP_LABEL, formatOf, lifecycleStep, videoStatus } from "@/lib/os/interview-scheduling";
 import { RECOMMENDATIONS_V2, ROLE_BY_KEY, RUBRIC, VIDEO_ROLE_QUESTIONS, VIDEO_SECTIONS, caseFor, rolesFor, weightedScore } from "@/lib/os/interview-bank";
 import { cn } from "@/lib/utils";
+import { DecisionPanel, InterviewAssessment, type AssessEval, type HistoryRow } from "@/components/os/recruitment/InterviewAssessment";
+import { reviewFormat } from "@/lib/os/interview-review";
 
 type Pipe = { application_id: string; stage: string; reviewer_person_id: string | null; decision_note: string | null; decided_by: string | null; decided_at: string | null; employee_person_id: string | null; converted_at: string | null };
 type Assignment = { id: string; person_id: string; role: string; created_at: string; revoked_at: string | null };
-type Evaluation = { id: string; author_person_id: string; kind: string; ratings: Record<string, string>; recommendation: string | null; summary: string | null; interview_feedback: string | null; strengths?: string | null; concerns?: string | null; suggested_division_id?: string | null; interview_format?: string | null; updated_at: string };
+type Evaluation = { id: string; author_person_id: string; kind: string; ratings: Record<string, string>; recommendation: string | null; summary: string | null; interview_feedback: string | null; strengths?: string | null; concerns?: string | null; suggested_division_id?: string | null; interview_format?: string | null; updated_at: string; status?: string | null; submitted_at?: string | null; revision?: number; revision_reason?: string | null; disrupted?: boolean };
+type Decision = { final_decision: string | null; final_decision_note: string | null; final_decision_by: string | null; final_decision_at: string | null; final_approved_by: string | null; final_approved_at: string | null; results_published_at: string | null };
 type Phase2 = { assigned_division_id: string | null; phase1_status: string; phase1_note: string | null; whatsapp_status: string; availability_submitted_at: string | null; availability_note: string | null; no_slot_works: boolean; interview_status: string; interview_kind: string | null; alt_arrangement: string | null; stage: string; interview_slot: { starts_at: string; meeting_url: string | null } | null; assigned_role: string | null; case_index: number | null; video_url: string | null; video_submitted_at: string | null; interview_format: string | null; video_case: string | null; video_case_revealed_at: string | null; video_review_started_at: string | null; video_upload: { upload_id: string; parts: number; size: number; name: string; mime: string; duration: number } | null };
 type Note = { id: string; author_person_id: string; visibility: string; body: string; created_at: string };
 type History = { id: number; from_stage: string | null; to_stage: string; actor_person_id: string | null; note: string | null; at: string };
@@ -49,11 +52,15 @@ export default function CandidatePage() {
   const pipe = useQuery<Pipe | null>((s) => s.from("os_recruitment_candidates").select("application_id, stage, reviewer_person_id, decision_note, decided_by, decided_at, employee_person_id, converted_at").eq("application_id", id).maybeSingle(), [id]);
   const stages = useQuery<Stage[]>((s) => s.from("os_recruitment_stages").select("key, label, sort, applicant_status, is_final, active").order("sort"), []);
   const assignments = useQuery<Assignment[]>((s) => s.from("os_recruitment_assignments").select("id, person_id, role, created_at, revoked_at").eq("application_id", id).is("revoked_at", null), [id]);
-  const evals = useQuery<Evaluation[]>((s) => s.from("os_recruitment_evaluations").select("id, author_person_id, kind, ratings, recommendation, summary, interview_feedback, strengths, concerns, suggested_division_id, interview_format, updated_at").eq("application_id", id).order("updated_at", { ascending: false }), [id]);
+  const evals = useQuery<Evaluation[]>((s) => s.from("os_recruitment_evaluations").select("id, application_id, author_person_id, kind, status, ratings, recommendation, summary, interview_feedback, strengths, concerns, suggested_division_id, interview_format, updated_at, submitted_at, revision, revision_reason, disrupted").eq("application_id", id).order("updated_at", { ascending: false }), [id]);
   const notes = useQuery<Note[]>((s) => s.from("os_recruitment_notes").select("id, author_person_id, visibility, body, created_at").eq("application_id", id).order("created_at", { ascending: false }), [id]);
   const history = useQuery<History[]>((s) => (team ? s.from("os_recruitment_stage_history").select("id, from_stage, to_stage, actor_person_id, note, at").eq("application_id", id).order("at", { ascending: false }) : Promise.resolve({ data: [], error: null })), [id, team]);
   const phase2 = useQuery<Phase2 | null>((s) => s.from("os_recruitment_candidates").select("stage, assigned_division_id, phase1_status, phase1_note, whatsapp_status, availability_submitted_at, availability_note, no_slot_works, interview_status, interview_kind, alt_arrangement, assigned_role, case_index, video_url, video_submitted_at, interview_format, video_case, video_case_revealed_at, video_review_started_at, video_upload, interview_slot:os_interview_slots(starts_at, meeting_url)").eq("application_id", id).maybeSingle(), [id]);
   const divisionsQ = useQuery<{ id: string; name: string }[]>((s) => s.from("os_divisions").select("id, name").order("id"), []);
+  const evalHistory = useQuery<HistoryRow[]>((s) => s.from("os_recruitment_evaluation_history").select("id, evaluation_id, author_person_id, ratings, recommendation, summary, status, revision, revision_reason, disrupted, saved_at").eq("application_id", id).eq("kind", "interview").order("saved_at", { ascending: false }), [id]);
+  const decision = useQuery<Decision | null>((s) => s.from("os_recruitment_candidates").select("final_decision, final_decision_note, final_decision_by, final_decision_at, final_approved_by, final_approved_at, results_published_at").eq("application_id", id).maybeSingle(), [id]);
+  const decisionHistory = useQuery<{ id: number; action: string; decision: string | null; note: string | null; actor_person_id: string | null; at: string }[]>((s) => s.from("os_recruitment_decision_history").select("id, action, decision, note, actor_person_id, at").eq("application_id", id).order("at", { ascending: false }), [id]);
+  const recAdmin = useQuery<boolean>((s) => s.rpc("os_recruitment_admin"), []);
   const tasks = useQuery<TaskRow[]>((s) => s.from("os_tasks").select("id, title, status, owner_person_id, due_date").eq("candidate_id", id).order("created_at", { ascending: false }), [id]);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const run = async (label: string, p: PromiseLike<{ error: { message: string } | null }>, after?: () => void) => {
@@ -91,7 +98,7 @@ export default function CandidatePage() {
         <div className="space-y-6">
           {edit && p && <StageBox p={p} stages={stageList} onSave={(patch, label) => run(label, supabase.from("os_recruitment_candidates").update(patch).eq("application_id", a.id), () => { pipe.reload(); history.reload(); })} />}
 
-          {phase2.data && <Phase2Box p={phase2.data} appId={a.id} supabase={supabase} onOpened={phase2.reload} divisions={divisionsQ.data ?? []} edit={edit && team} onSave={(patch) => run("Recruitment", supabase.from("os_recruitment_candidates").update(patch).eq("application_id", a.id), phase2.reload)} />}
+          {phase2.data && <Phase2Box canDownload={recAdmin.data === true} p={phase2.data} appId={a.id} supabase={supabase} onOpened={phase2.reload} divisions={divisionsQ.data ?? []} edit={edit && team} onSave={(patch) => run("Recruitment", supabase.from("os_recruitment_candidates").update(patch).eq("application_id", a.id), phase2.reload)} />}
 
           <Section title="Personal information">
             <KeyValue items={[
@@ -157,7 +164,15 @@ export default function CandidatePage() {
         </div>
 
         <div className="space-y-6">
-          <EvaluationBox divisions={divisionsQ.data ?? []} appId={a.id} myId={myId} evals={evals.data ?? []} people={people} showTeam={team} hasPortfolio={!!(a.portfolio_path || a.portfolio_url)}
+          {phase2.data && reviewFormat(phase2.data) && (
+            <InterviewAssessment appId={a.id} myId={myId} evals={(evals.data ?? []).filter((e) => e.kind === "interview").map((e) => ({ application_id: a.id, status: "submitted", revision: 0, revision_reason: null, disrupted: false, interview_format: null, suggested_division_id: null, ...e })) as AssessEval[]}
+              history={evalHistory.data ?? []} people={people} divisions={divisionsQ.data ?? []} format={reviewFormat(phase2.data)} supabase={supabase}
+              run={run} reload={() => { evals.reload(); evalHistory.reload(); }} />
+          )}
+          {phase2.data && reviewFormat(phase2.data) && (recAdmin.data === true || (evals.data ?? []).some((e) => e.kind === "interview" && e.author_person_id !== myId) || decision.data?.final_decision) && (
+            <DecisionPanel appId={a.id} d={decision.data} history={decisionHistory.data ?? []} people={people} isAdmin={recAdmin.data === true} isFounder={me.isAdmin} supabase={supabase} run={run} reload={() => { decision.reload(); decisionHistory.reload(); pipe.reload(); }} />
+          )}
+          <EvaluationBox interviewElsewhere={!!(phase2.data && reviewFormat(phase2.data))} divisions={divisionsQ.data ?? []} appId={a.id} myId={myId} evals={evals.data ?? []} people={people} showTeam={team} hasPortfolio={!!(a.portfolio_path || a.portfolio_url)}
             onSave={(row, existing) => run("Evaluation", existing
               ? supabase.from("os_recruitment_evaluations").update(row).eq("id", existing)
               : supabase.from("os_recruitment_evaluations").insert({ application_id: a.id, ...row }), evals.reload)} />
@@ -241,12 +256,14 @@ function StageBox({ p, stages, onSave }: { p: Pipe; stages: Stage[]; onSave: (pa
   );
 }
 
-function EvaluationBox({ appId, myId, evals, people, showTeam, hasPortfolio, onSave, divisions }: {
-  divisions: { id: string; name: string }[];
+function EvaluationBox({ appId, myId, evals: allEvals, people, showTeam, hasPortfolio, onSave, divisions, interviewElsewhere }: {
+  divisions: { id: string; name: string }[]; interviewElsewhere: boolean;
   appId: string; myId: string; evals: Evaluation[]; people: Map<string, { full_name: string; short_name: string | null }>; showTeam: boolean; hasPortfolio: boolean;
   onSave: (row: Omit<Evaluation, "id" | "author_person_id" | "updated_at">, existingId: string | null) => void;
 }) {
   const [kind, setKind] = useState("screening");
+  const evals = interviewElsewhere ? allEvals.filter((e) => e.kind !== "interview") : allEvals;
+  const kinds = interviewElsewhere ? EVAL_KINDS.filter((k) => k.value !== "interview") : EVAL_KINDS;
   const mine = evals.find((e) => e.author_person_id === myId && e.kind === kind) ?? null;
   const [ratings, setRatings] = useState<Record<string, string>>({});
   const [rec, setRec] = useState("");
@@ -267,9 +284,9 @@ function EvaluationBox({ appId, myId, evals, people, showTeam, hasPortfolio, onS
   }, [mine, kind, hasPortfolio, appId]);
   const others = useMemo(() => evals.filter((e) => e.author_person_id !== myId), [evals, myId]);
   return (
-    <Section title="Evaluation">
+    <Section title={interviewElsewhere ? "Screening evaluation" : "Evaluation"}>
       <div className="space-y-3" data-testid="os-candidate-evaluation">
-        <Field label="Evaluation">{(id) => <Select id={id} value={kind} onChange={setKind} options={EVAL_KINDS} />}</Field>
+        <Field label="Evaluation">{(id) => <Select id={id} value={kind} onChange={setKind} options={kinds} />}</Field>
         <div className="grid gap-2 sm:grid-cols-2">
           {criteria.map((c) => (
             <Field key={c.key} label={c.label} hint={c.hint}>{(id) => <Select id={id} value={ratings[c.key] ?? ""} onChange={(v) => setRatings((r) => { const n = { ...r }; if (v) n[c.key] = v; else delete n[c.key]; return n; })} options={scale} placeholder="Not rated" />}</Field>
@@ -371,7 +388,7 @@ function ConvertForm({ onConvert }: { onConvert: (email: string, companies: stri
   );
 }
 
-function Phase2Box({ p, appId, supabase, onOpened, divisions, edit, onSave }: { p: Phase2; appId: string; supabase: ReturnType<typeof useOsMe>["supabase"]; onOpened: () => void; divisions: { id: string; name: string }[]; edit: boolean; onSave: (patch: Record<string, unknown>) => void }) {
+function Phase2Box({ p, appId, supabase, onOpened, divisions, edit, onSave, canDownload }: { canDownload: boolean; p: Phase2; appId: string; supabase: ReturnType<typeof useOsMe>["supabase"]; onOpened: () => void; divisions: { id: string; name: string }[]; edit: boolean; onSave: (patch: Record<string, unknown>) => void }) {
   const div = divisions.find((d) => d.id === p.assigned_division_id)?.name ?? "Not allocated";
   return (
     <Section title="Associate recruitment (phase 2)">
@@ -386,7 +403,7 @@ function Phase2Box({ p, appId, supabase, onOpened, divisions, edit, onSave }: { 
       </div>
       {(() => { const cs = caseFor(p.assigned_role, p.case_index); return cs ? <div className="mt-3 rounded-lg bg-[#F5F7FA] p-3 text-sm" data-testid="os-candidate-case"><p className="text-xs font-semibold text-[#66768A]">Case card · {cs.label}</p><p className="mt-1">{cs.text}</p></div> : null; })()}
       <p className="mt-2 text-xs text-[#3A4B60]" data-testid="os-candidate-format">Interview format: <b>{FORMAT_LABEL[formatOf(p) ?? "none"]}</b>{formatOf(p) === "video" ? ` · ${VIDEO_STATUS_LABEL[videoStatus(p)]}` : ""}</p>
-      {formatOf(p) === "video" && <VideoReview p={p} appId={appId} supabase={supabase} onOpened={onOpened} />}
+      {formatOf(p) === "video" && <VideoReview p={p} appId={appId} supabase={supabase} onOpened={onOpened} canDownload={canDownload} />}
       {p.phase1_note && <p className="mt-2 text-xs text-[#3A4B60]">{p.phase1_note}</p>}
       {p.alt_arrangement && <p className="mt-2 text-xs text-[#3A4B60]">Alternative: {p.alt_arrangement}</p>}
       {edit && p.stage !== "withdrawn" && <button type="button" className={cn(btn, "mt-3")} onClick={() => { if (confirm("Record that this candidate has withdrawn? Only do this when they said so explicitly.")) onSave({ stage: "withdrawn", decision_note: "Withdrew (explicitly told us)." }); }}>Record withdrawal</button>}
@@ -396,7 +413,7 @@ function Phase2Box({ p, appId, supabase, onOpened, divisions, edit, onSave }: { 
 
 // Secure playback of a submitted video interview: the private parts are fetched through short-lived signed URLs (storage
 // RLS: the candidate, the recruitment team and assigned evaluators only) and joined in the browser. No public URL exists.
-function VideoReview({ p, appId, supabase, onOpened }: { p: Phase2; appId: string; supabase: ReturnType<typeof useOsMe>["supabase"]; onOpened: () => void }) {
+function VideoReview({ p, appId, supabase, onOpened, canDownload }: { canDownload: boolean; p: Phase2; appId: string; supabase: ReturnType<typeof useOsMe>["supabase"]; onOpened: () => void }) {
   const [src, setSrc] = useState<string | null>(null);
   const [state, setState] = useState<"idle" | "loading" | "error">("idle");
   const u = p.video_upload;
@@ -425,8 +442,10 @@ function VideoReview({ p, appId, supabase, onOpened }: { p: Phase2; appId: strin
           <p className="text-xs text-[#3A4B60]">Submitted {fmtDateTime(p.video_submitted_at)} · {Math.floor(u.duration / 60)}:{String(u.duration % 60).padStart(2, "0")} · {(u.size / 1048576).toFixed(0)} MB{p.video_review_started_at ? ` · review started ${fmtDateTime(p.video_review_started_at)}` : ""}</p>
           {src ? <video src={src} controls playsInline className="max-h-[420px] w-full rounded-lg bg-black" data-testid="os-video-player" />
             : <button type="button" className={btnPrimary} onClick={load} disabled={state === "loading"} data-testid="os-video-load">{state === "loading" ? "Loading video…" : "Watch video"}</button>}
+          {src && canDownload && <a className={cn(btn, "text-xs")} href={src} download={`interview-${appId.slice(0, 8)}.${(u.mime || "video/mp4").includes("webm") ? "webm" : "mp4"}`} data-testid="os-video-download">Download (People/HR only)</a>}
           {state === "error" && <p className="text-xs text-[#A12D2F]">Couldn&apos;t load the video. Try again, or ask the recruitment team.</p>}
-          <p className={cn("text-xs", muted)}>Private: don&apos;t download, share or re-upload it. Score it below with the same interview rubric as group interviews.</p>
+          <p className={cn("text-xs", muted)}>Private: streamed through 10-minute private links, never a public URL. Don&apos;t share or re-upload it. Score it with the interview assessment on this page.</p>
+          <p className={cn("text-[11px]", muted)}>Original file: {u.name} · {u.mime || "video"} · {u.parts} part{u.parts === 1 ? "" : "s"}</p>
         </div>
       ) : p.video_submitted_at && p.video_url ? (
         <p className="mt-2 text-xs">Submitted {fmtDateTime(p.video_submitted_at)} as a link: <a className={linkCls} href={p.video_url} target="_blank" rel="noopener noreferrer">open</a></p>

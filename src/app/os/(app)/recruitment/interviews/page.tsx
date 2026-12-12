@@ -14,6 +14,9 @@ import { ROLES, ROLE_BY_KEY, caseFor, rolesFor } from "@/lib/os/interview-bank";
 import { fmtDateTime, personLabel } from "@/lib/os/meta";
 import { cn } from "@/lib/utils";
 import { InterviewKit } from "@/components/os/InterviewKit";
+import { InterviewReview } from "@/components/os/recruitment/InterviewReview";
+import { DecisionBoard } from "@/components/os/recruitment/DecisionBoard";
+import { recommendationLabel } from "@/lib/os/interview-bank";
 
 type Cand = {
   application_id: string; stage: string; assigned_division_id: string | null; phase1_status: string; phase1_note: string | null;
@@ -21,15 +24,16 @@ type Cand = {
   interview_slot_id: string | null; interview_status: string; interview_kind: string | null; alt_arrangement: string | null; comms: Record<string, { at?: string; subject?: string; result?: string }>;
   assigned_role: string | null; case_index: number | null; video_case: string | null; video_url: string | null; video_submitted_at: string | null;
   interview_format: string | null; video_case_revealed_at: string | null; video_review_started_at: string | null; video_upload: { size: number; duration: number } | null;
+  reviewer_person_id: string | null; final_decision: string | null; final_decision_note: string | null; final_decision_by: string | null; final_decision_at: string | null; final_approved_by: string | null; final_approved_at: string | null; results_published_at: string | null;
 };
 type App = { id: string; full_name: string; email: string };
 type Slot = SchedSlot & { role_label: string | null; timezone: string; kind: string; notes: string | null; meeting_url: string | null; published_at: string | null };
 type Vote = { application_id: string; slot_id: string };
-type Ev = { application_id: string; author_person_id: string; kind: string; recommendation: string | null };
+type Ev = { id: string; application_id: string; author_person_id: string; kind: string; status: string | null; ratings: Record<string, string>; recommendation: string | null; strengths: string | null; concerns: string | null; summary: string | null; submitted_at: string | null };
 type Onb = { application_id: string; profile: boolean; directory_public: boolean; connect_public: boolean; connections: number };
 type Div = { id: string; name: string };
 
-const TABS = [{ key: "overview", label: "Overview" }, { key: "availability", label: "Interview times" }, { key: "schedule", label: "Schedule" }, { key: "candidates", label: "Candidates" }, { key: "kit", label: "Interview kit" }];
+const TABS = [{ key: "overview", label: "Overview" }, { key: "review", label: "Interview review" }, { key: "decisions", label: "Decisions & capacity" }, { key: "availability", label: "Interview times" }, { key: "schedule", label: "Schedule" }, { key: "candidates", label: "Candidates" }, { key: "kit", label: "Interview kit" }];
 const roleTitle = (k: string | null | undefined) => (k ? ROLE_BY_KEY[k]?.title ?? k : "—");
 
 // /os/recruitment/interviews: Associate recruitment phase 2. People (recruitment admins) see every division; a
@@ -47,11 +51,13 @@ export default function InterviewsPage() {
   const admin = useQuery<boolean>((s) => (team ? s.rpc("os_recruitment_admin") : Promise.resolve({ data: false, error: null })), [team]);
   const myDivs = useQuery<string[]>((s) => s.rpc("os_recruitment_my_divisions"), []);
   const divs = useQuery<Div[]>((s) => s.from("os_divisions").select("id, name").order("id"), []);
-  const cands = useQuery<Cand[]>((s) => (team ? s.from("os_recruitment_candidates").select("application_id, stage, assigned_division_id, phase1_status, phase1_note, whatsapp_status, availability_submitted_at, availability_note, no_slot_works, interview_slot_id, interview_status, interview_kind, alt_arrangement, comms, assigned_role, case_index, video_case, video_url, video_submitted_at, interview_format, video_case_revealed_at, video_review_started_at, video_upload").limit(2000) : Promise.resolve({ data: [], error: null })), [team]);
+  const cands = useQuery<Cand[]>((s) => (team ? s.from("os_recruitment_candidates").select("application_id, stage, assigned_division_id, phase1_status, phase1_note, whatsapp_status, availability_submitted_at, availability_note, no_slot_works, interview_slot_id, interview_status, interview_kind, alt_arrangement, comms, assigned_role, case_index, video_case, video_url, video_submitted_at, interview_format, video_case_revealed_at, video_review_started_at, video_upload, reviewer_person_id, final_decision, final_decision_note, final_decision_by, final_decision_at, final_approved_by, final_approved_at, results_published_at").limit(2000) : Promise.resolve({ data: [], error: null })), [team]);
   const apps = useQuery<App[]>((s) => (team ? s.from("career_applications").select("id, full_name, email").eq("cohort", RECRUITMENT.cohort).limit(2000) : Promise.resolve({ data: [], error: null })), [team]);
   const slots = useQuery<Slot[]>((s) => (team ? s.from("os_interview_slots").select("id, division_id, role_key, role_label, starts_at, duration_minutes, timezone, max_candidates, kind, notes, meeting_url, status, manager_person_id, published_at").eq("cohort", RECRUITMENT.cohort).order("starts_at") : Promise.resolve({ data: [], error: null })), [team]);
   const votes = useQuery<Vote[]>((s) => (team ? s.from("os_interview_votes").select("application_id, slot_id").limit(5000) : Promise.resolve({ data: [], error: null })), [team]);
-  const evals = useQuery<Ev[]>((s) => (team ? s.from("os_recruitment_evaluations").select("application_id, author_person_id, kind, recommendation").eq("kind", "interview").limit(3000) : Promise.resolve({ data: [], error: null })), [team]);
+  const evals = useQuery<Ev[]>((s) => (team ? s.from("os_recruitment_evaluations").select("id, application_id, author_person_id, kind, status, ratings, recommendation, strengths, concerns, summary, submitted_at").eq("kind", "interview").limit(3000) : Promise.resolve({ data: [], error: null })), [team]);
+  const caps = useQuery<{ role_key: string; division_id: string; target_min: number; target_max: number; note: string | null }[]>((s) => (team ? s.from("os_recruitment_role_capacity").select("role_key, division_id, target_min, target_max, note").eq("cohort", RECRUITMENT.cohort) : Promise.resolve({ data: [], error: null })), [team]);
+  const managers = useQuery<{ person_id: string; division_id: string }[]>((s) => s.from("os_person_divisions").select("person_id, division_id").eq("is_manager", true), []);
   const onb = useQuery<Onb[]>((s) => (team ? s.rpc("os_recruitment_onboarding") : Promise.resolve({ data: [], error: null })), [team]);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -60,11 +66,14 @@ export default function InterviewsPage() {
   const visibleDiv = (d: string | null) => isAdmin || (!!d && mine.includes(d));
   const appById = useMemo(() => new Map((apps.data ?? []).map((a) => [a.id, a])), [apps.data]);
   const divName = (id: string | null) => (divs.data ?? []).find((d) => d.id === id)?.name ?? "—";
-  const shortlisted = (cands.data ?? []).filter((c) => c.stage === "interview" || c.stage === "final_evaluation" || c.stage === "accepted" || (c.stage === "withdrawn" && c.assigned_division_id));
+  const shortlisted = (cands.data ?? []).filter((c) => ["interview", "final_evaluation", "accepted", "waitlisted"].includes(c.stage) || (["withdrawn", "rejected"].includes(c.stage) && c.assigned_division_id && (c.stage === "withdrawn" || c.final_decision)));
   const scoped = shortlisted.filter((c) => visibleDiv(c.assigned_division_id));
   const scopedSlots = (slots.data ?? []).filter((s) => visibleDiv(s.division_id));
   const votesBy = useMemo(() => { const m = new Map<string, string[]>(); for (const v of votes.data ?? []) m.set(v.application_id, [...(m.get(v.application_id) ?? []), v.slot_id]); return m; }, [votes.data]);
-  const reloadAll = () => { cands.reload(); slots.reload(); votes.reload(); evals.reload(); };
+  const reloadAll = () => { cands.reload(); slots.reload(); votes.reload(); evals.reload(); caps.reload(); };
+  const slotManager = (id: string | null) => (slots.data ?? []).find((x) => x.id === id)?.manager_person_id ?? null;
+  const divisionManagers = (d: string | null) => (managers.data ?? []).filter((m) => m.division_id === d).map((m) => m.person_id);
+  const appName = (id: string) => appById.get(id)?.full_name ?? "Candidate";
   const run = async (label: string, p: PromiseLike<{ error: { message: string } | null }>) => {
     const { error } = await p; setMsg(error ? { ok: false, text: `${label}: ${error.message}` } : { ok: true, text: `${label}: done.` }); if (!error) reloadAll(); return !error;
   };
@@ -85,6 +94,8 @@ export default function InterviewsPage() {
       {tab === "overview" && <Overview cands={scoped} slots={scopedSlots} votesBy={votesBy} evals={evals.data ?? []} onb={onb.data ?? []} divName={divName} all={cands.data ?? []} isAdmin={isAdmin} />}
       {tab === "availability" && <Availability slots={scopedSlots} divs={(divs.data ?? []).filter((d) => isAdmin ? shortlisted.some((c) => c.assigned_division_id === d.id) || mine.includes(d.id) : mine.includes(d.id))} myId={me.person.id} people={people} votes={votes.data ?? []} run={run} supabase={supabase} />}
       {tab === "schedule" && <Schedule cands={scoped.filter((c) => c.stage === "interview")} slots={scopedSlots} votesBy={votesBy} appById={appById} divName={divName} run={run} supabase={supabase} />}
+      {tab === "review" && <InterviewReview cands={scoped.filter((c) => c.stage !== "withdrawn")} evals={evals.data ?? []} appName={appName} divName={divName} people={people} slotManager={slotManager} divisionManagers={divisionManagers} myId={me.person.id} />}
+      {tab === "decisions" && <DecisionBoard cands={scoped.filter((c) => c.stage !== "withdrawn")} evals={evals.data ?? []} caps={caps.data ?? []} appName={appName} divName={divName} people={people} isAdmin={isAdmin} isFounder={me.isAdmin} run={run} supabase={supabase} />}
       {tab === "kit" && <InterviewKit roles={isAdmin ? ROLES : ROLES.filter((r) => mine.includes(r.division))} divName={divName} initialDivision={params.get("division")} initialRole={params.get("role")} />}
       {tab === "candidates" && <Candidates cands={scoped} appById={appById} divName={divName} slots={scopedSlots} votesBy={votesBy} evals={evals.data ?? []} onb={onb.data ?? []} isAdmin={isAdmin} run={run} supabase={supabase} people={people} />}
     </div>
@@ -349,7 +360,7 @@ function Candidates({ cands, appById, divName, slots, votesBy, evals, onb, isAdm
                   <td className="pr-3">{c.no_slot_works ? <Badge tone="amber">None fit</Badge> : `${votesBy.get(c.application_id)?.length ?? 0}`}</td>
                   <td className="pr-3">{INTERVIEW_STATUS_LABEL[c.interview_status] ?? c.interview_status}{s ? <span className={cn("block text-xs", muted)}>{fmtDateTime(s.starts_at)}</span> : null}{c.alt_arrangement ? <span className={cn("block text-xs", muted)}>{c.interview_kind}: {c.alt_arrangement}</span> : null}<span className="block text-xs font-medium" data-testid="os-cand-format">{FORMAT_LABEL[formatOf(c) ?? "none"]}</span>{formatOf(c) === "video" ? <span className={cn("block text-xs", c.video_submitted_at ? "text-[#22663F]" : muted)}>{c.video_submitted_at ? <Link className={linkCls} href={`/os/recruitment/${c.application_id}#video`}>{VIDEO_STATUS_LABEL[videoStatus(c, ev.some((e) => e.kind === "interview" && !!e.recommendation))]}</Link> : VIDEO_STATUS_LABEL[videoStatus(c)]}</span> : null}
                     {(c.interview_status === "confirmed") && <button type="button" className={cn(btn, "mt-1 min-h-7 px-2 text-xs")} onClick={() => upd(c.application_id, { interview_status: "completed" })}>Mark done</button>}</td>
-                  <td className="pr-3">{ev.length ? ev.map((e) => <span key={e.author_person_id} className="block text-xs">{personLabel(people, e.author_person_id)}: {({ strongly_recommended: "Strongly recommended", recommended: "Recommended", further_consideration: "Further consideration", not_recommended: "Not recommended", advance: "Recommend", hold: "Maybe", decline: "Don't recommend" } as Record<string, string>)[e.recommendation ?? ""] ?? "draft"}</span>) : <span className={muted}>Pending</span>}</td>
+                  <td className="pr-3">{ev.length ? ev.map((e) => <span key={e.author_person_id} className="block text-xs">{personLabel(people, e.author_person_id)}: {e.status === "draft" ? "draft" : recommendationLabel(e.recommendation) ?? ({ advance: "Recommend", hold: "Maybe", decline: "Don't recommend" } as Record<string, string>)[e.recommendation ?? ""] ?? "no recommendation"}</span>) : <span className={muted}>Pending</span>}</td>
                   <td>{o ? `${[o.profile, o.directory_public || o.connect_public, o.connections > 0].filter(Boolean).length + 1}/4` : <span className={muted}>no account</span>}</td>
                 </tr>
               );
