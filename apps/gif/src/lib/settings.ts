@@ -50,7 +50,7 @@ export interface Settings {
   };
   cashback: { fully_funded: Money; partial_funded: Money };
   // What each funded outcome covers, as published (founder decision 20 Nov 2026). Shown on the site and in result emails.
-  awards: { fully_funded_covers: string[]; partial_funded_covers: string[]; not_included: string[] };
+  awards: { fully_funded_covers: string[]; partial_funded_covers: string[]; not_included: string[]; self_funded_includes?: string[] };
   // self_funded_early: Super Early Bird places; self_funded_regular: the regular Self-Funded places after them (24 Nov 2026).
   // Self-Funded seats are capped at self_funded_early + self_funded_regular (and the cohort capacity).
   slots: { fully_funded: number; partial_funded: number; capacity: number; self_funded_early: number; self_funded_regular: number };
@@ -137,6 +137,11 @@ export const DEFAULT_SETTINGS: Settings = {
     fully_funded_covers: ["Programme fee", "Accommodation during the programme", "In-programme transportation"],
     partial_funded_covers: ["A reduced participant contribution instead of the Self-Funded fee"],
     not_included: ["International flights to Singapore and from Thailand"],
+    // What the Self-Funded fee covers (shown on /self-funded and in the FAQ). EMPTY until the founder confirms the list
+    // (growth-readiness audit, 13 Dec 2026): the Nov 3 guidebook listed dormitory accommodation, meals per the official
+    // package, overland bus between countries, programme activities, certificate and kit, but prices and scope have changed
+    // since. Fill in only confirmed items; the site then lists them.
+    self_funded_includes: [],
   },
   slots: { fully_funded: 10, partial_funded: 10, capacity: 100, self_funded_early: 20, self_funded_regular: 50 },
   campaign: { public_pathways: ["self_funded"] },
