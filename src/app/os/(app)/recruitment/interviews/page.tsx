@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { InterviewKit } from "@/components/os/InterviewKit";
 import { InterviewReview } from "@/components/os/recruitment/InterviewReview";
 import { DecisionBoard } from "@/components/os/recruitment/DecisionBoard";
+import { RecruitmentAnalytics } from "@/components/os/recruitment/RecruitmentAnalytics";
 import { recommendationLabel } from "@/lib/os/interview-bank";
 
 type Cand = {
@@ -33,7 +34,7 @@ type Ev = { id: string; application_id: string; author_person_id: string; kind: 
 type Onb = { application_id: string; profile: boolean; directory_public: boolean; connect_public: boolean; connections: number };
 type Div = { id: string; name: string };
 
-const TABS = [{ key: "overview", label: "Overview" }, { key: "review", label: "Interview review" }, { key: "decisions", label: "Decisions & capacity" }, { key: "availability", label: "Interview times" }, { key: "schedule", label: "Schedule" }, { key: "candidates", label: "Candidates" }, { key: "kit", label: "Interview kit" }];
+const TABS = [{ key: "overview", label: "Overview" }, { key: "review", label: "Interview review" }, { key: "decisions", label: "Decisions & capacity" }, { key: "analytics", label: "Analytics" }, { key: "availability", label: "Interview times" }, { key: "schedule", label: "Schedule" }, { key: "candidates", label: "Candidates" }, { key: "kit", label: "Interview kit" }];
 const roleTitle = (k: string | null | undefined) => (k ? ROLE_BY_KEY[k]?.title ?? k : "—");
 
 // /os/recruitment/interviews: Associate recruitment phase 2. People (recruitment admins) see every division; a
@@ -89,13 +90,14 @@ export default function InterviewsPage() {
         actions={isAdmin ? <button type="button" className={btn} onClick={() => run("Managers asked for availability", supabase.rpc("os_recruitment_request_availability"))} data-testid="os-interviews-request"><Bell size={14} aria-hidden="true" />Ask managers for times</button> : undefined} />
       {msg && <p role="status" className={cn("mb-4 rounded-lg px-3 py-2 text-sm", msg.ok ? "bg-[#E7F4EC] text-[#22663F]" : "bg-[#FCE9E9] text-[#A12D2F]")}>{msg.text}</p>}
       <ErrorLine message={cands.error || slots.error || votes.error} />
-      <Tabs label="Interview sections" current={tab} hrefFor={(k) => `/os/recruitment/interviews?tab=${k}`} tabs={TABS.map((t) => ({ ...t, count: t.key === "candidates" ? scoped.length : t.key === "availability" ? scopedSlots.length : undefined }))} />
+      <Tabs label="Interview sections" current={tab} hrefFor={(k) => `/os/recruitment/interviews?tab=${k}`} tabs={TABS.filter((t) => t.key !== "analytics" || isAdmin).map((t) => ({ ...t, count: t.key === "candidates" ? scoped.length : t.key === "availability" ? scopedSlots.length : undefined }))} />
 
       {tab === "overview" && <Overview cands={scoped} slots={scopedSlots} votesBy={votesBy} evals={evals.data ?? []} onb={onb.data ?? []} divName={divName} all={cands.data ?? []} isAdmin={isAdmin} />}
       {tab === "availability" && <Availability slots={scopedSlots} divs={(divs.data ?? []).filter((d) => isAdmin ? shortlisted.some((c) => c.assigned_division_id === d.id) || mine.includes(d.id) : mine.includes(d.id))} myId={me.person.id} people={people} votes={votes.data ?? []} run={run} supabase={supabase} />}
       {tab === "schedule" && <Schedule cands={scoped.filter((c) => c.stage === "interview")} slots={scopedSlots} votesBy={votesBy} appById={appById} divName={divName} run={run} supabase={supabase} />}
       {tab === "review" && <InterviewReview cands={scoped.filter((c) => c.stage !== "withdrawn")} evals={evals.data ?? []} appName={appName} divName={divName} people={people} slotManager={slotManager} divisionManagers={divisionManagers} myId={me.person.id} />}
       {tab === "decisions" && <DecisionBoard cands={scoped.filter((c) => c.stage !== "withdrawn")} evals={evals.data ?? []} caps={caps.data ?? []} appName={appName} divName={divName} people={people} isAdmin={isAdmin} isFounder={me.isAdmin} run={run} supabase={supabase} />}
+      {tab === "analytics" && (isAdmin ? <RecruitmentAnalytics cands={scoped} evals={evals.data ?? []} divName={divName} people={people} /> : <Empty title="People/HR and founders only" body="Recruitment analytics cover every division." />)}
       {tab === "kit" && <InterviewKit roles={isAdmin ? ROLES : ROLES.filter((r) => mine.includes(r.division))} divName={divName} initialDivision={params.get("division")} initialRole={params.get("role")} />}
       {tab === "candidates" && <Candidates cands={scoped} appById={appById} divName={divName} slots={scopedSlots} votesBy={votesBy} evals={evals.data ?? []} onb={onb.data ?? []} isAdmin={isAdmin} run={run} supabase={supabase} people={people} />}
     </div>

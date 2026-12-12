@@ -343,5 +343,60 @@ await te("min above max is refused", () => user(U.people, `select public.os_recr
 await t("People adjusts a role's capacity", () => user(U.people, `select public.os_recruitment_set_capacity('kol_ugc', 1, 3, 'Small campaign budget')`).then(() => db.query(`select target_min, target_max, updated_by from public.os_recruitment_role_capacity where role_key = 'kol_ugc'`)), (r) => (r.rows[0].target_min === 1 && r.rows[0].target_max === 3 && r.rows[0].updated_by === "PPL-9008" ? null : JSON.stringify(r.rows[0])));
 await t("applicants can't read capacity", () => asApplicant(U.applicant, `select count(*)::int n from public.os_recruitment_role_capacity`), (r) => (r.rows[0].n === 0 ? null : "leak"));
 
+// ── Apprenticeship (20261226000000): restricted access, lifecycle, checklist, explicit conversion ──
+for (let i = 0; i < 2; i++) await db.exec(readFileSync(join(dir, "20261226000000_os_apprenticeship.sql"), "utf8"));
+ok("apprenticeship migration applies twice");
+const INV = `select public.os_apprenticeship_invite($1, 'outsider@example.test', 'PPL-9003', 'Graphic Designer', current_date, 28) id`;
+await te("no apprenticeship before a published Advance", () => user(U.people, INV, [appB]), /published/);
+await user(U.people, `select public.os_recruitment_set_decision($1, 'advance', null)`, [appB]);
+await user(U.founder, `select public.os_recruitment_approve_decision($1, true)`, [appB]);
+await user(U.founder, `select public.os_recruitment_publish_results($1)`, [[appB]]);
+await te("a division manager can't invite", () => user(U.manager, INV, [appB]), /People\/HR and founders/);
+let apId;
+await t("People/HR invite the selected candidate", () => user(U.people, INV, [appB]), (r) => { apId = r.rows[0]?.id; return apId ? null : "no id"; });
+await t("…as a restricted, invited person with 8 checklist steps", () => db.query(`select p.org_role, p.status, a.status ast, a.ends_on - a.starts_on days, (select count(*)::int from public.os_apprenticeship_items where apprenticeship_id = a.id) n from public.os_apprenticeships a join public.os_people p on p.id = a.person_id where a.id = $1`, [apId]), (r) => (JSON.stringify(r.rows[0]) === '{"org_role":"apprentice","status":"invited","ast":"invited","days":28,"n":8}' ? null : JSON.stringify(r.rows[0])));
+await te("inviting twice is refused", () => user(U.people, INV, [appB]), /already_invited/);
+await t("the invited person has no Company OS access yet", () => one(U.outsider, `select public.os_current_person()`), is(null));
+await t("…but sees their invitation", () => one(U.outsider, `select public.os_apprenticeship_invitation() ->> 'role_title'`), is("Graphic Designer"));
+await t("someone else sees no invitation", () => one(U.applicant, `select public.os_apprenticeship_invitation()`), is(null));
+await te("activation needs acceptance first", () => user(U.people, `select public.os_apprenticeship_activate($1)`, [apId]), /accept/);
+await t("the apprentice accepts", () => user(U.outsider, `select public.os_apprenticeship_accept()`).then(() => db.query(`select a.status, p.user_id from public.os_apprenticeships a join public.os_people p on p.id = a.person_id where a.id = $1`, [apId])), (r) => (r.rows[0].status === "accepted" && r.rows[0].user_id === U.outsider ? null : JSON.stringify(r.rows[0])));
+await te("the manager can't activate", () => user(U.creative, `select public.os_apprenticeship_activate($1)`, [apId]), /People\/HR and founders/);
+await t("People/HR activate", () => user(U.people, `select public.os_apprenticeship_activate($1)`, [apId]).then(() => one(U.outsider, `select public.os_current_person()`)), (v) => (v && v.startsWith("PPL-") ? null : `got ${v}`));
+const appr = (q, p) => user(U.outsider, q, p);
+await t("an apprentice is not staff", () => one(U.outsider, `select public.os_is_staff()`), is(false));
+await t("…sees only their own person record", () => appr(`select count(*)::int n from public.os_people`), (r) => (r.rows[0].n === 1 ? null : `n ${r.rows[0].n}`));
+await t("…has no division membership", () => appr(`select count(*)::int n from public.os_person_divisions`), (r) => (r.rows[0].n === 0 ? null : `n ${r.rows[0].n}`));
+for (const [label, table] of [["candidates", "os_recruitment_candidates"], ["evaluations", "os_recruitment_evaluations"], ["decision history", "os_recruitment_decision_history"], ["role capacity", "os_recruitment_role_capacity"], ["recruitment notes", "os_recruitment_notes"], ["audit log", "os_audit_log"], ["applications", "career_applications"]]) {
+  await t(`…can't read recruitment ${label}`, () => appr(`select count(*)::int n from public.${table}`), (r) => (r.rows[0].n === 0 ? null : `n ${r.rows[0].n}`));
+}
+await db.exec(`insert into public.os_tasks (id, company_code, title, owner_person_id, status) values ('TSK-9901', 'IEL', 'Intro task: redesign one post', (select person_id from public.os_apprenticeships where id = '${apId}'), 'Ready'), ('TSK-9902', 'IEL', 'Internal finance follow-up', 'PPL-9003', 'Ready')`);
+await t("…sees their own task, not other tasks", () => appr(`select array_agg(id order by id) ids from public.os_tasks`), (r) => (JSON.stringify(r.rows[0].ids) === '["TSK-9901"]' ? null : JSON.stringify(r.rows[0])));
+await t("…sees their onboarding data (role, manager, team, steps)", () => one(U.outsider, `select public.os_my_apprenticeship()`), (j) => (j?.role_title === "Graphic Designer" && j.manager?.id === "PPL-9003" && j.items.length === 8 && j.team.some((x) => x.name === "Test Creative Member") ? null : JSON.stringify(j).slice(0, 300)));
+await t("another staff member can't see the apprenticeship", () => user(U.elco, `select count(*)::int n from public.os_apprenticeships`), (r) => (r.rows[0].n === 0 ? null : "leak"));
+await t("the named manager can", () => user(U.creative, `select count(*)::int n from public.os_apprenticeship_items where apprenticeship_id = $1`, [apId]), (r) => (r.rows[0].n === 8 ? null : `n ${r.rows[0].n}`));
+const item = async (cat, n = 0) => (await db.query(`select id from public.os_apprenticeship_items where apprenticeship_id = $1 and category = $2 order by sort offset $3 limit 1`, [apId, cat, n])).rows[0].id;
+await te("opening isn't completing: a confirmation is required", async () => appr(`select public.os_apprenticeship_complete_item($1, 'ok')`, [await item("company_intro")]), /own words/);
+await t("the apprentice confirms in their own words", async () => { const i = await item("company_intro"); await appr(`select public.os_apprenticeship_complete_item($1, 'We help Indonesian students reach global opportunities.')`, [i]); return db.query(`select completed_at is not null done, reflection from public.os_apprenticeship_items where id = $1`, [i]); }, (r) => (r.rows[0].done && r.rows[0].reflection.startsWith("We help") ? null : JSON.stringify(r.rows[0])));
+await te("the apprentice can't tick a manager step", async () => appr(`select public.os_apprenticeship_complete_item($1, 'done done done')`, [await item("division_orientation")]), /manager confirms/);
+await te("the tour step needs the finished tour", async () => appr(`select public.os_apprenticeship_complete_item($1, null)`, [await item("os_tour")]), /tour first/);
+await t("finishing the tour completes the tour step", async () => { await appr(`select public.os_tour_save('apprentice', 10, 'completed')`); return db.query(`select completed_at is not null done from public.os_apprenticeship_items where id = $1`, [await item("os_tour")]); }, (r) => (r.rows[0].done ? null : "not done"));
+await t("tour progress is private", () => user(U.creative, `select count(*)::int n from public.os_tour_progress`), (r) => (r.rows[0].n === 0 ? null : "leak"));
+await te("an apprentice can't write the checklist directly", async () => appr(`update public.os_apprenticeship_items set completed_at = now() where id = '${await item("intro_tasks")}'`), /permission denied/);
+await t("the manager confirms a step and adds a note", async () => { const i = await item("division_orientation"); await user(U.creative, `select public.os_apprenticeship_complete_item($1, null)`, [i]); await user(U.creative, `select public.os_apprenticeship_note($1, 'Good questions about the brand kit.')`, [i]); return db.query(`select completed_by, manager_note from public.os_apprenticeship_items where id = $1`, [i]); }, (r) => (r.rows[0].completed_by === "PPL-9003" && r.rows[0].manager_note ? null : JSON.stringify(r.rows[0])));
+await te("the manager can't convert", () => user(U.creative, `select public.os_apprenticeship_convert($1)`, [apId]), /People\/HR and founders/);
+await te("conversion needs a review", () => user(U.people, `select public.os_apprenticeship_convert($1)`, [apId]), /review/);
+await t("the manager records the review", () => user(U.creative, `select public.os_apprenticeship_review($1, 'Reliable, learns fast, ready for Associate work.')`, [apId]), () => null);
+await te("conversion needs every requirement", () => user(U.people, `select public.os_apprenticeship_convert($1)`, [apId]), /Every requirement/);
+await t("all remaining steps completed", async () => {
+  for (const r of (await db.query(`select id, confirmed_by from public.os_apprenticeship_items where apprenticeship_id = $1 and completed_at is null`, [apId])).rows)
+    await (r.confirmed_by === "manager" ? user(U.creative, `select public.os_apprenticeship_complete_item($1, null)`, [r.id]) : appr(`select public.os_apprenticeship_complete_item($1, 'I read it and wrote my own summary here.')`, [r.id]));
+  return db.query(`select count(*)::int n from public.os_apprenticeship_items where apprenticeship_id = $1 and completed_at is null`, [apId]);
+}, (r) => (r.rows[0].n === 0 ? null : `open ${r.rows[0].n}`));
+await t("completing everything doesn't promote anyone", () => one(U.outsider, `select public.os_is_staff()`), is(false));
+await t("People/HR convert explicitly → Associate (member) in the division", () => user(U.people, `select public.os_apprenticeship_convert($1)`, [apId]).then(() => db.query(`select p.org_role, p.status, a.status ast, exists (select 1 from public.os_person_divisions d where d.person_id = p.id and d.division_id = 'DIV-04') indiv from public.os_apprenticeships a join public.os_people p on p.id = a.person_id where a.id = $1`, [apId])), (r) => (JSON.stringify(r.rows[0]) === '{"org_role":"member","status":"active","ast":"converted","indiv":true}' ? null : JSON.stringify(r.rows[0])));
+await t("…and now has staff access", () => one(U.outsider, `select public.os_is_staff()`), is(true));
+await t("every step is audited", () => db.query(`select array_agg(distinct action order by action) a from public.os_audit_log where target_id = $1`, [apId]), (r) => (["apprenticeship.invite", "apprenticeship.accept", "apprenticeship.activate", "apprenticeship.item_done", "apprenticeship.review", "apprenticeship.convert"].every((x) => r.rows[0].a.includes(x)) ? null : JSON.stringify(r.rows[0])));
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

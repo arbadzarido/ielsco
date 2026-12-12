@@ -1,6 +1,6 @@
 // Company OS shared types and labels. Values mirror the checks in supabase/migrations/20261107000000_company_os_foundation.sql.
 
-export type OrgRole = "founder" | "manager" | "member" | "guest";
+export type OrgRole = "founder" | "manager" | "member" | "guest" | "apprentice";
 export type PersonStatus = "invited" | "onboarding" | "active" | "suspended" | "revoked" | "inactive" | "offboarded";
 export type CompanyCode = "HQ" | "IEL" | "ELC";
 
@@ -70,6 +70,7 @@ export const ROLE_LABEL: Record<OrgRole, string> = {
   manager: "Manager",
   member: "Team member",
   guest: "Guest",
+  apprentice: "Apprentice",
 };
 
 export const STATUS_LABEL: Record<PersonStatus, string> = {

@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   GraduationCap,
-  ArrowLeft, BarChart3, BookOpen, Bot, Clapperboard, ClipboardCheck, Briefcase, CalendarDays, CalendarRange, CheckSquare, ChevronsLeft, ChevronsRight, ChevronDown, FileText, Handshake,
+  ArrowLeft, BarChart3, LifeBuoy, Sprout, BookOpen, Bot, Clapperboard, ClipboardCheck, Briefcase, CalendarDays, CalendarRange, CheckSquare, ChevronsLeft, ChevronsRight, ChevronDown, FileText, Handshake,
   FolderKanban, Hash, Home, Inbox, KeyRound, Layers, LineChart, LogOut, Mail, Megaphone, Menu, PenLine, PiggyBank, Plane, ScrollText, Settings, Shield, Target, UserPlus, Users, Wallet, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -21,6 +21,8 @@ import { NotificationsButton } from "./notifications";
 import { TrackingToasts } from "./tracking-toasts";
 import { useRecruitmentAccess } from "./recruitment-access";
 import { useMyWorkspaces } from "./workspaces";
+import { TourProvider } from "./tour/TourProvider";
+import { ApprenticeInvitation, ApprenticeGuard, ContextHelp, useViewer } from "./apprentice-gate";
 import { accessLabel, workspaceFromPath, workspaceHref, workspaceNav, type WsNavItem } from "@/lib/os/workspaces";
 
 const WS_ICON: Record<WsNavItem["icon"], typeof Home> = {
@@ -32,12 +34,13 @@ const WS_ICON: Record<WsNavItem["icon"], typeof Home> = {
 // The Company OS frame: a persistent, collapsible sidebar on desktop and a drawer on phones. Navigation only lists
 // modules that exist; Admin shows for founders. What each page shows is decided by RLS, not by this menu.
 
-type NavItem = { href: string; label: string; icon: typeof Home; match?: RegExp; founderOnly?: boolean };
+type NavItem = { href: string; label: string; icon: typeof Home; match?: RegExp; founderOnly?: boolean; tour?: string };
 const NAV: { group?: string; items: NavItem[] }[] = [
   { items: [
-    { href: "/os", label: "Home", icon: Home, match: /^\/os\/?$/ },
-    { href: "/os/tasks?view=mine", label: "My tasks", icon: Inbox },
+    { href: "/os", label: "Home", icon: Home, match: /^\/os\/?$/, tour: "home" },
+    { href: "/os/tasks?view=mine", label: "My tasks", icon: Inbox, tour: "mytasks" },
     { href: "/os/assistant", label: "Elco Assistant", icon: Bot },
+    { href: "/os/help", label: "Help Center", icon: LifeBuoy, match: /^\/os\/help/, tour: "help" },
   ] },
   { group: "Organisation", items: [
     { href: "/os/departments", label: "Departments", icon: Layers, match: /^\/os\/departments/ },
@@ -45,24 +48,32 @@ const NAV: { group?: string; items: NavItem[] }[] = [
     { href: "/os/handbook", label: "Handbook", icon: BookOpen, match: /^\/os\/handbook/ },
   ] },
   { group: "Work", items: [
-    { href: "/os/tasks?view=all", label: "Tasks", icon: CheckSquare },
+    { href: "/os/tasks?view=all", label: "Tasks", icon: CheckSquare, tour: "tasks" },
     { href: "/os/assignments", label: "Assignments", icon: ClipboardCheck, match: /^\/os\/assignments/ },
     { href: "/os/projects", label: "Projects", icon: Briefcase },
-    { href: "/os/calendar", label: "Calendar", icon: CalendarDays },
-    { href: "/os/documents", label: "Documents", icon: FileText },
+    { href: "/os/calendar", label: "Calendar", icon: CalendarDays, tour: "calendar" },
+    { href: "/os/documents", label: "Documents", icon: FileText, tour: "documents" },
     { href: "/os/timeline", label: "Timeline", icon: CalendarRange },
     { href: "/os/gif", label: "GIF Summer 2027", icon: Plane },
   ] },
   { group: "Performance", items: [
     { href: "/os/kpis", label: "KPIs", icon: BarChart3 },
     { href: "/os/okrs", label: "OKRs", icon: Target },
-    { href: "/os/people", label: "People", icon: Users },
-    { href: "/os/reviews", label: "Reviews", icon: ScrollText },
+    { href: "/os/people", label: "People", icon: Users, tour: "people" },
+    { href: "/os/reviews", label: "Reviews", icon: ScrollText, tour: "reviews" },
   ] },
   { group: "Business and marketing", items: [
     { href: "/os/partnerships", label: "Partnerships", icon: Handshake },
     { href: "/os/content", label: "Content", icon: Clapperboard, match: /^\/os\/content/ },
     { href: "/os/campaigns", label: "Campaigns", icon: Megaphone },
+  ] },
+];
+// Apprentices get a deliberately small menu; everything else stays closed in the database as well.
+const APPRENTICE_NAV: { group?: string; items: NavItem[] }[] = [
+  { items: [
+    { href: "/os/onboarding", label: "Onboarding", icon: Sprout, match: /^\/os\/onboarding/, tour: "onboarding" },
+    { href: "/os/tasks?view=mine", label: "My tasks", icon: Inbox, tour: "mytasks" },
+    { href: "/os/help", label: "Help Center", icon: LifeBuoy, match: /^\/os\/help/, tour: "help" },
   ] },
 ];
 
@@ -84,7 +95,7 @@ export function CompanyLogo({ code, size = 20 }: { code: CompanyCode | string; s
 }
 
 function Gate({ children }: { children: ReactNode }) {
-  const { state, reload } = useOs();
+  const { state, reload, supabase } = useOs();
   if (state.status === "loading") return <Loading label="Checking your access…" />;
   if (state.status === "error")
     return <Empty title="Something went wrong" body={state.message} action={<button type="button" className={btn} onClick={reload}>Try again</button>} />;
@@ -92,10 +103,11 @@ function Gate({ children }: { children: ReactNode }) {
     return <Empty title="Your session has ended" body="Sign in again to continue." action={<Link href="/os/login" className={btnPrimary}>Sign in</Link>} />;
   if (state.status === "not-staff")
     return (
-      <Empty title="No access" body="This account can't use Company OS right now. If you think that's wrong, ask a founder."
-        action={<form action="/os/auth/signout" method="post"><button type="submit" className={btn}>Sign out</button></form>} />
+      <ApprenticeInvitation supabase={supabase} onAccepted={reload} fallback={
+        <Empty title="No access" body="This account can't use Company OS right now. If you think that's wrong, ask a founder."
+          action={<form action="/os/auth/signout" method="post"><button type="submit" className={btn}>Sign out</button></form>} />} />
     );
-  return <>{children}</>;
+  return <ApprenticeGuard>{children}</ApprenticeGuard>;
 }
 
 function WorkspaceSwitcher({ collapsed, onNavigate }: { collapsed: boolean; onNavigate: () => void }) {
@@ -118,7 +130,7 @@ function WorkspaceSwitcher({ collapsed, onNavigate }: { collapsed: boolean; onNa
 
   return (
     <div ref={ref} className="relative">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" data-testid="os-workspace-switcher"
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" data-testid="os-workspace-switcher" data-tour="workspace-switcher"
         className={cn("flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-left text-sm hover:bg-[#EDF0F4]", ring)} title="Switch workspace">
         <CompanyLogo code={current?.code ?? "HQ"} size={22} />
         {!collapsed && <>
@@ -165,11 +177,15 @@ function SidebarBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
   };
   // Recruitment shows only for the recruitment team and people assigned to evaluate a candidate.
   const recruit = useRecruitmentAccess();
-  const nav = recruit && (recruit.team || recruit.assigned > 0)
-    ? NAV.map((g) => (g.group === "Performance" ? { ...g, items: [...g.items, { href: "/os/recruitment", label: "Recruitment", icon: UserPlus }] } : g))
-    : NAV;
+  const viewer = useViewer();
+  const apprentice = !!viewer?.apprentice;
+  const extra: NavItem[] = [
+    ...(recruit && (recruit.team || recruit.assigned > 0) ? [{ href: "/os/recruitment", label: "Recruitment", icon: UserPlus, tour: "recruitment" }] : []),
+    ...(viewer && (viewer.manager || viewer.admin) ? [{ href: "/os/onboarding", label: "Apprentices", icon: Sprout, match: /^\/os\/onboarding/, tour: "onboarding" }] : []),
+  ];
+  const nav = apprentice ? APPRENTICE_NAV : NAV.map((g) => (g.group === "Performance" ? { ...g, items: [...g.items, ...extra] } : g));
   const groups = [...nav, ...(isFounder ? [{ group: "Founders", items: [{ href: "/os/admin", label: "Admin", icon: Shield }, { href: "/os/batch-3", label: "Batch 3 closing", icon: GraduationCap }] }] : [])];
-  const wsCode = workspaceFromPath(pathname);
+  const wsCode = apprentice ? null : workspaceFromPath(pathname);
 
   return (
     <div className="flex h-full flex-col">
@@ -179,7 +195,7 @@ function SidebarBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
           {!collapsed && <span>Company OS</span>}
         </Link>
       </div>
-      {me && <div className="px-2 pb-2"><WorkspaceSwitcher collapsed={collapsed} onNavigate={onNavigate} /></div>}
+      {me && !apprentice && <div className="px-2 pb-2"><WorkspaceSwitcher collapsed={collapsed} onNavigate={onNavigate} /></div>}
       <nav aria-label="Company OS" className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
         {me && wsCode && <WorkspaceGroup code={wsCode} collapsed={collapsed} onNavigate={onNavigate} recruitment={Boolean(recruit && (recruit.team || recruit.assigned > 0))} />}
         {me && !wsCode && groups.map((g, i) => (
@@ -192,7 +208,7 @@ function SidebarBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
                 const on = active(n);
                 return (
                   <li key={n.href}>
-                    <Link href={n.href} onClick={onNavigate} aria-current={on ? "page" : undefined} title={collapsed ? n.label : undefined}
+                    <Link href={n.href} onClick={onNavigate} aria-current={on ? "page" : undefined} title={collapsed ? n.label : undefined} data-tour={n.tour}
                       className={cn("flex min-h-10 items-center gap-2.5 rounded-lg px-2 text-sm md:min-h-8", ring, collapsed && "justify-center",
                         on ? "bg-[#E4E9EF] font-semibold text-[#1F2D3D]" : "text-[#3A4B60] hover:bg-[#EDF0F4]")}>
                       <Icon size={17} aria-hidden="true" className={on ? "text-[#2F4157]" : "text-[#66768A]"} />
@@ -204,7 +220,7 @@ function SidebarBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
             </ul>
           </div>
         ))}
-        {me && !collapsed && (
+        {me && !collapsed && !apprentice && (
           <div className="mt-4">
             <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[#8593A3]">Workspaces</p>
             <ul className="space-y-0.5">
@@ -220,12 +236,12 @@ function SidebarBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
             </ul>
           </div>
         )}
-        {me && <DivisionList collapsed={collapsed} onNavigate={onNavigate} current={wsCode} />}
+        {me && !apprentice && <DivisionList collapsed={collapsed} onNavigate={onNavigate} current={wsCode} />}
       </nav>
       {me && (
         <div className={cn("border-t border-[#E6E9EE] p-2", collapsed && "flex flex-col items-center gap-1")}>
-          <NotificationsButton compact={collapsed} />
-          <Link href="/os/account" onClick={onNavigate} data-testid="os-profile-link" title={collapsed ? "My account" : undefined}
+          <div data-tour="notifications"><NotificationsButton compact={collapsed} /></div>
+          <Link href="/os/account" onClick={onNavigate} data-testid="os-profile-link" data-tour="profile" title={collapsed ? "My account" : undefined}
             className={cn("flex min-h-11 items-center gap-2.5 rounded-lg px-2 hover:bg-[#EDF0F4]", ring, pathname.startsWith("/os/account") && "bg-[#E4E9EF]")}>
             <Avatar name={me.person.full_name} size={26} />
             {!collapsed && <span className="min-w-0 flex-1 leading-tight">
@@ -284,7 +300,7 @@ function DivisionList({ collapsed, onNavigate, current }: { collapsed: boolean; 
   const mine = (list ?? []).filter((w) => w.access !== "none");
   if (collapsed || !list) return null;
   return (
-    <div className="mt-4" data-testid="os-divisions">
+    <div className="mt-4" data-testid="os-divisions" data-tour="divisions">
       <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[#8593A3]">Divisions</p>
       <ul className="space-y-0.5">
         {mine.map((w) => (
@@ -298,7 +314,7 @@ function DivisionList({ collapsed, onNavigate, current }: { collapsed: boolean; 
             </Link>
           </li>
         ))}
-        <li><NavLink href="/os/requests" label="Requests" icon={Inbox} on={pathname.startsWith("/os/requests")} collapsed={false} onNavigate={onNavigate} testId="os-requests-link" /></li>
+        <li data-tour="requests"><NavLink href="/os/requests" label="Requests" icon={Inbox} on={pathname.startsWith("/os/requests")} collapsed={false} onNavigate={onNavigate} testId="os-requests-link" /></li>
         <li><NavLink href="/os/finance" label="Expenses and income" icon={Wallet} on={pathname.startsWith("/os/finance")} collapsed={false} onNavigate={onNavigate} testId="os-money-link" /></li>
         <li><NavLink href="/os/access" label="Access requests" icon={KeyRound} on={pathname.startsWith("/os/access")} collapsed={false} onNavigate={onNavigate} testId="os-access-link" /></li>
       </ul>
@@ -362,13 +378,23 @@ function Frame({ children }: { children: ReactNode }) {
 
       <main id="os-main" className={cn("min-w-0 transition-[padding] duration-150", collapsed ? "lg:pl-[60px]" : "lg:pl-60")}>
         <div className="mx-auto w-full max-w-6xl px-4 py-5 md:px-6 md:py-7">
-          <Gate>{children}</Gate>
+          <Gate><ContextHelp />{children}</Gate>
         </div>
       </main>
-      <ElcoAssistant />
+      <AssistantUnlessApprentice />
       <TrackingToasts />
     </div>
   );
+}
+
+function AssistantUnlessApprentice() {
+  const viewer = useViewer();
+  return viewer && !viewer.apprentice ? <ElcoAssistant /> : null;
+}
+
+function TourMount({ children }: { children: ReactNode }) {
+  const viewer = useViewer();
+  return <TourProvider viewer={viewer}>{children}</TourProvider>;
 }
 
 function TopbarBell() {
@@ -381,7 +407,7 @@ export function OsShell({ children }: { children: ReactNode }) {
     <OsProvider>
       <ChoiceProvider>
         <AssistantPageProvider>
-          <Frame>{children}</Frame>
+          <TourMount><Frame>{children}</Frame></TourMount>
         </AssistantPageProvider>
       </ChoiceProvider>
     </OsProvider>
