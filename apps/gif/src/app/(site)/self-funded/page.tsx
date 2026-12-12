@@ -53,7 +53,8 @@ export default async function SelfFunded() {
             <p className="muted" style={{ marginTop: 12 }}>All three stages and the Grand Finale in Bangkok for the Top {COMPETITION.finalists}. <Link href="/competition">How it works</Link>.</p></div>
           <div className="item" data-testid="fee-covers"><Eyebrow>What the fee covers</Eyebrow><h3>{s.awards.self_funded_includes?.length ? "Included in your fee." : "Ask for the full list before you pay."}</h3>
             {s.awards.self_funded_includes?.length
-              ? <ul className="muted" style={{ marginTop: 12 }}>{s.awards.self_funded_includes.map((x) => <li key={x}>{x}</li>)}</ul>
+              ? <><ul className="muted" style={{ marginTop: 12 }}>{s.awards.self_funded_includes.map((x) => <li key={x}>{x}</li>)}</ul>
+                {s.awards.self_funded_pending && <p className="muted" style={{ marginTop: 12 }} data-testid="fee-pending"><strong>Being confirmed:</strong> {s.awards.self_funded_pending}</p>}</>
               : <p className="muted" style={{ marginTop: 12 }}>We send the programme description with everything the fee covers on request: <a href="https://wa.me/6288297253491">WhatsApp</a> or <a href="mailto:hello@ielsco.com">hello@ielsco.com</a>.</p>}
             <p className="muted" style={{ marginTop: 12 }}><strong>Not included:</strong> {s.awards.not_included.map((x) => x.charAt(0).toLowerCase() + x.slice(1)).join(", ")}, visas, travel insurance and personal spending. <Link href="/travel-visa-disclaimer">Travel terms</Link>.</p></div>
           <div className="item"><Eyebrow>Teams and refunds</Eyebrow><h3>Register with up to two friends.</h3><p className="muted" style={{ marginTop: 12 }}>Each member has their own profile and payments. Read the <Link href="/refund-policy">Refund &amp; Cancellation Policy</Link> before paying.</p></div>
