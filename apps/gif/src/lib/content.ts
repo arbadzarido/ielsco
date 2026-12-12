@@ -14,6 +14,7 @@ export const NAV: { href: string; label: string; primary?: boolean }[] = [
   { href: "/about", label: "About", primary: true },
   { href: "/previous-gif", label: "Previous GIF" },
   { href: "/sponsorship", label: "Sponsorship Support" },
+  { href: "/partners", label: "For institutions" },
   { href: "/faq", label: "FAQ", primary: true },
 ];
 
@@ -110,6 +111,10 @@ export function defaultFaq(s: Settings): Faq[] {
     { group: "Competition", q: "Are awards given to individuals or teams?", a: "This is being finalised, together with how a team shares its prize, the final judging criteria and how prizes are paid. We will publish these rules before the programme starts." },
     { group: "Self-Funded", q: "How do I join GIF Summer 2027?", a: `Register as a Self-Funded delegate from your IELSco Dashboard: there is no essay, pitch deck or video. Your seat is confirmed once your first payment (the deposit) is verified. There are ${s.slots.self_funded_early} Super Early Bird places (${usd(p.self_funded_early_total.USD)} / ${idr(p.self_funded_early_total.IDR)}) and then ${s.slots.self_funded_regular} Regular places (${usd(p.self_funded_total.USD)} / ${idr(p.self_funded_total.IDR)}).` },
     { group: "Self-Funded", q: "How do the Super Early Bird places work?", a: `The first ${s.slots.self_funded_early} Self-Funded delegates whose first payment is verified pay the Super Early Bird fee. Everyone registers at the Regular fee; when your deposit is verified as one of the first ${s.slots.self_funded_early}, your fee is reduced automatically and your portal shows the new balance. The number of places left is shown on this site.` },
+    { group: "Self-Funded", q: "What does the Self-Funded fee include?", a: (s.awards.self_funded_includes?.length
+      ? `${s.awards.self_funded_includes.join(", ")}. `
+      : "The full list of what the fee covers is in the programme description we send on request; ask us on WhatsApp or by email before you pay. ")
+      + `Not included: ${s.awards.not_included.map((x) => x.charAt(0).toLowerCase() + x.slice(1)).join(", ")}, visas, travel insurance and personal spending.` },
     { group: "Self-Funded", q: "Can I switch pathways later?", a: "Contact us before paying. After payment, a change is handled case by case under the Refund & Cancellation Policy." },
     { group: "Fully Funded", q: "What are the ways to join?", a: `1) Fully Funded application: a competitive three-phase selection for ${s.slots.fully_funded} Fully Funded and ${s.slots.partial_funded} Partial Funded places. 2) Project Mentoring Program: 15 weekly sessions; mentees go straight to Phase 3 of the selection. 3) Self-Funded: direct registration, subject to capacity and the deposit, with no essay, deck or video.` },
     { group: "Fully Funded", q: "Is Partial Funded a separate pathway?", a: "No. Partial Funded is one of the outcomes of the Fully Funded selection, together with Fully Funded and Not Selected." },
