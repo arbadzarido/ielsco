@@ -308,20 +308,51 @@ export const SESSION_PLAN: [string, string, string][] = [
 ];
 
 // Standard rubric: every criterion scored 1–5; the weighted total is a guide for the final review, not a decision.
-export const RUBRIC: { key: string; label: string; weight: number; one: string; three: string; five: string }[] = [
-  { key: "motivation_alignment", label: "Motivation and organisational alignment", weight: 15, one: "Generic or unclear reasons; little idea what IELSco does.", three: "Clear personal reason; basic understanding of IELSco.", five: "Specific, genuine reasons tied to our mission and the role." },
-  { key: "communication", label: "Communication and clarity", weight: 15, one: "Hard to follow, even allowing for nerves or connection.", three: "Understandable and organised; enough for the role.", five: "Clear, structured and concise within 60 seconds." },
-  { key: "role_understanding", label: "Role-specific understanding", weight: 20, one: "Doesn't know what the role involves.", three: "Understands the main tasks; some relevant examples.", five: "Understands the role well, with relevant examples or ideas." },
-  { key: "problem_solving", label: "Problem-solving and case study", weight: 25, one: "No clear approach; jumps to unrelated ideas.", three: "Sensible first steps; covers the main issue.", five: "Prioritises well, practical steps, considers people and impact." },
-  { key: "ownership", label: "Ownership and accountability", weight: 15, one: "Blames others; no sign of follow-through.", three: "Takes responsibility in examples.", five: "Clear examples of owning tasks, communicating early, learning." },
-  { key: "commitment", label: "Commitment and availability", weight: 10, one: "Unrealistic or unclear availability.", three: "Realistic hours with some uncertainty.", five: "Clear, honest plan for 10–12 hours a week." },
+// One rubric for group, individual and video interviews. `assess` is what the manager looks for; one/three/five anchor
+// the 1–5 scale. Weights total 100; the weighted score is out of 5 and is a guide, never the decision on its own.
+export const RUBRIC: { key: string; label: string; weight: number; assess: string[]; one: string; three: string; five: string }[] = [
+  { key: "motivation_alignment", label: "Motivation & Organizational Alignment", weight: 15,
+    assess: ["Do they understand why they want to join?", "Do their expectations fit IELSco's work and culture?"],
+    one: "Generic or unclear reasons; little idea what IELSco does.", three: "Clear personal reason; basic understanding of IELSco.", five: "Specific, genuine reasons tied to our mission and the role." },
+  { key: "communication", label: "Communication & Clarity", weight: 15,
+    assess: ["Can they explain ideas clearly and in order?", "Did they understand and answer the question asked?", "Accent and perfect grammar don't count: is it clear enough for the role?"],
+    one: "Hard to follow, even allowing for nerves or connection.", three: "Understandable and organised; enough for the role.", five: "Clear, structured and concise within the time." },
+  { key: "role_understanding", label: "Role Understanding & Relevant Skills", weight: 20,
+    assess: ["Do they understand what their allocated role does?", "Do they show relevant skills or the potential to learn them?"],
+    one: "Doesn't know what the role involves.", three: "Understands the main tasks; some relevant examples.", five: "Understands the role well, with relevant examples or ideas." },
+  { key: "problem_solving", label: "Study Case & Problem-Solving", weight: 25,
+    assess: ["Did they find the main problem in their case?", "Did they prioritise and suggest practical actions?", "Did they explain their reasoning?"],
+    one: "No clear approach; jumps to unrelated ideas.", three: "Sensible first steps; covers the main issue.", five: "Prioritises well, practical steps, considers people and impact." },
+  { key: "ownership", label: "Ownership & Initiative", weight: 15,
+    assess: ["Do they take responsibility in their examples?", "Do they act instead of waiting for instructions?"],
+    one: "Blames others; no sign of follow-through.", three: "Takes responsibility in examples.", five: "Clear examples of owning tasks, communicating early, learning." },
+  { key: "commitment", label: "Commitment & Availability", weight: 10,
+    assess: ["Can they realistically give the expected hours?", "Are their availability and expectations reasonable?"],
+    one: "Unrealistic or unclear availability.", three: "Realistic hours with some uncertainty.", five: "Clear, honest plan for 10–12 hours a week." },
 ];
-export const RECOMMENDATIONS_V2: { value: string; label: string }[] = [
-  { value: "strongly_recommended", label: "Strongly recommended" },
-  { value: "recommended", label: "Recommended" },
-  { value: "further_consideration", label: "Further consideration" },
-  { value: "not_recommended", label: "Not recommended" },
+
+export const SCORE_MEANING: { value: string; label: string }[] = [
+  { value: "1", label: "1 · Significantly below expectations" }, { value: "2", label: "2 · Below expectations" },
+  { value: "3", label: "3 · Meets basic expectations" }, { value: "4", label: "4 · Strong" }, { value: "5", label: "5 · Excellent" },
 ];
+
+// Stored values are unchanged from the first interview rubric; labels follow the review guide.
+export const RECOMMENDATIONS_V2: { value: string; label: string; short: string; help: string; justify: boolean }[] = [
+  { value: "strongly_recommended", label: "Strong Yes", short: "Strong Yes", help: "Clearly shows strong potential and role fit.", justify: true },
+  { value: "recommended", label: "Yes", short: "Yes", help: "Meets the expected standard and should advance.", justify: false },
+  { value: "further_consideration", label: "Hold / Waitlist", short: "Hold", help: "Potential is there; needs more review or depends on capacity.", justify: true },
+  { value: "not_recommended", label: "No", short: "No", help: "Doesn't yet meet the minimum expectations for the role.", justify: true },
+];
+export const recommendationLabel = (v: string | null | undefined) => RECOMMENDATIONS_V2.find((r) => r.value === v)?.label ?? null;
+
+// The organisation's final decision, separate from any manager's recommendation.
+export const FINAL_DECISIONS: { value: string; label: string; help: string }[] = [
+  { value: "advance", label: "Advance to Apprenticeship", help: "Selected: they start the apprenticeship after results are published." },
+  { value: "waitlist", label: "Waitlist", help: "Not now; may be offered a place if capacity opens." },
+  { value: "not_selected", label: "Not Selected", help: "Doesn't continue in this recruitment." },
+];
+export const decisionLabel = (v: string | null | undefined) => (v ? FINAL_DECISIONS.find((d) => d.value === v)?.label ?? v : "Pending");
+
 export function weightedScore(ratings: Record<string, string | number | undefined>): number | null {
   let total = 0, w = 0;
   for (const c of RUBRIC) {
