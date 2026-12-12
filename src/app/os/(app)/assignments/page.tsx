@@ -22,6 +22,7 @@ type Row = {
   last_submission_status: string | null; last_submitted_at: string | null; last_link: string | null;
 };
 const VIEWS = [
+  { key: "sprint", label: "January Sprint · 31 Jan" },
   { key: "reports", label: "Manager reports · 30 Nov" },
   { key: "division", label: "Division assignments · 7 Dec" },
   { key: "review", label: "Needs my review" },
@@ -32,7 +33,7 @@ const TONE: Record<string, "neutral" | "teal" | "violet" | "amber" | "green"> = 
 
 export default function AssignmentsPage() {
   const params = useSearchParams();
-  const view = VIEWS.some((v) => v.key === params.get("view")) ? params.get("view")! : "reports";
+  const view = VIEWS.some((v) => v.key === params.get("view")) ? params.get("view")! : "sprint";
   const { me } = useOsMe();
   const dir = useDirectory();
   const people = dir?.peopleById ?? new Map();
@@ -40,6 +41,7 @@ export default function AssignmentsPage() {
   const today = todayJakarta();
   const all = useMemo(() => rows.data ?? [], [rows.data]);
   const list = useMemo(() => all.filter((r) => {
+    if (view === "sprint") return (r.assignment_key ?? "").startsWith("jan-sprint-2027");
     if (view === "reports") return (r.assignment_key ?? "").startsWith("mgr-report-2026-11");
     if (view === "division") return (r.assignment_key ?? "").startsWith("div-assignment-2026-12");
     if (view === "review") return r.review_state === "submitted" && (r.current_reviewer === me.person.id || me.isAdmin);
