@@ -58,6 +58,13 @@ export async function GET(request: Request) {
     p_device_profile: deviceProfileKey(device), p_country: where.country, p_region: where.region, p_city: where.city,
   });
 
+  // An invited apprentice has no Company OS access until they accept and People/HR activate them: keep the session and
+  // show only their invitation (os_apprenticeship_invitation returns nothing for anyone else).
+  if (!ok && !recordError) {
+    const { data: invitation } = await supabase.rpc("os_apprenticeship_invitation");
+    if (invitation) return NextResponse.redirect(`${base}/os/apprenticeship`, { status: 303 });
+  }
+
   if (!ok || recordError) {
     if (recordError) console.error("[os login] could not record sign-in", recordError.code);
     await supabase.auth.signOut({ scope: "local" });

@@ -5,6 +5,9 @@ import { useOsMe } from "@/components/os/OsProvider";
 import { Notice, PageHeader } from "@/components/dashboard/PageStates";
 import { btnPrimary, btnSecondary, card, inputClass, labelClass, tag } from "@/components/dashboard/ui";
 import { cn } from "@/lib/utils";
+import Link from "next/link";
+import { useTour } from "@/components/os/tour/TourProvider";
+import { TOURS } from "@/lib/os/tours";
 import { describeDevice } from "@/lib/os/device";
 import { ROLE_LABEL, type OsLoginEvent } from "@/lib/os/types";
 
@@ -47,6 +50,8 @@ export default function AccountPage() {
     <div className="space-y-8">
       <PageHeader title="My account" description={`${me.person.full_name} · ${ROLE_LABEL[me.person.org_role]} · ${me.person.google_account ?? ""}`} />
       {msg && <p role="status" className={msg.ok ? "text-[#0B6E64]" : "text-[#A23B3D]"}>{msg.text}</p>}
+
+      <ToursCard />
 
       <TwoStep onChange={reload} />
 
@@ -138,6 +143,21 @@ function TwoStep({ onChange }: { onChange: () => void }) {
           <button type="button" className={btnPrimary} onClick={start}>Set up two-step verification</button>
         </div>
       )}
+    </section>
+  );
+}
+
+function ToursCard() {
+  const { start, available } = useTour();
+  if (!available.length) return null;
+  return (
+    <section aria-label="Guided tours" className={cn(card, "p-6")} data-testid="os-account-tours">
+      <h2 className="text-xl font-bold">Guided tour and help</h2>
+      <p className="mt-1 text-sm text-[#4A5A6E]">Walk through the Company OS again, step by step. Progress is saved; you can stop any time.</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {available.map((k, i) => <button key={k} type="button" className={i === 0 ? btnPrimary : btnSecondary} onClick={() => start(k)} data-testid={`os-account-tour-${k}`}>Restart: {TOURS[k].title}</button>)}
+        <Link href="/os/help" className={btnSecondary}>Help Center</Link>
+      </div>
     </section>
   );
 }
