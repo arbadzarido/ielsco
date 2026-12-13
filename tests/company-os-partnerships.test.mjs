@@ -26,7 +26,7 @@ test("deck masters: only the approved ones, recommended by category, copies name
   assert.equal(isPartnerDeck(PARTNER_DECKS[0].id), true);
   assert.equal(isPartnerDeck("1udnZ9QWRP-3ROINAwsAYiNHBXt3723Fk4Ywkvf4_y0c"), false);
   assert.equal(recommendedDeck("academic").name, "School & University Partnership");
-  assert.equal(recommendedDeck(null).name, "General Company Profile");
+  assert.equal(recommendedDeck(null).name, "Company Profile (IELSco · Elco AI · GIF)");
   assert.equal(deckCopyName("OPP-0004", "NUS / Global Relations", "Community Partnership"), "OPP-0004 — NUS Global Relations — Community Partnership");
 });
 

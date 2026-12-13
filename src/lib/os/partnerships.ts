@@ -79,7 +79,8 @@ export const PARTNER_DECKS = [
   { id: "1szZgbMoOprHECeBpkTKBlVBwXFmsuXVJCiDfeHZJSDc", name: "Community Partnership", categories: ["community"], use: "Student associations (PPI), clubs, youth networks" },
   { id: "1fGxf48ygr6gKxyxw_sMou8oRpnJVTpGtAKS-IFwYW6M", name: "Corporate Partnership", categories: ["corporate", "recruitment"], use: "Companies, sponsors, vendors" },
   { id: "1-2WdgxV1x-G08v7yuD0ddZ_GjHaTNEWOG3dd3acpe5E", name: "Media Partnership", categories: ["media"], use: "Media partners and publications" },
-  { id: "17b_1xPuE-22FiYzdiIE43kf-DwO2TpW5WOJWQHogY8I", name: "General Company Profile", categories: [], use: "Any partner who first needs to know who we are" },
+  // v2.0 (13 Dec 2026): IELSco · Elco AI · GIF, replacing the Nov two-brand profile (17b_1xPu…, kept in Drive as history).
+  { id: "1DmmfUiKv2PcXJiQhq-f8RY3ievfkSMY4UtDyTugLtD0", name: "Company Profile (IELSco · Elco AI · GIF)", categories: [], use: "Any partner who first needs to know who we are: all three business units" },
 ] as const;
 export const PARTNER_GUIDE = { id: "1egfck0eVJWKo1byJiXEDC_dmqG7zeReAaVX8ORfVQCQ", name: "BD Partnership Proposal Guide (Internal)", url: "https://docs.google.com/document/d/1egfck0eVJWKo1byJiXEDC_dmqG7zeReAaVX8ORfVQCQ/edit" };
 export const PARTNER_DECK_FOLDER = "https://drive.google.com/drive/folders/1MSPVlnQQz38h-zX9fKMjISMWk2O1FE3J";
