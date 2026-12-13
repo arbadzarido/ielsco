@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
-import { ArrowRight, CheckCircle2, Eye, EyeOff, GraduationCap, IdCard, Languages, LogOut, Shield, UserRound } from "lucide-react";
+import { ArrowRight, CheckCircle2, Eye, EyeOff, GraduationCap, IdCard, Languages, LogOut, Mail, Shield, UserRound } from "lucide-react";
 import { DashboardPage } from "@/components/dashboard/DashboardPage";
 import { PageHeader } from "@/components/dashboard/PageStates";
 import { btnPrimary, btnSecondary, cardGloss, focusRing, inputClass, labelClass } from "@/components/dashboard/ui";
@@ -81,6 +81,10 @@ function SettingsView({ user, supabase }: { user: User; supabase: SupabaseClient
   const [confirm, setConfirm] = useState("");
   const [pwStatus, setPwStatus] = useState<Status>(null);
   const [pwSaving, setPwSaving] = useState(false);
+  // Marketing consent (A-14). Shown only once a read confirms the column exists.
+  const [mkt, setMkt] = useState<boolean | null>(null);
+  const [mktSaving, setMktSaving] = useState(false);
+  const [mktStatus, setMktStatus] = useState<Status>(null);
   const usesPassword = user.app_metadata?.providers?.includes("email") ?? user.app_metadata?.provider === "email";
 
   useEffect(() => {
@@ -91,6 +95,28 @@ function SettingsView({ user, supabase }: { user: User; supabase: SupabaseClient
       setTimezone(isValidZone(data?.timezone) ? data.timezone : AUTO);
     });
   }, [supabase, user.id]);
+
+  useEffect(() => {
+    supabase.from("users").select("marketing_opt_in").eq("id", user.id).maybeSingle().then(({ data, error }) => {
+      if (error || !data) return;
+      setMkt(Boolean(data.marketing_opt_in));
+    });
+  }, [supabase, user.id]);
+
+  const saveMarketing = async (value: boolean) => {
+    const previous = mkt;
+    setMkt(value);
+    setMktSaving(true);
+    setMktStatus(null);
+    const { error } = await supabase.from("users").update({ marketing_opt_in: value, marketing_consent_source: "settings", updated_at: new Date().toISOString() }).eq("id", user.id);
+    setMktSaving(false);
+    if (error) {
+      setMkt(previous);
+      setMktStatus({ ok: false, text: `Couldn't save your email preference: ${error.message}` });
+    } else {
+      setMktStatus({ ok: true, text: value ? "You'll get news and offers by email." : "You won't get news and offers by email." });
+    }
+  };
 
   const saveTimezone = async (value: string) => {
     const previous = timezone;
@@ -182,6 +208,17 @@ function SettingsView({ user, supabase }: { user: User; supabase: SupabaseClient
           </div>
           <div className="mt-4"><StatusLine status={tzStatus} testId="settings-timezone-status" /></div>
         </Section>
+
+        {mkt !== null && <Section id="email" icon={<Mail size={22} />} title="Email preferences">
+          <label className="flex cursor-pointer items-start gap-3" data-testid="settings-marketing">
+            <input type="checkbox" checked={mkt} disabled={mktSaving} onChange={(e) => saveMarketing(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-[#2F4157]" data-testid="settings-marketing-checkbox" />
+            <span>
+              <span className="block font-semibold">News, events and offers from IELSco and Elco AI</span>
+              <span className="block text-base text-[#2F4157]/60">Optional. Emails about your account, payments and applications are sent either way.</span>
+            </span>
+          </label>
+          <div className="mt-4"><StatusLine status={mktStatus} testId="settings-marketing-status" /></div>
+        </Section>}
 
         <Section id="security" icon={<Shield size={22} />} title="Password & security">
           {usesPassword ? (
