@@ -33,7 +33,8 @@ export const personSchema = z.object({
   date_of_birth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a date of birth.").refine((d) => {
     const age = ageOn(d, new Date("2027-07-27T00:00:00Z"));
     return age >= 10 && age <= 70;
-  }, "Check the date of birth."),
+  }, "Check the date of birth.").refine((d) => ageOn(d, new Date("2027-07-27T00:00:00Z")) >= MIN_AGE || ageOn(d, new Date("2027-07-27T00:00:00Z")) < 10,
+    "Participants must be at least 15 years old on 27 July 2027."),
   institution: text(2, 160, "Institution"),
   education_level: z.enum(["high_school", "undergraduate", "college"], { message: "Choose an education level." }),
   academic_background: text(2, 200, "Academic background (major or stream)"),
@@ -50,6 +51,8 @@ export const personSchema = z.object({
 export type Person = z.infer<typeof personSchema>;
 
 export const PROGRAMME_START = new Date("2027-07-27T00:00:00Z");
+// Minimum age on the first programme day (founder decision A-13, 13 Dec 2026: under-18 operating policy).
+export const MIN_AGE = 15;
 export function isMinor(dob: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(dob) && ageOn(dob, PROGRAMME_START) < 18;
 }
