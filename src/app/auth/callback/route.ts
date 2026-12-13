@@ -38,6 +38,19 @@ export async function GET(request: Request) {
     const { error } = await supabase.auth.exchangeCodeForSession(code)
 
     if (!error) {
+      // Google sign-up: apply the optional marketing choice from the sign-up page (A-14), only for a brand-new account.
+      const mkt = cookieStore.get('iels_mkt')?.value
+      if (mkt !== undefined) {
+        cookieStore.delete('iels_mkt')
+        if (mkt === '1') {
+          const { data: { user } } = await supabase.auth.getUser()
+          if (user && Date.now() - new Date(user.created_at).getTime() < 15 * 60 * 1000) {
+            await supabase.from('users')
+              .update({ marketing_opt_in: true, marketing_consent_source: 'google_signup' })
+              .eq('id', user.id).eq('marketing_opt_in', false)
+          }
+        }
+      }
       return NextResponse.redirect(`${base}${next}`)
     }
   }

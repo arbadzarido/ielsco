@@ -52,6 +52,8 @@ export default function RegisterPage() {
   const router = useRouter();
   // Where to go after sign-up (e.g. back to an event to finish registering). Read on the client only.
   const [nextUrl, setNextUrl] = useState("/dashboard");
+  // Optional marketing consent (A-14): unticked by default, applies to both email and Google sign-up.
+  const [marketing, setMarketing] = useState(false);
   useEffect(() => {
     setNextUrl(safeNextPath(new URLSearchParams(window.location.search).get("next"), "/dashboard"));
   }, []);
@@ -79,6 +81,7 @@ export default function RegisterPage() {
         options: {
           data: {
             full_name: values.fullName,
+            marketing_opt_in: marketing,
           },
           emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextUrl)}`
         }
@@ -163,6 +166,8 @@ export default function RegisterPage() {
   const handleGoogleSignUp = async () => {
     try {
       const origin = window.location.origin;
+      // Google can't carry form data, so the choice rides a short-lived cookie that /auth/callback reads once.
+      document.cookie = `iels_mkt=${marketing ? "1" : "0"}; Max-Age=900; Path=/; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
@@ -195,6 +200,10 @@ export default function RegisterPage() {
                 <p className="mt-[4px]">Create your Elco-Pass, one account for IELSco and Elco AI, then you&apos;ll go straight to the application. Already have an account? Sign in instead.</p>
               </div>
             )}
+            <label className="mb-[16px] flex cursor-pointer items-start gap-[10px] rounded-[12px] border border-[#E3E7ED] bg-[#F7F8FA] p-[12px] text-[14px] leading-snug text-[#2F4157]" data-testid="signup-marketing">
+              <input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} className="mt-[2px] h-[16px] w-[16px] shrink-0 accent-[#2F4157]" data-testid="signup-marketing-checkbox" />
+              <span>Email me IELSco and Elco AI news, events and offers. <span className="text-[#6B7A8F]">Optional. You can turn this off any time in Settings.</span></span>
+            </label>
             <GoogleButton onClick={handleGoogleSignUp} disabled={loading} />
             <AuthDivider />
             <Form {...form}>
