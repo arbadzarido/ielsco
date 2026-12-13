@@ -218,6 +218,11 @@ test("under-18 rule uses the first programme day", () => {
   assert.ok(!applicationSchema.safeParse({ ...base, leader: minor }).success);
   assert.ok(applicationSchema.safeParse({ ...base, leader: { ...minor, guardian_name: "Ibu Sari", guardian_relation: "Mother", guardian_email: "mum@example.test", guardian_phone: "+62 811 1111 1111" } }).success);
   assert.ok(!applicationSchema.safeParse({ ...base, leader: { ...minor, guardian_name: "Ibu Sari", guardian_relation: "Mother", guardian_email: "kid@example.test", guardian_phone: "+62 811 1111 1111" } }).success);
+
+  // Minimum age 15 on 27 July 2027 (A-13, 13 Dec 2026)
+  const g = { guardian_name: "Ibu Sari", guardian_relation: "Mother", guardian_email: "mum@example.test", guardian_phone: "+62 811 1111 1111" };
+  assert.ok(applicationSchema.safeParse({ ...base, leader: { ...person("k15@example.test"), date_of_birth: "2012-07-27", ...g } }).success);   // 15 that day
+  assert.ok(!applicationSchema.safeParse({ ...base, leader: { ...person("k14@example.test"), date_of_birth: "2012-07-28", ...g } }).success);  // 14
 });
 
 test("legal texts and FAQ quote exactly the configured prices and never the old ones", () => {
