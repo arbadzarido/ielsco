@@ -14,6 +14,7 @@ import { usePillars } from "@/components/os/content-workflow";
 import { Badge, ErrorLine, Field, Section, Select, Sheet, btn, btnPrimary, input, linkCls, muted, panel } from "@/components/os/ui";
 import { addDays, fmtDate, fmtDateTime, personLabel, todayJakarta } from "@/lib/os/meta";
 import { PLATFORMS } from "@/lib/os/content";
+import { ContentResults } from "@/components/os/content-results";
 import { cn } from "@/lib/utils";
 
 export const STAGES: Record<string, { label: string; tone: "neutral" | "blue" | "teal" | "violet" | "amber" | "green" | "red" }> = {
@@ -292,7 +293,7 @@ export function ContentDetail({ id }: { id: string }) {
               <Uploader kind="proof" label="Upload proof (screenshot)" />
             </div>
           </>)}
-          {stage === "published" && <p>Published {fmtDate(c.actual_publish_date)} · <a href={c.published_link} target="_blank" rel="noopener noreferrer" className={linkCls}>live post</a>.</p>}
+          {stage === "published" && <><p>Published {fmtDate(c.actual_publish_date)} · <a href={c.published_link} target="_blank" rel="noopener noreferrer" className={linkCls}>live post</a>.</p><ContentResults itemId={c.id} publishedOn={c.actual_publish_date ?? null} /></>}
           {["rejected", "cancelled"].includes(stage) && <p className={muted}>{STAGES[stage].label}. The record and its history are kept.</p>}
           {stage === "on_hold" && has("reviewer") && <button type="button" className={btn} onClick={() => act("resume")}>Resume</button>}
           {!["published", "rejected", "cancelled", "on_hold"].includes(stage) && has("reviewer") && (

@@ -10,6 +10,8 @@ import { CompanySelect, DivisionSelect, PersonSelect, useDefaultCompany } from "
 import { useSubdivisions } from "./subdivisions";
 import { ErrorLine, Field, Select, Sheet, btn, btnPrimary, input } from "./ui";
 import { PRIORITIES, PROJECT_STATUSES, PROJECT_TYPES, SENSITIVITIES, TASK_STATUSES } from "@/lib/os/meta";
+import { EFFORTS, PRIORITY_HINT, WORK_CATEGORIES, findDuplicates, missingForTask, type WorkTask } from "@/lib/os/work-model";
+import Link from "next/link";
 
 export interface ProjectRow {
   id: string; company_code: string; division_id: string | null; name: string; project_type: string | null; description: string | null;
@@ -90,9 +92,12 @@ export function ProjectSheet({ open, onClose, onSaved, project, defaults }: {
   );
 }
 
-export function TaskSheet({ open, onClose, onSaved, task, defaults }: {
+export function TaskSheet({ open, onClose, onSaved, task, defaults, intro }: {
   open: boolean; onClose: () => void; onSaved: (id: string) => void; task?: TaskRow | null;
-  defaults?: { project_id?: string; parent_task_id?: string; company_code?: string; division_id?: string; owner_person_id?: string };
+  defaults?: { project_id?: string; parent_task_id?: string; company_code?: string; division_id?: string; owner_person_id?: string;
+    title?: string; purpose?: string; expected_outcome?: string; work_category?: string; effort?: string; due_date?: string; objective_id?: string; responsibility_id?: string };
+  /** Shown above the form, e.g. "Proposals go to your manager for approval". */
+  intro?: string;
 }) {
   const { supabase, me } = useOsMe();
   const defCompany = useDefaultCompany();
@@ -101,6 +106,16 @@ export function TaskSheet({ open, onClose, onSaved, task, defaults }: {
   const [f, setF] = useState<Record<string, string>>({});
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [dupOk, setDupOk] = useState(false);
+  // The one work model: why, what for, how big, linked to what. Objectives and responsibilities the person can see.
+  const objectives = useQuery<{ id: string; title: string; division_id: string | null }[]>(
+    (s) => s.from("os_objectives").select("id, title, division_id").in("status", ["Draft", "Active"]).order("id"), [open]);
+  const resps = useQuery<{ id: number; title: string; division_id: string }[]>(
+    (s) => s.from("os_responsibilities").select("id, title, division_id").eq("status", "approved").order("title"), [open]);
+  // Open tasks the person can see, for the duplicate check (title, project, owner, deadline, deliverable).
+  const openTasks = useQuery<(WorkTask & { definition_of_done: string | null })[]>(
+    (s) => (open && !task ? s.from("os_tasks").select("id, title, status, owner_person_id, due_date, completed_at, project_id, definition_of_done").not("status", "in", "(Done,Cancelled)").limit(1000)
+      : Promise.resolve({ data: [], error: null })) as never, [open, task]);
   // Subdivisions of the task's division, when it has any; the task's own tag is read here because lists don't load it.
   const subs = useSubdivisions(open ? f.division_id || null : null);
   const activeSubs = (subs.data ?? []).filter((s) => s.active || String(s.id) === f.subdivision_id);
@@ -123,15 +138,27 @@ export function TaskSheet({ open, onClose, onSaved, task, defaults }: {
       due_date: task?.due_date ?? "", description: task?.description ?? "", definition_of_done: task?.definition_of_done ?? "",
       blocker: task?.blocker ?? "", sensitivity: task?.sensitivity ?? "Internal",
       submission_required: "", submission_types: "", submission_min_files: "0", drive_link_required: "", evidence_required: "", review_required: "", submission_note: "", kind: "task",
+      ...(task ? {} : { title: defaults?.title ?? "", due_date: defaults?.due_date ?? "" }),
+      purpose: defaults?.purpose ?? "", expected_outcome: defaults?.expected_outcome ?? "", work_category: defaults?.work_category ?? "", effort: defaults?.effort ?? "",
+      objective_id: defaults?.objective_id ?? "", responsibility_id: defaults?.responsibility_id ?? "",
     });
+    setDupOk(false);
+    // Work-model fields are read separately, so the form keeps working where the columns are not there yet.
+    if (task) supabase.from("os_tasks").select("*").eq("id", task.id).maybeSingle()
+      .then(({ data }) => { const d = data as Record<string, unknown> | null; if (d && "work_category" in d) setF((x) => ({ ...x, wm_loaded: "1", purpose: String(d.purpose ?? ""), expected_outcome: String(d.expected_outcome ?? ""), work_category: String(d.work_category ?? ""), effort: String(d.effort ?? ""), objective_id: String(d.objective_id ?? ""), responsibility_id: d.responsibility_id == null ? "" : String(d.responsibility_id) })); });
     if (task) supabase.from("os_tasks").select("kind, submission_required, submission_types, submission_min_files, drive_link_required, evidence_required, review_required, submission_note").eq("id", task.id).maybeSingle()
       .then(({ data }) => { const d = data as Record<string, unknown> | null; if (d) setF((x) => ({ ...x, proof_loaded: "1", kind: String(d.kind ?? "task"), submission_required: d.submission_required ? "1" : "", submission_types: ((d.submission_types as string[]) ?? []).join(","), submission_min_files: String(d.submission_min_files ?? 0), drive_link_required: d.drive_link_required ? "1" : "", evidence_required: d.evidence_required ? "1" : "", review_required: d.review_required ? "1" : "", submission_note: String(d.submission_note ?? "") })); });
   }, [open, task, defaults?.project_id, defaults?.company_code, defaults?.division_id, defaults?.owner_person_id, defCompany, me, supabase]);
   const set = (k: string) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   const isSub = Boolean(task?.parent_task_id ?? defaults?.parent_task_id);
+  const linked = f.objective_id || f.project_id || f.responsibility_id || (isSub ? "parent" : "");
+  const missing = !task ? missingForTask({ title: f.title, purpose: f.purpose, link: linked || null, outcome: f.expected_outcome || f.definition_of_done, owner: f.owner_person_id, due: f.due_date, noDeadlineReason: null }) : [];
+  const dups = !task && (f.title ?? "").trim().length >= 6 ? findDuplicates({ title: f.title, project_id: f.project_id || null, owner_person_id: f.owner_person_id || null, due_date: f.due_date || null, deliverable: f.definition_of_done || null }, openTasks.data ?? []) : [];
 
   async function save() {
     if (!f.title?.trim()) return setErr("Give the task a title.");
+    if (missing.length) return setErr("Fill in what is still needed (listed below) before saving.");
+    if (dups.length && !dupOk) return setErr("This looks like work that already exists. Open it and link to it, or tick “This is different work”.");
     setBusy(true); setErr(null);
     const row: Record<string, unknown> = {
       title: f.title.trim(), owner_person_id: blank(f.owner_person_id), reviewer_person_id: blank(f.reviewer_person_id), status: f.status,
@@ -139,6 +166,12 @@ export function TaskSheet({ open, onClose, onSaved, task, defaults }: {
       blocker: blank(f.blocker), sensitivity: f.sensitivity, division_id: blank(f.division_id),
     };
     if (!isSub) row.project_id = blank(f.project_id);
+    // Work-model fields: on new tasks always, on existing ones only where they were loaded (the columns exist).
+    if (!task || f.wm_loaded) Object.assign(row, {
+      purpose: blank(f.purpose ?? ""), expected_outcome: blank(f.expected_outcome ?? ""), work_category: blank(f.work_category ?? ""), effort: blank(f.effort ?? ""),
+      objective_id: blank(f.objective_id ?? ""),
+    });
+    if (!task && f.responsibility_id) row.responsibility_id = Number(f.responsibility_id);
     // Proof of work: sent only when it is on, or when it was on before (so turning it off is saved).
     if (task ? f.proof_loaded : f.submission_required) {
       Object.assign(row, {
@@ -160,6 +193,7 @@ export function TaskSheet({ open, onClose, onSaved, task, defaults }: {
   return (
     <Sheet open={open} onClose={onClose} title={task ? `Edit ${task.id}` : isSub ? "New subtask" : "New task"}
       footer={<><button type="button" className={btn} onClick={onClose}>Cancel</button><button type="button" className={btnPrimary} onClick={save} disabled={busy} data-testid="os-task-save">{busy ? "Saving…" : "Save task"}</button></>}>
+      {intro && <p className="mb-3 rounded-lg bg-[#F3F6F9] px-3 py-2 text-sm text-[#3A4B60]">{intro}</p>}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Title" className="sm:col-span-2">{(id) => <input id={id} className={input} value={f.title ?? ""} onChange={(e) => set("title")(e.target.value)} maxLength={300} data-testid="os-task-title" />}</Field>
         {!isSub && <Field label="Project" className="sm:col-span-2" hint="A task in a project takes the project's company and access.">{(id) =>
@@ -167,11 +201,27 @@ export function TaskSheet({ open, onClose, onSaved, task, defaults }: {
         {!isSub && !f.project_id && !task && <Field label="Company">{(id) => <CompanySelect id={id} value={f.company_code ?? ""} onChange={set("company_code")} />}</Field>}
         {!isSub && !f.project_id && <Field label="Division">{(id) => <DivisionSelect id={id} value={f.division_id ?? ""} onChange={set("division_id")} />}</Field>}
         {activeSubs.length > 0 && <Field label="Subdivision">{(id) => <Select id={id} value={f.subdivision_id ?? ""} onChange={set("subdivision_id")} placeholder="None" options={activeSubs.map((s) => ({ value: String(s.id), label: s.name }))} />}</Field>}
+        {dups.length > 0 && (
+          <div className="rounded-lg border border-[#F2D7A6] bg-[#FFF8EB] p-3 text-sm sm:col-span-2" role="status" data-testid="os-task-duplicates">
+            <p className="font-medium text-[#7A4B00]">Similar work already exists. Link to it instead of creating a copy?</p>
+            <ul className="mt-1.5 space-y-1">{dups.map((d) => <li key={d.task.id}><Link href={`/os/tasks/${d.task.id}`} className="font-medium text-[#2F4157] underline-offset-2 hover:underline" target="_blank">{d.task.id} · {d.task.title}</Link> <span className="text-xs text-[#66768A]">({d.reasons.join(", ")})</span></li>)}</ul>
+            <label className="mt-2 flex items-center gap-2"><input type="checkbox" className="h-4 w-4" checked={dupOk} onChange={(e) => setDupOk(e.target.checked)} data-testid="os-task-not-duplicate" />This is different work</label>
+          </div>
+        )}
+        <fieldset className="grid gap-3 rounded-lg border border-[#E6E9EE] p-3 sm:col-span-2 sm:grid-cols-2" data-testid="os-task-work-model">
+          <legend className="px-1 text-xs font-semibold text-[#3A4B60]">Why, what for and how big</legend>
+          <Field label="Purpose: why this matters" className="sm:col-span-2">{(id) => <input id={id} className={input} value={f.purpose ?? ""} onChange={(e) => set("purpose")(e.target.value)} maxLength={2000} placeholder="e.g. So GIF applicants get answers within 24 hours" data-testid="os-task-purpose" />}</Field>
+          <Field label="Expected outcome" className="sm:col-span-2" hint="What exists when it is done. The definition of done below can hold the details.">{(id) => <input id={id} className={input} value={f.expected_outcome ?? ""} onChange={(e) => set("expected_outcome")(e.target.value)} maxLength={2000} data-testid="os-task-outcome" />}</Field>
+          <Field label="Linked objective" hint="Or link a project above, or a recurring responsibility.">{(id) => <Select id={id} value={f.objective_id ?? ""} onChange={set("objective_id")} placeholder="No objective" options={(objectives.data ?? []).map((o) => ({ value: o.id, label: `${o.id} · ${o.title}` }))} />}</Field>
+          {!task && <Field label="Recurring responsibility">{(id) => <Select id={id} value={f.responsibility_id ?? ""} onChange={set("responsibility_id")} placeholder="None" options={(resps.data ?? []).map((r) => ({ value: String(r.id), label: r.title }))} />}</Field>}
+          <Field label="Category" hint={WORK_CATEGORIES.find((c) => c.value === f.work_category)?.hint ?? "Kept separate from priority."}>{(id) => <Select id={id} value={f.work_category ?? ""} onChange={set("work_category")} placeholder="Choose" options={WORK_CATEGORIES.map((c) => ({ value: c.value, label: c.label }))} />}</Field>
+          <Field label="Effort" hint={EFFORTS.find((e) => e.value === f.effort)?.hint ?? "XS under an hour … XL a week or more"}>{(id) => <Select id={id} value={f.effort ?? ""} onChange={set("effort")} placeholder="Choose" options={EFFORTS.map((e) => ({ value: e.value, label: `${e.label} · ${e.hint}` }))} />}</Field>
+        </fieldset>
         <Field label="Owner">{(id) => <PersonSelect id={id} value={f.owner_person_id ?? ""} onChange={set("owner_person_id")} />}</Field>
         <Field label="Reviewer">{(id) => <PersonSelect id={id} value={f.reviewer_person_id ?? ""} onChange={set("reviewer_person_id")} placeholder="None" />}</Field>
         <Field label="Status">{(id) => <Select id={id} value={f.status ?? ""} onChange={set("status")} options={TASK_STATUSES} />}</Field>
-        <Field label="Priority">{(id) => <Select id={id} value={f.priority ?? ""} onChange={set("priority")} options={PRIORITIES} />}</Field>
-        <Field label="Due date">{(id) => <input id={id} type="date" className={input} value={f.due_date ?? ""} onChange={(e) => set("due_date")(e.target.value)} />}</Field>
+        <Field label="Priority" hint={PRIORITY_HINT[f.priority ?? ""]}>{(id) => <Select id={id} value={f.priority ?? ""} onChange={set("priority")} options={PRIORITIES} />}</Field>
+        <Field label="Due date">{(id) => <input id={id} type="date" className={input} value={f.due_date ?? ""} onChange={(e) => set("due_date")(e.target.value)} data-testid="os-task-due" />}</Field>
         <Field label="Sensitivity">{(id) => <Select id={id} value={f.sensitivity ?? ""} onChange={set("sensitivity")} options={SENSITIVITIES} />}</Field>
         <Field label="Description" className="sm:col-span-2">{(id) => <textarea id={id} rows={3} className={input} value={f.description ?? ""} onChange={(e) => set("description")(e.target.value)} />}</Field>
         <Field label="Definition of done" className="sm:col-span-2">{(id) => <textarea id={id} rows={2} className={input} value={f.definition_of_done ?? ""} onChange={(e) => set("definition_of_done")(e.target.value)} />}</Field>
@@ -199,6 +249,7 @@ export function TaskSheet({ open, onClose, onSaved, task, defaults }: {
         </fieldset>
         {f.status === "Blocked" && <Field label="What is blocking it?" className="sm:col-span-2">{(id) => <input id={id} className={input} value={f.blocker ?? ""} onChange={(e) => set("blocker")(e.target.value)} />}</Field>}
       </div>
+      {!task && missing.length > 0 && <p className="mt-3 text-xs text-[#66768A]" data-testid="os-task-missing">Still needed: {missing.join(", ")}.</p>}
       <div className="mt-4"><ErrorLine message={err} /></div>
     </Sheet>
   );

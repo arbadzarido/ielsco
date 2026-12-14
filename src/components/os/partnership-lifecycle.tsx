@@ -3,6 +3,7 @@
 // One partnership's lifecycle: stage with the readiness checklist, the approved Slides decks (copied into the
 // partnership's own folder), versions of proposals / terms / decks / MoU drafts (append-only), the contact and meeting
 // history, and the MoU or agreement with its signing status. Every write goes through a guarded table or function.
+import { PartnerDeliverables } from "./partner-deliverables";
 import Link from "next/link";
 import { useState } from "react";
 import { CheckCircle2, Circle, ExternalLink, FolderOpen, Loader2 } from "lucide-react";
@@ -160,6 +161,8 @@ export function PartnershipLifecycle({ opp, onChanged }: { opp: LifecycleOpp; on
           <button type="button" className={btn} disabled={mou.title.trim().length < 3 || busy === "mou"} onClick={draftMou}>Draft</button>
         </div>
       </section>
+
+      <PartnerDeliverables partnershipId={opp.id} ownerId={(opp as { owner_person_id?: string | null }).owner_person_id ?? null} />
 
       <section className={cn(panel, "p-3")}>
         <h3 className="text-sm font-semibold">Contact and meeting history</h3>
