@@ -97,3 +97,13 @@ test("reward readiness is a simulation with reasons, never money", () => {
   assert.equal(W.readiness([{ month: "a", score: 90, finalised: true }, { month: "b", score: 85, finalised: true }, { month: "c", score: 88, finalised: true }], false).ready, true);
   assert.ok(!Object.keys(r).some((k) => /pay|amount|money|bonus/i.test(k)));
 });
+
+test("delivery: blocked work with a recorded reason is not counted as missed", () => {
+  const p = W.monthPeriod("2026-12");
+  const base = { owner_person_id: "P", work_category: "project", effort: "M", completed_at: null };
+  const done = { ...base, id: "a", title: "a", status: "Done", due_date: "2026-12-05", completed_at: "2026-12-04T10:00:00Z" };
+  const blockedWithReason = { ...base, id: "b", title: "b", status: "Blocked", due_date: "2026-12-06", blocker: "Waiting for the school list" };
+  const blockedSilent = { ...base, id: "c", title: "c", status: "Blocked", due_date: "2026-12-06", blocker: null };
+  assert.equal(W.personLoad("P", [done, blockedWithReason], p, "2026-12-14").deliveryPct, 100);
+  assert.equal(W.personLoad("P", [done, blockedSilent], p, "2026-12-14").deliveryPct, 50);
+});

@@ -198,7 +198,9 @@ export function personLoad(personId: string, tasks: WorkTask[], p: Period, today
   const smallCredit = Math.min(sum(small, (t) => pts(t) * outcomeCredit(t)), smallCap);
   const completed = Math.round((sum(done.filter((t) => (t.effort ?? "S") !== "XS"), (t) => pts(t) * outcomeCredit(t)) + smallCredit) * 100) / 100;
   const assigned = sum(counted);
-  const dueSoFar = counted.filter((t) => (t.due_date ? t.due_date <= today : t.status === "Done"));
+  // Work still blocked with a recorded reason is not held against the person: it leaves the "due" base until unblocked.
+  const excused = (t: WorkTask) => t.status === "Blocked" && !!t.blocker?.trim();
+  const dueSoFar = counted.filter((t) => !excused(t) && (t.due_date ? t.due_date <= today : t.status === "Done"));
   const duePts = sum(dueSoFar);
   const deliveredDue = sum(dueSoFar.filter((t) => t.status === "Done"), (t) => pts(t) * outcomeCredit(t));
   const reviewed = counted.filter((t) => t.review_state === "approved" || (t.status === "Done" && typeof t.quality_rating === "number"));
