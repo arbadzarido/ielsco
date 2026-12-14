@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useOsMe } from "@/components/os/OsProvider";
 import { friendlyError, useDirectory, useQuery } from "@/components/os/data";
 import { Badge, Empty, ErrorLine, Loading, PageTitle, Stat, input, linkCls, muted, panel } from "@/components/os/ui";
@@ -32,7 +33,8 @@ export default function ImprovementsPage() {
   const items = useQuery<Item[]>((s) => s.from("os_improvement_items").select("*").order("item_key"), []);
   const [div, setDiv] = useState("");
   const [dec, setDec] = useState("");
-  const [q, setQ] = useState("");
+  const params = useSearchParams();
+  const [q, setQ] = useState(params.get("q") ?? "");
   const [err, setErr] = useState<string | null>(null);
   const rows = useMemo(() => (items.data ?? []).filter((i) => (!div || i.division_id === div) && (!dec || i.decision === dec)
     && (!q || `${i.original_feedback} ${i.problem ?? ""} ${i.proposed_solution ?? ""}`.toLowerCase().includes(q.toLowerCase()))), [items.data, div, dec, q]);

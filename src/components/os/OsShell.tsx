@@ -23,6 +23,7 @@ import { TrackingToasts } from "./tracking-toasts";
 import { useRecruitmentAccess } from "./recruitment-access";
 import { useMyWorkspaces } from "./workspaces";
 import { TourProvider } from "./tour/TourProvider";
+import { SearchButton, SearchIconButton, SearchProvider } from "./search/SearchPalette";
 import { ApprenticeInvitation, ApprenticeGuard, ContextHelp, useViewer } from "./apprentice-gate";
 import { accessLabel, workspaceFromPath, workspaceHref, workspaceNav, type WsNavItem } from "@/lib/os/workspaces";
 
@@ -197,6 +198,7 @@ function SidebarBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
           {!collapsed && <span>Company OS</span>}
         </Link>
       </div>
+      {me && <div className="px-2 pb-2"><SearchButton collapsed={collapsed} /></div>}
       {me && !apprentice && <div className="px-2 pb-2"><WorkspaceSwitcher collapsed={collapsed} onNavigate={onNavigate} /></div>}
       <nav aria-label="Company OS" className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
         {me && wsCode && <WorkspaceGroup code={wsCode} collapsed={collapsed} onNavigate={onNavigate} recruitment={Boolean(recruit && (recruit.team || recruit.assigned > 0))} />}
@@ -364,7 +366,7 @@ function Frame({ children }: { children: ReactNode }) {
         <Link href="/os" className={cn("flex items-center gap-2 rounded-lg text-sm font-semibold", ring)}>
           <Image src="/icon-192.png" alt="" width={22} height={22} className="rounded-md" /> Company OS
         </Link>
-        <span className="ml-auto"><TopbarBell /></span>
+        <span className="ml-auto flex items-center"><TopbarSearch /><TopbarBell /></span>
       </header>
 
       {drawer && (
@@ -401,6 +403,11 @@ function TourMount({ children }: { children: ReactNode }) {
   return <TourProvider viewer={viewer}>{children}</TourProvider>;
 }
 
+function TopbarSearch() {
+  const { state } = useOs();
+  return state.status === "ready" ? <SearchIconButton /> : null;
+}
+
 function TopbarBell() {
   const { state } = useOs();
   return state.status === "ready" ? <NotificationsButton compact /> : null;
@@ -411,7 +418,7 @@ export function OsShell({ children }: { children: ReactNode }) {
     <OsProvider>
       <ChoiceProvider>
         <AssistantPageProvider>
-          <TourMount><Frame>{children}</Frame></TourMount>
+          <TourMount><SearchProvider><Frame>{children}</Frame></SearchProvider></TourMount>
         </AssistantPageProvider>
       </ChoiceProvider>
     </OsProvider>

@@ -11,6 +11,7 @@ import { AuditLog, GrantsAdmin, RoutesAdmin } from "@/components/os/admin/Access
 import { TemplatesAdmin } from "@/components/os/admin/TemplatesAdmin";
 import { SecurityAdmin } from "@/components/os/admin/SecurityAdmin";
 import { AiAdmin, DivisionsAdmin, HealthAdmin } from "@/components/os/admin/SystemAdmin";
+import { SearchAdmin } from "@/components/os/admin/SearchAdmin";
 import { cn } from "@/lib/utils";
 
 const TABS = [
@@ -20,6 +21,7 @@ const TABS = [
   { key: "access", label: "Access grants" },
   { key: "templates", label: "Document templates" },
   { key: "routes", label: "Drive folder routes" },
+  { key: "search", label: "Search" },
   { key: "ai", label: "AI usage & budget" },
   { key: "health", label: "Integration health" },
   { key: "audit", label: "Audit log" },
@@ -58,6 +60,7 @@ function OsAdmin() {
       {tab === "templates" && <TemplatesAdmin supabase={supabase} />}
       {tab === "routes" && <RoutesAdmin supabase={supabase} />}
       {tab === "divisions" && <DivisionsAdmin />}
+      {tab === "search" && <SearchAdmin supabase={supabase} />}
       {tab === "ai" && <AiAdmin />}
       {tab === "health" && <HealthAdmin />}
       {tab === "audit" && <AuditLog supabase={supabase} />}
