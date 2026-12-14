@@ -16,6 +16,15 @@ create schema if not exists extensions;
 create extension if not exists pg_trgm with schema extensions;
 do $$ begin create extension if not exists unaccent with schema extensions;
 exception when others then raise notice 'unaccent unavailable: %', sqlerrm; end $$;
+-- Everything below names extensions.* explicitly; if either was enabled earlier in another schema, move it there
+-- (Supabase roles have extensions on their search_path, so unqualified uses elsewhere keep working).
+do $$ declare e text; begin
+  foreach e in array array['pg_trgm', 'unaccent'] loop
+    if exists (select 1 from pg_extension where extname = e and extnamespace <> 'extensions'::regnamespace) then
+      execute format('alter extension %I set schema extensions', e);
+    end if;
+  end loop;
+end $$;
 
 create schema if not exists os_private;
 revoke all on schema os_private from public, anon;
@@ -23,7 +32,7 @@ grant usage on schema os_private to authenticated, service_role;
 
 -- Lower-case, accent-free, single-spaced text. Immutable so it can feed indexes.
 do $$ begin
-  if exists (select 1 from pg_extension where extname = 'unaccent') then
+  if exists (select 1 from pg_extension where extname = 'unaccent' and extnamespace = 'extensions'::regnamespace) then
     execute $f$create or replace function os_private.search_norm(t text) returns text language sql immutable parallel safe
       set search_path = '' as $b$ select regexp_replace(lower(extensions.unaccent('extensions.unaccent'::regdictionary, coalesce(t, ''))), '\s+', ' ', 'g') $b$ $f$;
   else
