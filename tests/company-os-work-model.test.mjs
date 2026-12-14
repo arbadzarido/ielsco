@@ -107,3 +107,14 @@ test("delivery: blocked work with a recorded reason is not counted as missed", (
   assert.equal(W.personLoad("P", [done, blockedWithReason], p, "2026-12-14").deliveryPct, 100);
   assert.equal(W.personLoad("P", [done, blockedSilent], p, "2026-12-14").deliveryPct, 50);
 });
+
+test("founder review: open, no deadline, reason starts with 'Founder review:'", () => {
+  const base = { status: "Backlog", due_date: null, no_deadline_reason: "Founder review: was the meeting held?" };
+  assert.equal(W.isFounderReview(base), true);
+  assert.equal(W.founderReviewQuestion(base), "was the meeting held?");
+  assert.equal(W.isFounderReview({ ...base, status: "Done" }), false);
+  assert.equal(W.isFounderReview({ ...base, status: "Cancelled" }), false);
+  assert.equal(W.isFounderReview({ ...base, due_date: "2026-12-20" }), false);
+  assert.equal(W.isFounderReview({ ...base, no_deadline_reason: "Recurring, no single deadline" }), false);
+  assert.equal(W.isFounderReview({ ...base, no_deadline_reason: null }), false);
+});
