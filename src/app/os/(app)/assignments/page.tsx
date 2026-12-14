@@ -15,7 +15,7 @@ import { mergeSettings, parsePeriod, type Period } from "@/lib/os/work-model";
 
 // Assignments & Reports: one hub with five tabs over one period. Everything lives in the URL (?tab, ?p, filters), so
 // a link shows exactly the same view, and history is never lost: any month or week can be opened, or the whole history.
-const TASK_FIELDS = "id, title, status, priority, kind, owner_person_id, reviewer_person_id, division_id, project_id, due_date, completed_at, created_at, started_at, approved_at, submitted_at, blocker, review_state, work_category, effort, origin, proposal_state, objective_id, responsibility_id, quality_rating, purpose, created_by";
+const TASK_FIELDS = "id, title, status, priority, kind, owner_person_id, reviewer_person_id, division_id, project_id, due_date, completed_at, created_at, started_at, approved_at, submitted_at, blocker, review_state, work_category, effort, origin, proposal_state, objective_id, responsibility_id, quality_rating, purpose, created_by, no_deadline_reason";
 
 export default function AssignmentsPage() {
   const params = useSearchParams();

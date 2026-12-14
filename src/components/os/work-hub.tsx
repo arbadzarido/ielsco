@@ -15,7 +15,7 @@ import { DIVISIONS, divisionById } from "@/lib/os/org";
 import { lifecycle } from "@/lib/os/submissions";
 import {
   BAND_LABEL, activitySummary, anchorDate, categoryLabel, hoursWaiting, inPeriod, mergeSettings, originLabel, personLoad, planSuggestions,
-  teamDelivery, workPoints, type Band, type Period, type Suggestion, type WorkSettings, type WorkTask,
+  teamDelivery, workPoints, isFounderReview, founderReviewQuestion, type Band, type Period, type Suggestion, type WorkSettings, type WorkTask,
 } from "@/lib/os/work-model";
 import { cn } from "@/lib/utils";
 
@@ -280,9 +280,11 @@ export function MyWorkView({ tasks, period, today, filters, settings, personId, 
   const shown = applyFilters(mineAll, period, { ...filters, person: "" }, today);
   const overdueOutside = filters.all ? [] : mineAll.filter((t) => isLate(t, today) && !shown.includes(t));
   const load = personLoad(personId, tasks, period, today, null, settings);
+  const isFounderSelf = me.person.org_role === "founder" && personId === me.person.id;
+  const founderReview = isFounderSelf ? tasks.filter(isFounderReview) : [];
   const groups: { title: string; rows: TaskRowW[] }[] = [
     { title: "Overdue from earlier", rows: overdueOutside },
-    { title: "To do", rows: shown.filter((t) => !["Done", "Cancelled"].includes(t.status)) },
+    { title: "To do", rows: shown.filter((t) => !["Done", "Cancelled"].includes(t.status) && !founderReview.includes(t)) },
     { title: "Done in this period", rows: shown.filter((t) => t.status === "Done") },
   ];
   const myDivision = me.divisions[0]?.division_id ?? "";
@@ -306,6 +308,23 @@ export function MyWorkView({ tasks, period, today, filters, settings, personId, 
         </div>
       )}
       <ErrorLine message={err} />
+      {founderReview.length > 0 && (
+        <Section title={`Founder review (${founderReview.length})`}>
+          <p className={cn("mb-2 text-xs", muted)}>Open work parked for your yes or no. These have no deadline, so they stay out of overdue and delivery counts. Open one and set Done, a new deadline, or Cancelled with the reason.</p>
+          <ul className="divide-y divide-[#EEF1F5] rounded-xl border border-[#F1D9A8] bg-[#FFFBF2]" data-testid="os-founder-review">
+            {founderReview.map((t) => (
+              <li key={t.id} className="px-3 py-2.5 text-sm">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <Link href={`/os/tasks/${t.id}`} className={cn(linkCls, "min-w-0 flex-1 font-normal")}>{t.title}</Link>
+                  <span className={cn("text-xs", muted)}>{t.id}</span>
+                  <Badge tone="neutral">{t.owner_person_id === me.person.id ? "Yours" : personLabel(people, t.owner_person_id ?? "")}</Badge>
+                </div>
+                <p className={cn("mt-1 text-xs", muted)}>{founderReviewQuestion(t)}</p>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
       {groups.map((g) => g.rows.length > 0 && (
         <Section key={g.title} title={`${g.title} (${g.rows.length})`}>
           <ul className="divide-y divide-[#EEF1F5] rounded-xl border border-[#E6E9EE] bg-white">
@@ -325,7 +344,7 @@ export function MyWorkView({ tasks, period, today, filters, settings, personId, 
           </ul>
         </Section>
       ))}
-      {!groups.some((g) => g.rows.length) && <Empty title="Nothing in this period" body={`No work for ${personLabel(people, personId)} in ${period.label}. Choose another period or tick Whole history.`} />}
+      {!groups.some((g) => g.rows.length) && !founderReview.length && <Empty title="Nothing in this period" body={`No work for ${personLabel(people, personId)} in ${period.label}. Choose another period or tick Whole history.`} />}
       <TaskSheet open={propose} onClose={() => setPropose(false)} onSaved={(id) => { setPropose(false); reload(); window.location.assign(`/os/tasks/${id}`); }}
         defaults={{ owner_person_id: me.person.id, division_id: myDivision }}
         intro={me.person.org_role === "member" ? "A proposal: your manager approves it before it counts in workload. Say why it matters and what will exist when it is done." : undefined} />

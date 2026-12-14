@@ -149,7 +149,15 @@ export interface WorkTask {
   work_category?: string | null; effort?: string | null; origin?: string | null; proposal_state?: string | null;
   blocker?: string | null; review_state?: string | null; division_id?: string | null; project_id?: string | null;
   objective_id?: string | null; responsibility_id?: string | null; kind?: string | null; reviewer_person_id?: string | null;
-  revision_rounds?: number | null; quality_rating?: number | null;
+  revision_rounds?: number | null; quality_rating?: number | null; no_deadline_reason?: string | null;
+}
+/** Open tasks parked for a founder's yes/no: no deadline, reason written as "Founder review: <question>". */
+export const FOUNDER_REVIEW_PREFIX = "Founder review:";
+export function isFounderReview(t: Pick<WorkTask, "status" | "due_date" | "no_deadline_reason">): boolean {
+  return !["Done", "Cancelled"].includes(t.status) && !t.due_date && (t.no_deadline_reason ?? "").trim().startsWith(FOUNDER_REVIEW_PREFIX);
+}
+export function founderReviewQuestion(t: Pick<WorkTask, "no_deadline_reason">): string {
+  return (t.no_deadline_reason ?? "").trim().slice(FOUNDER_REVIEW_PREFIX.length).trim();
 }
 export type Band = "under" | "within" | "near" | "over";
 export const BAND_LABEL: Record<Band, string> = { under: "Under capacity", within: "Within capacity", near: "Near capacity", over: "Over capacity" };
