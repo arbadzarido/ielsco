@@ -6,19 +6,22 @@
 export const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#577E90] focus-visible:ring-offset-2";
 
-export const btnPrimary = `inline-flex items-center justify-center gap-2 rounded-full bg-[#2F4157] px-5 py-2.5 text-base font-semibold text-white shadow-[0_1px_0_rgba(255,255,255,0.15)_inset,0_6px_16px_rgba(47,65,87,0.18)] transition-colors hover:bg-[#3d5470] disabled:opacity-50 disabled:cursor-not-allowed ${focusRing}`;
+export const btnPrimary = `inline-flex items-center justify-center gap-2 rounded-full bg-[#2F4157] px-5 py-2.5 text-base font-semibold text-white shadow-[0_1px_0_rgba(255,255,255,0.15)_inset,0_6px_16px_rgba(47,65,87,0.18)] motion-press hover:bg-[#3d5470] disabled:opacity-50 disabled:cursor-not-allowed ${focusRing}`;
 
-export const btnSecondary = `inline-flex items-center justify-center gap-2 rounded-full border border-[#E3E7ED] bg-white px-5 py-2.5 text-base font-semibold text-[#2F4157] shadow-[0_1px_2px_rgba(47,65,87,0.05)] transition-colors hover:border-[#577E90] hover:bg-[#F7F8FA] disabled:opacity-50 ${focusRing}`;
+export const btnSecondary = `inline-flex items-center justify-center gap-2 rounded-full border border-[#E3E7ED] bg-white px-5 py-2.5 text-base font-semibold text-[#2F4157] shadow-[0_1px_2px_rgba(47,65,87,0.05)] motion-press hover:border-[#577E90] hover:bg-[#F7F8FA] disabled:opacity-50 ${focusRing}`;
 
 export const btnLink = `inline-flex items-center gap-1 rounded text-base font-semibold text-[#577E90] hover:text-[#2F4157] hover:underline underline-offset-4 ${focusRing}`;
 
 export const card = "rounded-2xl border border-[#E3E7ED] bg-white";
 
+// Clickable card: hover lift on pointer devices and a press dip (globals.css .motion-lift). Use on links/buttons only.
+export const cardInteractive = "rounded-2xl border border-[#E3E7ED] bg-white motion-lift hover:border-[#CBD3DD]";
+
 // Raised card with the restrained "glossy" treatment: hairline border, inner top highlight, soft shadow.
 export const cardGloss =
   "rounded-2xl border border-[#E3E7ED] bg-white shadow-[0_1px_0_rgba(255,255,255,0.9)_inset,0_10px_30px_rgba(47,65,87,0.07)]";
 
-export const inputClass = `w-full rounded-xl border border-[#E3E7ED] bg-white px-4 py-3 text-lg text-[#2F4157] placeholder:text-[#2F4157]/40 transition-colors focus:border-[#577E90] ${focusRing}`;
+export const inputClass = `w-full rounded-xl border border-[#E3E7ED] bg-white px-4 py-3 text-lg text-[#2F4157] placeholder:text-[#2F4157]/40 motion-field focus:border-[#577E90] ${focusRing}`;
 
 export const labelClass = "block text-base font-semibold text-[#2F4157] mb-2";
 

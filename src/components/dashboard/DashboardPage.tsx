@@ -26,7 +26,8 @@ export function DashboardPage({ children }: { children: (ctx: DashboardCtx) => R
   return (
     <DashboardLayout userName={state.profile.display_name || "Learner"} userAvatar={state.profile.avatar_url}>
       <BookmarksProvider supabase={supabase} userId={state.user.id}>
-        {children({ user: state.user, profile: state.profile, storage: state.storage, save, supabase })}
+        {/* The page replaces its loading skeleton with a quick fade (no movement: the skeleton already had the shape). */}
+        <div className="motion-swap">{children({ user: state.user, profile: state.profile, storage: state.storage, save, supabase })}</div>
       </BookmarksProvider>
     </DashboardLayout>
   );

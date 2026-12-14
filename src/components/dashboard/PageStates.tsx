@@ -32,7 +32,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 
 export function EmptyState({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
   return (
-    <div data-testid="empty-state" className="rounded-2xl border border-dashed border-[#E3E7ED] bg-white/60 px-6 py-10 text-center">
+    <div data-testid="empty-state" className="motion-enter rounded-2xl border border-dashed border-[#E3E7ED] bg-white/60 px-6 py-10 text-center">
       <span className="mx-auto mb-3 flex h-[84px] w-[84px] items-end justify-center rounded-full bg-[#EEF2F6]">
         <ElcoActor pose="thinking" act="think" style={{ height: 76 }} testid="empty-elco" />
       </span>
