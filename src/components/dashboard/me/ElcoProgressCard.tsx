@@ -7,6 +7,7 @@ import type { ElcoSnapshot } from "@/lib/me/records";
 import { ELCO_ENABLED, ELCO_MASCOT, ELCO_URL } from "@/lib/elco";
 import { btnPrimary, btnSecondary, cardGloss } from "../ui";
 import { cn } from "@/lib/utils";
+import { RollingNumber } from "@/components/motion";
 
 const LEVEL: Record<string, string> = {
   beginner: "Beginner", elementary: "Elementary", intermediate: "Intermediate", upper_intermediate: "Upper-intermediate", advanced: "Advanced",
@@ -48,7 +49,7 @@ export function ElcoProgressCard({ elco, className }: { elco: ElcoSnapshot | nul
         <div className="pr-16">
           <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div><dt className="text-[13px] text-[#2F4157]/60">Level estimate</dt><dd className="text-[17px] font-semibold">{elco.level_estimate ? LEVEL[elco.level_estimate] : "Not yet"}</dd></div>
-            <div><dt className="text-[13px] text-[#2F4157]/60">Practice, last 30 days</dt><dd className="text-[17px] font-semibold">{elco.practice_count_30d}</dd></div>
+            <div><dt className="text-[13px] text-[#2F4157]/60">Practice, last 30 days</dt><dd className="text-[17px] font-semibold"><RollingNumber value={elco.practice_count_30d} /></dd></div>
             <div><dt className="text-[13px] text-[#2F4157]/60">Last activity</dt><dd className="text-[17px] font-semibold">{elco.last_active_at ? ago(elco.last_active_at) : "—"}</dd></div>
           </dl>
           {focus.length > 0 && <p className="mt-3 text-[15px] text-[#2F4157]/75">Focus skills: <strong>{focus.join(", ")}</strong></p>}

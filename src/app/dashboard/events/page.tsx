@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { CircleScheduleLocal } from "@/components/time/LocalTime";
 import { useLocalFormat } from "@/components/time/TimeZoneProvider";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { TabIndicator } from "@/components/motion";
 import { ArrowRight, CalendarDays, Lock, Mic, Plus, Users } from "lucide-react";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { DashboardPage } from "@/components/dashboard/DashboardPage";
@@ -29,7 +30,7 @@ function TabButton({ id, tab, setTab, children }: { id: Tab; tab: Tab; setTab: (
   return (
     <button type="button" role="tab" id={`events-tab-${id}`} aria-selected={tab === id} aria-controls={`events-panel-${id}`} onClick={() => setTab(id)}
       data-testid={`explore-tab-${id}`}
-      className={cn("-mb-px border-b-2 px-4 py-3 text-[15px] font-semibold transition-colors", focusRing, tab === id ? "border-[#2F4157] text-[#1A2534]" : "border-transparent text-[#2F4157]/55 hover:text-[#2F4157]")}>
+      className={cn("motion-press relative z-[1] -mb-px border-b-2 border-transparent px-4 py-3 text-[15px] font-semibold", focusRing, tab === id ? "text-[#1A2534]" : "text-[#2F4157]/55 hover:text-[#2F4157]")}>
       {children}
     </button>
   );
@@ -38,6 +39,7 @@ function TabButton({ id, tab, setTab, children }: { id: Tab; tab: Tab; setTab: (
 function Explore({ supabase }: { supabase: SupabaseClient }) {
   const fmt = useLocalFormat();
   const [tab, setTab] = useState<Tab>("ielsco");
+  const tabsRef = useRef<HTMLDivElement>(null);
   const [rooms, setRooms] = useState<Room[] | null>(null);
   const [sessions, setSessions] = useState<MemberSession[] | null>(null);
   useEffect(() => {
@@ -50,7 +52,8 @@ function Explore({ supabase }: { supabase: SupabaseClient }) {
   return (
     <section aria-labelledby="explore-heading" className="space-y-4">
       <h2 id="explore-heading" className="text-[24px] font-bold">Explore events</h2>
-      <div role="tablist" aria-label="Event types" className="flex gap-1 overflow-x-auto border-b border-[#E3E7ED]">
+      <div ref={tabsRef} role="tablist" aria-label="Event types" className="relative flex gap-1 overflow-x-auto border-b border-[#E3E7ED]">
+        <TabIndicator containerRef={tabsRef} activeKey={tab} variant="line" />
         <TabButton id="ielsco" tab={tab} setTab={setTab}>IELSco Events</TabButton>
         <TabButton id="circle" tab={tab} setTab={setTab}>IELS Circle</TabButton>
         <TabButton id="other" tab={tab} setTab={setTab}>Other Events</TabButton>

@@ -274,3 +274,57 @@ html { scroll-behavior: smooth; }
   .sk, .elco-bar > span, .elco-fade { animation: none; }
   .elco-bar > span { width: 100%; opacity: 0.5; }
 }
+
+/* =============================================================================
+   Shared motion contract (IELSco x Elco AI). Same token and class names in Elco's src/index.css; JS twin in
+   src/lib/motion.ts; components in src/components/motion. Interactions 150–250 ms, sections 200–350 ms, exits faster
+   than entrances, ease-out to enter, little bounce, 40 ms stagger. Transform and opacity only. Docs: docs/MOTION-SYSTEM.md
+   ============================================================================= */
+:root {
+  --motion-fast: 160ms; --motion-base: 220ms; --motion-section: 300ms; --motion-exit: 160ms; --motion-count: 700ms;
+  --motion-ease-out: cubic-bezier(0.2, 0.7, 0.2, 1); --motion-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --motion-ease-inout: cubic-bezier(0.65, 0, 0.35, 1); --motion-spring: cubic-bezier(0.34, 1.25, 0.64, 1); --motion-stagger: 40ms;
+}
+/* Press feedback: a small, quick dip on buttons and tappable cards. */
+.motion-press { transition: transform var(--motion-fast) var(--motion-ease-out), background-color var(--motion-base) var(--motion-ease-out),
+  border-color var(--motion-base) var(--motion-ease-out), box-shadow var(--motion-base) var(--motion-ease-out), color var(--motion-base) var(--motion-ease-out); }
+.motion-press:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.97); }
+/* Entrance with an index-based stagger: style={{ "--i": n }}. Exit is faster and eases in. */
+@keyframes motionEnter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.motion-enter { animation: motionEnter var(--motion-section) var(--motion-ease-out) backwards; animation-delay: calc(min(var(--i, 0), 8) * var(--motion-stagger)); }
+.motion-stagger > * { animation: motionEnter var(--motion-section) var(--motion-ease-out) backwards; }
+.motion-stagger > :nth-child(2) { animation-delay: 40ms; } .motion-stagger > :nth-child(3) { animation-delay: 80ms; }
+.motion-stagger > :nth-child(4) { animation-delay: 120ms; } .motion-stagger > :nth-child(5) { animation-delay: 160ms; }
+.motion-stagger > :nth-child(6) { animation-delay: 200ms; } .motion-stagger > :nth-child(7) { animation-delay: 240ms; }
+.motion-stagger > :nth-child(n+8) { animation-delay: 280ms; }
+.motion-exit { animation: motionExit var(--motion-exit) var(--motion-ease-in) forwards; }
+@keyframes motionExit { to { opacity: 0; transform: translateY(6px); } }
+/* Content replacing its skeleton: a quick fade, no movement (the skeleton already had the shape). */
+.motion-swap { animation: motionFade var(--motion-base) var(--motion-ease-out) backwards; }
+@keyframes motionFade { from { opacity: 0; } to { opacity: 1; } }
+/* Icons settling in (success check, copied): small spring. */
+.motion-pop { animation: motionPop var(--motion-base) var(--motion-spring) both; }
+@keyframes motionPop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+/* Hover lift for clickable cards (pointer devices only) with a press dip. */
+.motion-lift { transition: transform var(--motion-base) var(--motion-ease-out), box-shadow var(--motion-base) var(--motion-ease-out), border-color var(--motion-base) var(--motion-ease-out); }
+@media (hover: hover) and (pointer: fine) { .motion-lift:hover { transform: translateY(-2px); box-shadow: var(--iels-highlight), var(--iels-shadow-md); } }
+.motion-lift:active { transform: scale(0.985); }
+/* Rolling numbers: the final value (data-final) reserves the width in the same grid cell, so counting never shifts layout. */
+.motion-roll { display: inline-grid; } .motion-roll::before { content: attr(data-final); visibility: hidden; grid-area: 1 / 1; }
+.motion-roll > span { grid-area: 1 / 1; text-align: right; }
+/* Progress fill and tab indicator: transform only. */
+.motion-progress-fill { transform-origin: left; transition: transform 600ms var(--motion-ease-out); }
+.motion-tab-indicator { transition: transform var(--motion-base) var(--motion-ease-out), width var(--motion-base) var(--motion-ease-out); z-index: 0; }
+/* Form fields: border/ring ease in; fields the browser marks invalid after the user touched them turn coral. */
+.motion-field { transition: border-color var(--motion-base) var(--motion-ease-out), box-shadow var(--motion-base) var(--motion-ease-out); }
+.motion-field:user-invalid { border-color: #E56668; box-shadow: 0 0 0 3px rgba(229, 102, 104, 0.12); }
+/* Accordions built on <details> (every one on the site): the body rises in when opened; a .motion-chevron icon turns. */
+details > summary .motion-chevron { transition: transform var(--motion-base) var(--motion-ease-out); }
+details[open] > summary .motion-chevron { transform: rotate(180deg); }
+details[open] > :not(summary) { animation: motionEnter var(--motion-base) var(--motion-ease-out) backwards; }
+@media (prefers-reduced-motion: reduce) {
+  .motion-enter, .motion-stagger > *, .motion-exit, .motion-swap, .motion-pop, details[open] > :not(summary) { animation: none; }
+  .motion-exit { opacity: 0; }
+  .motion-press, .motion-lift, .motion-progress-fill, .motion-tab-indicator, .motion-field, details > summary .motion-chevron { transition: none; }
+  .motion-press:active:not(:disabled):not([aria-disabled="true"]), .motion-lift:hover, .motion-lift:active { transform: none; }
+}

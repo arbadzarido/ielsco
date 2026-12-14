@@ -8,14 +8,15 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { STATUS_TONE, initials, type Tone } from "@/lib/os/meta";
+import { RollingNumber } from "@/components/motion";
 
 export const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#577E90] focus-visible:ring-offset-1";
 export const panel = "rounded-xl border border-[#E6E9EE] bg-white";
-export const btn = `inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-[#E1E5EB] bg-white px-3 text-sm font-medium text-[#1F2D3D] hover:bg-[#F5F7FA] disabled:cursor-not-allowed disabled:opacity-50 md:min-h-9 ${ring}`;
-export const btnPrimary = `inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-[#2F4157] px-3 text-sm font-semibold text-white hover:bg-[#3B5270] disabled:cursor-not-allowed disabled:opacity-50 md:min-h-9 ${ring}`;
-export const btnGhost = `inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-[#3A4B60] hover:bg-[#EEF1F5] disabled:opacity-50 md:min-h-9 ${ring}`;
-export const btnDanger = `inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-[#F1C9CA] bg-white px-3 text-sm font-medium text-[#A12D2F] hover:bg-[#FDF2F2] disabled:opacity-50 md:min-h-9 ${ring}`;
-export const input = `w-full min-h-10 rounded-lg border border-[#DDE2E8] bg-white px-3 py-2 text-sm text-[#1F2D3D] placeholder:text-[#8593A3] focus:border-[#577E90] md:min-h-9 ${ring}`;
+export const btn = `motion-press inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-[#E1E5EB] bg-white px-3 text-sm font-medium text-[#1F2D3D] hover:bg-[#F5F7FA] disabled:cursor-not-allowed disabled:opacity-50 md:min-h-9 ${ring}`;
+export const btnPrimary = `motion-press inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-[#2F4157] px-3 text-sm font-semibold text-white hover:bg-[#3B5270] disabled:cursor-not-allowed disabled:opacity-50 md:min-h-9 ${ring}`;
+export const btnGhost = `motion-press inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-[#3A4B60] hover:bg-[#EEF1F5] disabled:opacity-50 md:min-h-9 ${ring}`;
+export const btnDanger = `motion-press inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-[#F1C9CA] bg-white px-3 text-sm font-medium text-[#A12D2F] hover:bg-[#FDF2F2] disabled:opacity-50 md:min-h-9 ${ring}`;
+export const input = `motion-field w-full min-h-10 rounded-lg border border-[#DDE2E8] bg-white px-3 py-2 text-sm text-[#1F2D3D] placeholder:text-[#8593A3] focus:border-[#577E90] md:min-h-9 ${ring}`;
 export const linkCls = `font-medium text-[#2F4157] underline-offset-2 hover:underline ${ring} rounded`;
 export const muted = "text-[#66768A]";
 
@@ -237,12 +238,13 @@ export function Stat({ label, value, hint, href, tone }: { label: string; value:
   const body = (
     <>
       <p className="text-xs font-medium text-[#66768A]">{label}</p>
-      <p className={cn("mt-1 text-2xl font-semibold tabular-nums text-[#1F2D3D]", tone === "red" && "text-[#A12D2F]", tone === "amber" && "text-[#865400]")}>{value}</p>
+      <p className={cn("mt-1 text-2xl font-semibold tabular-nums text-[#1F2D3D]", tone === "red" && "text-[#A12D2F]", tone === "amber" && "text-[#865400]")}>
+        {typeof value === "number" ? <RollingNumber value={value} /> : value}</p>
       {hint && <p className="mt-0.5 text-xs text-[#66768A]">{hint}</p>}
     </>
   );
   return href
-    ? <Link href={href} className={cn(panel, "block p-3 hover:border-[#C9D1DB]", ring)}>{body}</Link>
+    ? <Link href={href} className={cn(panel, "motion-lift block p-3 hover:border-[#C9D1DB]", ring)}>{body}</Link>
     : <div className={cn(panel, "p-3")}>{body}</div>;
 }
 

@@ -1,15 +1,17 @@
 "use client";
 
 import { AlertCircle, Loader2 } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
+import { shake } from "@/lib/motion";
 
 // Shared auth building blocks. Same sizes and styles as Elco's auth pages (ai.ielsco.com), so the two products'
 // sign-in screens feel like one ecosystem: 48px fields and buttons, navy primary, outlined Google button, inline errors.
 export const authInput =
-  "h-[48px] w-full rounded-[12px] border border-[#D5DCE5] bg-white px-[16px] text-[15px] text-[#1A2534] placeholder:text-[#9AA5B4] focus:border-[#2F4157] focus:outline-none focus:ring-4 focus:ring-[#2F4157]/10";
+  "motion-field h-[48px] w-full rounded-[12px] border border-[#D5DCE5] bg-white px-[16px] text-[15px] text-[#1A2534] placeholder:text-[#9AA5B4] focus:border-[#2F4157] focus:outline-none focus:ring-4 focus:ring-[#2F4157]/10";
 export const authLabel = "mb-[6px] block text-[14px] font-semibold text-[#2F4157]";
 export const authPrimary =
-  "inline-flex h-[48px] w-full items-center justify-center gap-[8px] rounded-full bg-[#2F4157] px-[24px] text-[15px] font-semibold text-white transition-colors hover:bg-[#1A2534] disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex h-[48px] w-full items-center justify-center gap-[8px] rounded-full bg-[#2F4157] px-[24px] text-[15px] font-semibold text-white motion-press hover:bg-[#1A2534] disabled:cursor-not-allowed disabled:opacity-60";
 export const authLink = "font-semibold text-[#C04C4E] underline-offset-4 hover:underline";
 
 export function GoogleIcon() {
@@ -30,7 +32,7 @@ export function GoogleButton({ onClick, busy, disabled, label = "Continue with G
       onClick={onClick}
       disabled={busy || disabled}
       data-testid="auth-google-btn"
-      className="inline-flex h-[48px] w-full items-center justify-center gap-[12px] rounded-full border border-[#D5DCE5] bg-white px-[24px] text-[15px] font-semibold text-[#1A2534] transition-colors hover:border-[#2F4157] hover:bg-[#F7F8FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#577E90] disabled:cursor-not-allowed disabled:opacity-60"
+      className="motion-press inline-flex h-[48px] w-full items-center justify-center gap-[12px] rounded-full border border-[#D5DCE5] bg-white px-[24px] text-[15px] font-semibold text-[#1A2534] transition-colors hover:border-[#2F4157] hover:bg-[#F7F8FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#577E90] disabled:cursor-not-allowed disabled:opacity-60"
     >
       {busy ? <Loader2 className="h-[20px] w-[20px] animate-spin text-[#2F4157]" aria-hidden="true" /> : <GoogleIcon />}
       {busy ? "Opening Google…" : label}
@@ -47,9 +49,13 @@ export function AuthDivider() {
 }
 
 export function AuthNotice({ message, tone = "error" }: { message: string | null; tone?: "error" | "success" }) {
+  // A new error nudges once so it is noticed next to the form (shared motion contract; skipped with reduced motion).
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (message && tone === "error") shake(ref.current); }, [message, tone]);
   if (!message) return null;
   return (
     <div
+      ref={ref}
       role={tone === "error" ? "alert" : "status"}
       data-testid={tone === "error" ? "auth-error" : "auth-status"}
       className={cn(

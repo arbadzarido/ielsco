@@ -19,17 +19,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
           `
           inline-flex items-center justify-center whitespace-nowrap
           rounded-full font-semibold
-          transition-all duration-200
-          
-          /* DESKTOP */
-          hover:scale-[1.02]
-
-          /* MOBILE TAP FEEDBACK */
-          active:scale-[0.96]
-          active:brightness-95
-
-          /* only apply hover when device supports hover */
-          hover:[@media(hover:none)]:scale-100
+          motion-press
 
           disabled:pointer-events-none disabled:opacity-50
           `,

@@ -1,6 +1,8 @@
 "use client";
 
-import { ReactNode } from "react";
+import { ReactNode, useRef } from "react";
+import { usePathname } from "next/navigation";
+import { useEnterOnChange } from "@/lib/motion";
 import DashboardHeader from "./DashboardHeader";
 import { DashboardSidebar } from "./DashboardSidebar";
 import { MobileTabBar } from "./MobileTabBar";
@@ -21,6 +23,9 @@ interface DashboardLayoutProps {
 
 export default function DashboardLayout({ children, userName = "Learner", userAvatar }: DashboardLayoutProps) {
   const { t } = useI18n();
+  // Page content rises in on every route change; the sidebar and header stay still (shared motion contract).
+  const main = useRef<HTMLDivElement>(null);
+  useEnterOnChange(main, usePathname());
   return (
     <div className="min-h-screen bg-white font-sans text-[#2F4157]">
       <a
@@ -32,7 +37,7 @@ export default function DashboardLayout({ children, userName = "Learner", userAv
       <DashboardSidebar userName={userName} userAvatar={userAvatar} />
       <div className="flex min-h-screen flex-col md:pl-[352px]">
         <DashboardHeader userName={userName} userAvatar={userAvatar} />
-        <div id="dashboard-main" className="relative z-0 w-full flex-1 pb-[calc(env(safe-area-inset-bottom)+96px)] md:pb-[64px]">
+        <div id="dashboard-main" ref={main} className="relative z-0 w-full flex-1 pb-[calc(env(safe-area-inset-bottom)+96px)] md:pb-[64px]">
           {children}
         </div>
         <footer className="hidden border-t border-[#E3E7ED]/60 py-6 text-center text-sm text-[#2F4157]/50 md:block">

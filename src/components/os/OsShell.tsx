@@ -10,6 +10,7 @@ import {
   FolderKanban, Hash, Home, Inbox, KeyRound, Layers, LineChart, LogOut, Mail, Megaphone, Menu, PenLine, PiggyBank, Plane, ScrollText, Settings, Shield, Target, UserPlus, Users, Wallet, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useEnterOnChange } from "@/lib/motion";
 import { ROLE_LABEL, type CompanyCode } from "@/lib/os/types";
 import { WORKSPACES, workspaceByCode } from "@/lib/os/meta";
 import { OsProvider, useOs } from "./OsProvider";
@@ -327,6 +328,8 @@ function Frame({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  const page = useRef<HTMLDivElement>(null);
+  useEnterOnChange(page, pathname); // page content rises in on navigation; the sidebar stays still
 
   useEffect(() => { try { setCollapsed(localStorage.getItem("os.sidebar") === "collapsed"); } catch { /* storage blocked */ } }, []);
   useEffect(() => { setDrawer(false); }, [pathname]);
@@ -378,7 +381,7 @@ function Frame({ children }: { children: ReactNode }) {
       )}
 
       <main id="os-main" className={cn("min-w-0 transition-[padding] duration-150", collapsed ? "lg:pl-[60px]" : "lg:pl-60")}>
-        <div className="mx-auto w-full max-w-6xl px-4 py-5 md:px-6 md:py-7">
+        <div ref={page} className="mx-auto w-full max-w-6xl px-4 py-5 md:px-6 md:py-7">
           <Gate><ContextHelp />{children}</Gate>
         </div>
       </main>

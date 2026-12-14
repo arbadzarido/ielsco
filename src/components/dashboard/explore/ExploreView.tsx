@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { TabIndicator } from "@/components/motion";
 import type { DashboardCtx } from "../DashboardPage";
 import { EmptyState, ErrorState, LoadingState, Notice, PageHeader } from "../PageStates";
 import { useBookmarks, UNAVAILABLE_MESSAGE } from "../bookmarks/BookmarksProvider";
@@ -73,6 +74,7 @@ export function ExploreView({ user, profile }: DashboardCtx) {
   const bookmarks = useBookmarks()!;
   const hasGoals = !!profile.direction;
   const [tab, setTab] = useState<Tab>(() => (["saved", "recent"].includes(params.get("tab") ?? "") ? (params.get("tab") as Tab) : "all"));
+  const tabsRef = useRef<HTMLDivElement>(null);
   const [filters, setFilters] = useState<ResourceFilterState>(() => ({
     ...EMPTY_FILTERS,
     direction: (["study", "work", "explore"].includes(params.get("direction") ?? "") ? params.get("direction") : "") as Direction | "",
@@ -93,7 +95,8 @@ export function ExploreView({ user, profile }: DashboardCtx) {
     <div className="mx-auto max-w-[110rem] px-4 py-10 md:px-6 md:py-14 lg:px-12">
       <PageHeader title={t("pages.exploreTitle")} description={t("pages.exploreBody")} />
 
-      <div role="tablist" aria-label="Resource views" className="mb-8 flex gap-1 border-b border-[#E3E7ED]/70">
+      <div ref={tabsRef} role="tablist" aria-label="Resource views" className="relative mb-8 flex gap-1 border-b border-[#E3E7ED]/70">
+        <TabIndicator containerRef={tabsRef} activeKey={tab} variant="line" />
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -102,7 +105,7 @@ export function ExploreView({ user, profile }: DashboardCtx) {
             data-testid={`explore-tab-${t.id}`}
             aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
-            className={cn("-mb-px border-b-2 px-4 py-3 text-base font-semibold transition-colors", focusRing, tab === t.id ? "border-[#2F4157] text-[#2F4157]" : "border-transparent text-[#2F4157]/55 hover:text-[#2F4157]")}
+            className={cn("motion-press relative z-[1] -mb-px border-b-2 border-transparent px-4 py-3 text-base font-semibold", focusRing, tab === t.id ? "text-[#2F4157]" : "text-[#2F4157]/55 hover:text-[#2F4157]")}
           >
             {t.label}
             {t.id === "saved" && bookmarks.status === "ready" && bookmarks.saved.length > 0 && <span className="ml-1.5 text-[#577E90]">{bookmarks.saved.length}</span>}

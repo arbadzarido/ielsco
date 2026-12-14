@@ -41,7 +41,7 @@ function SectionHead({ id, title, href, label }: { id: string; title: string; hr
 // Image card in the style of the events cards (cardGloss, 16:10 cover, text below).
 function ImageCard({ href, image, eyebrow, title, body, testId }: { href: string; image?: string; eyebrow: string; title: string; body?: string; testId?: string }) {
   return (
-    <Link href={href} data-testid={testId} className={cn(cardGloss, "group flex h-full flex-col overflow-hidden rounded-3xl hover:border-[#577E90]", focusRing)}>
+    <Link href={href} data-testid={testId} className={cn(cardGloss, "motion-lift group flex h-full flex-col overflow-hidden rounded-3xl hover:border-[#577E90]", focusRing)}>
       <span className="relative block aspect-[16/10] bg-[#EAEFF5]">
         {image && <Image src={image} alt="" fill sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw" className="object-cover object-top" />}
       </span>
