@@ -35,9 +35,9 @@ test("every active division has a learning path; SOPs stay within related divisi
   assert.deepEqual(sopCodesFor(null), []);
 });
 
-test("tours: associate 10 steps, manager 12, apprentice tour for apprentices only", () => {
-  assert.equal(TOURS.associate.steps.length, 10);
-  assert.equal(TOURS.manager.steps.length, 12);
+test("tours: associate 13 steps, manager 15, apprentice tour for apprentices only", () => {
+  assert.equal(TOURS.associate.steps.length, 13);
+  assert.equal(TOURS.manager.steps.length, 15);
   assert.equal(defaultTour(A), "apprentice");
   assert.equal(defaultTour(S), "associate");
   assert.equal(defaultTour(M), "manager");
@@ -48,10 +48,10 @@ test("tours: associate 10 steps, manager 12, apprentice tour for apprentices onl
 
 test("tour steps are filtered by permission and by what is on the page", () => {
   const noRecruit = visibleSteps("manager", M, (t) => t !== "recruitment");
-  assert.equal(noRecruit.length, 11);
+  assert.equal(noRecruit.length, 14);
   assert.ok(!noRecruit.some((s) => s.target === "recruitment"));
   assert.ok(visibleSteps("associate", S).every((s) => !s.need));
-  assert.equal(visibleSteps("associate", S, () => false).length, 1, "only the welcome step stays when nothing is on the page");
+  assert.equal(visibleSteps("associate", S, () => false).length, 2, "only the untargeted explainer steps stay when nothing is on the page");
 });
 
 test("help is permission-aware", () => {

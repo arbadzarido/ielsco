@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   GraduationCap,
-  ArrowLeft, BarChart3, LifeBuoy, Sprout, BookOpen, Bot, Clapperboard, ClipboardCheck, Briefcase, CalendarDays, CalendarRange, CheckSquare, ChevronsLeft, ChevronsRight, ChevronDown, FileText, Handshake,
+  ArrowLeft, BarChart3, Gauge, LifeBuoy, Sprout, BookOpen, Bot, Clapperboard, ClipboardCheck, Briefcase, CalendarDays, CalendarRange, CheckSquare, ChevronsLeft, ChevronsRight, ChevronDown, FileText, Handshake,
   FolderKanban, Hash, Home, Inbox, KeyRound, Layers, LineChart, LogOut, Mail, Megaphone, Menu, PenLine, PiggyBank, Plane, ScrollText, Settings, Shield, Target, UserPlus, Users, Wallet, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -49,7 +49,7 @@ const NAV: { group?: string; items: NavItem[] }[] = [
   ] },
   { group: "Work", items: [
     { href: "/os/tasks?view=all", label: "Tasks", icon: CheckSquare, tour: "tasks" },
-    { href: "/os/assignments", label: "Assignments", icon: ClipboardCheck, match: /^\/os\/assignments/ },
+    { href: "/os/assignments", label: "Assignments", icon: ClipboardCheck, match: /^\/os\/assignments/, tour: "assignments" },
     { href: "/os/projects", label: "Projects", icon: Briefcase },
     { href: "/os/calendar", label: "Calendar", icon: CalendarDays, tour: "calendar" },
     { href: "/os/documents", label: "Documents", icon: FileText, tour: "documents" },
@@ -57,6 +57,7 @@ const NAV: { group?: string; items: NavItem[] }[] = [
     { href: "/os/gif", label: "GIF Summer 2027", icon: Plane },
   ] },
   { group: "Performance", items: [
+    { href: "/os/performance", label: "My performance", icon: Gauge, match: /^\/os\/performance/, tour: "performance" },
     { href: "/os/kpis", label: "KPIs", icon: BarChart3 },
     { href: "/os/okrs", label: "OKRs", icon: Target },
     { href: "/os/people", label: "People", icon: Users, tour: "people" },

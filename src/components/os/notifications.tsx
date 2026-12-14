@@ -24,7 +24,7 @@ const hrefFor = (n: { entity_type: string; entity_id: string }) => (n.entity_typ
   : n.entity_type === "meeting" ? `/os/meetings/${n.entity_id}` : n.entity_type === "project" ? `/os/projects/${n.entity_id}` : n.entity_type === "document" ? `/os/documents/${n.entity_id}`
   : n.entity_type === "kpi" ? `/os/kpis/${n.entity_id}` : n.entity_type === "timeline" ? `/os/timeline/${n.entity_id}` : n.entity_type === "campaign_plan" ? `/os/campaigns/${n.entity_id}`
   : n.entity_type === "campaign" && n.entity_id.startsWith("MKT-") ? `/os/content/${n.entity_id}`
-  : n.entity_type === "partnership" ? `/os/partnerships?open=${n.entity_id}` : ["decision", "objective", "product", "campaign"].includes(n.entity_type) ? "/os" : `/os/tasks/${n.entity_id}`);
+  : n.entity_type === "scorecard" ? "/os/performance" : n.entity_type === "partnership" ? `/os/partnerships?open=${n.entity_id}` : ["decision", "objective", "product", "campaign"].includes(n.entity_type) ? "/os" : `/os/tasks/${n.entity_id}`);
 const when = (iso: string) => { const p = zonedParts(iso, DEFAULT_TZ); return `${new Date(`${p.date}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })} ${p.time}`; };
 
 export function NotificationsButton({ compact }: { compact?: boolean }) {
@@ -47,10 +47,18 @@ export function NotificationsButton({ compact }: { compact?: boolean }) {
   const loadAttention = useCallback(async () => {
     const me_ = me.person.id, today = todayJakarta(), week = addDays(today, 7);
     const now = new Date().toISOString(), soon = new Date(Date.now() + 7 * 86400000).toISOString();
-    const [ms, content, busy] = await Promise.all([
+    const twoDaysAgo = new Date(Date.now() - 48 * 3600000).toISOString(), weekAgo = addDays(today, -7), threeDaysAgo = addDays(today, -3);
+    const managesBusiness = me.divisions.some((d) => d.division_id === "DIV-06" && d.is_manager);
+    const [ms, content, busy, reviews, follow, escal, posted] = await Promise.all([
       supabase.from("os_timeline_items").select("id, title, due_date, is_major").eq("owner_person_id", me_).gte("due_date", today).lte("due_date", week).not("status", "in", "(Done,Cancelled)").order("due_date").limit(20),
       supabase.from("os_campaign_items").select("id, title, status, publish_at, planned_publish_date, owner_person_id, creator_person_id, reviewer_person_id").or(`owner_person_id.eq.${me_},creator_person_id.eq.${me_},reviewer_person_id.eq.${me_}`).not("status", "in", "(Published,Cancelled)").limit(100),
       supabase.rpc("os_busy", { p_people: [me_], p_from: now, p_to: soon }),
+      // Work-model reminders (manager feedback matrix): reviews past the 48 h window, partner follow-ups due, Business
+      // manager escalation when a follow-up is 3+ days late, and posts live 7+ days with no results recorded.
+      supabase.from("os_assignment_board").select("id, title, last_submitted_at").eq("review_state", "submitted").eq("current_reviewer", me_).lt("last_submitted_at", twoDaysAgo).limit(20),
+      supabase.from("os_partnerships").select("id, organisation, follow_up_date").eq("owner_person_id", me_).lte("follow_up_date", today).not("lifecycle_stage", "in", "(active,completed,declined,lost,on_hold)").limit(20),
+      managesBusiness ? supabase.from("os_partnerships").select("id, organisation, follow_up_date, owner_person_id").eq("division_id", "DIV-06").lt("follow_up_date", threeDaysAgo).neq("owner_person_id", me_).not("lifecycle_stage", "in", "(active,completed,declined,lost,on_hold)").limit(20) : Promise.resolve({ data: [] }),
+      supabase.from("os_campaign_items").select("id, title, actual_publish_date, os_content_results(id)").eq("workflow_stage", "published").lte("actual_publish_date", weekAgo).gte("actual_publish_date", addDays(today, -45)).or(`owner_person_id.eq.${me_},growth_person_id.eq.${me_}`).limit(40),
     ]);
     const out: Attention[] = [];
     for (const m of (ms.data ?? []) as { id: string; title: string; due_date: string; is_major: boolean }[])
@@ -60,6 +68,14 @@ export function NotificationsButton({ compact }: { compact?: boolean }) {
       if (due && Date.parse(due) < Date.now()) out.push({ key: `c${c.id}`, text: `“${c.title}” (${c.id}) was due to publish ${c.publish_at ? when(c.publish_at) : c.planned_publish_date} and is still ${c.status}.`, href: `/os/campaigns?open=${c.id}`, tone: "red" });
       else if (c.status === "In review" && c.reviewer_person_id === me_) out.push({ key: `r${c.id}`, text: `“${c.title}” (${c.id}) is waiting for your review.`, href: `/os/campaigns?open=${c.id}`, tone: "amber" });
     }
+    for (const r of (reviews.data ?? []) as { id: string; title: string; last_submitted_at: string }[])
+      out.push({ key: `rv${r.id}`, text: `“${r.title}” (${r.id}) has waited more than 48 hours for your review.`, href: `/os/tasks/${r.id}`, tone: "red" });
+    for (const p of (follow.data ?? []) as { id: string; organisation: string; follow_up_date: string }[])
+      out.push({ key: `f${p.id}`, text: `Follow up with ${p.organisation} (${p.id}): due ${p.follow_up_date}.`, href: `/os/partnerships?open=${p.id}`, tone: p.follow_up_date < today ? "red" : "amber" });
+    for (const p of (escal.data ?? []) as { id: string; organisation: string; follow_up_date: string }[])
+      out.push({ key: `e${p.id}`, text: `${p.organisation} (${p.id}): follow-up was due ${p.follow_up_date}, more than 3 days ago.`, href: `/os/partnerships?open=${p.id}`, tone: "red" });
+    for (const c of (posted.data ?? []) as { id: string; title: string; actual_publish_date: string; os_content_results: unknown[] | null }[])
+      if (!c.os_content_results?.length) out.push({ key: `p${c.id}`, text: `“${c.title}” (${c.id}) has been live since ${c.actual_publish_date}. Record its results.`, href: `/os/content/${c.id}`, tone: "amber" });
     // Clashes in my own next seven days (timed items only).
     const blocks = busyBlocks((busy.data ?? []) as BusyRow[], now, soon).filter((b) => !b.all_day).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
     for (let i = 0; i < blocks.length; i++) for (let j = i + 1; j < blocks.length && blocks[j].starts_at < blocks[i].ends_at; j++) {
@@ -68,7 +84,7 @@ export function NotificationsButton({ compact }: { compact?: boolean }) {
       out.push({ key: `x${a.ref_id}${a.starts_at}${b.ref_id}`, text: `Clash on ${when(b.starts_at)}: “${a.title}” and “${b.title}”.`, href: a.source === "event" && a.ref_id ? `/os/calendar?event=${a.ref_id}` : `/os/calendar?view=day&d=${zonedParts(b.starts_at, DEFAULT_TZ).date}`, tone: "red" });
     }
     setAttention(out.slice(0, 30));
-  }, [supabase, me.person.id]);
+  }, [supabase, me.person.id, me.divisions]);
   useEffect(() => { if (open) loadAttention(); }, [open, loadAttention]);
 
   const markAll = async () => {
