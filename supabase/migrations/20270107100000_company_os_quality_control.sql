@@ -857,6 +857,19 @@ create or replace function os_private.search_state(s text) returns text language
     else 'open' end
 $$;
 
+-- Work in review is still open work: the Open and Overdue filters and the ranking keep including it.
+do $$
+declare fn record; def text;
+begin
+  for fn in select p.oid from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.prosrc like '%os_search_index i%' and p.prosrc like '%and i.state = $8%' loop
+    def := pg_get_functiondef(fn.oid);
+    def := replace(def, 'and i.state = $8''', 'and (i.state = $8 or ($8 = ''''open'''' and i.state = ''''review''''))''');
+    def := replace(def, 'i.state in (''''open'''', ''''blocked'''')', 'i.state in (''''open'''', ''''review'''', ''''blocked'''')');
+    def := replace(def, 'when ''''open'''' then 2 when ''''blocked'''' then 2', 'when ''''open'''' then 2 when ''''review'''' then 2 when ''''blocked'''' then 2');
+    execute def;
+  end loop;
+end $$;
+
 do $$ begin
   if to_regclass('public.os_search_index') is not null then
     execute $f$

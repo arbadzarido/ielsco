@@ -505,7 +505,7 @@ function ResultRow({ hit, active, query, expanded, related, onOpen, onToggle }: 
   onOpen: (href: string, newTab: boolean) => void; onToggle: () => void;
 }) {
   const Icon = ICON[hit.entity_type] ?? FileText;
-  const overdue = hit.due_date && hit.due_date < todayJakarta() && (hit.state === "open" || hit.state === "blocked");
+  const overdue = hit.due_date && hit.due_date < todayJakarta() && ["open", "review", "blocked"].includes(hit.state ?? "");
   const meta = [TYPE_LABEL[hit.entity_type] ?? hit.entity_type, hit.company_code ? COMPANY_LABEL[hit.company_code] ?? hit.company_code : null, hit.division_name, hit.project_name && hit.entity_type !== "project" ? hit.project_name : null].filter(Boolean);
   const canRelate = ["project", "task", "assignment", "report", "person", "document", "partnership", "division"].includes(hit.entity_type);
   const fileLabel = hit.file_type ? FILE_TYPES.find((f) => f.key === hit.file_type)?.label : null;

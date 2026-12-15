@@ -5,6 +5,7 @@
 // decide what is allowed; a refused edit puts the row back and says why. Used by /os/tasks, division workspaces and
 // project dashboards (with fixed filters).
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Fragment, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, Plus, Search } from "lucide-react";
 import { useOsMe } from "@/components/os/OsProvider";
@@ -42,6 +43,7 @@ export function TaskGrid({ view = "all", fixed = {}, initialGroup, compact = fal
   view?: string; fixed?: TaskFilter; initialGroup?: GroupKey; compact?: boolean; testId?: string; showViewHint?: boolean;
 }) {
   const { me, supabase } = useOsMe();
+  const router = useRouter();
   const dir = useDirectory();
   const defCompany = useDefaultCompany();
   const people = dir?.peopleById ?? new Map();
@@ -87,6 +89,8 @@ export function TaskGrid({ view = "all", fixed = {}, initialGroup, compact = fal
   const groups = groupTasks(rows, group, label);
 
   async function save(t: Row, patch: Partial<Row>) {
+    // In Review carries a question for the reviewer, so it is asked on the task itself.
+    if (patch.status === "In Review" && t.status !== "In Review") return router.push(`/os/tasks/${t.id}?review=1`);
     setErr(null);
     setRowErr((e) => { const n = { ...e }; delete n[t.id]; return n; });
     setPatches((p) => ({ ...p, [t.id]: { ...(p[t.id] ?? {}), ...patch } }));

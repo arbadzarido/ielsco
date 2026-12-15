@@ -46,8 +46,8 @@ export const FILE_TYPES: { key: string; label: string }[] = [
   { key: "pptx", label: "PowerPoint (PPTX)" }, { key: "gdoc", label: "Google Docs" }, { key: "gsheet", label: "Google Sheets" },
   { key: "gslides", label: "Google Slides" }, { key: "other", label: "Other files" },
 ];
-export type SearchState = "open" | "blocked" | "closed" | "draft";
-export const STATE_LABEL: Record<SearchState, string> = { open: "Open / in progress", blocked: "Blocked or on hold", closed: "Done or closed", draft: "Draft or proposed" };
+export type SearchState = "open" | "review" | "blocked" | "closed" | "draft";
+export const STATE_LABEL: Record<SearchState, string> = { open: "Open / in progress", review: "In review", blocked: "Blocked or on hold", closed: "Done or closed", draft: "Draft or proposed" };
 
 // ── Vocabulary ────────────────────────────────────────────────────────────────────────────────────────────────────────
 // Words that name a category. Plural and common variants included. "people" is a category, not a division.
@@ -100,7 +100,7 @@ const STATE_WORDS: Record<string, SearchState | "overdue"> = {
   overdue: "overdue", late: "overdue", terlambat: "overdue", selesai: "closed", blocked: "blocked", stuck: "blocked", "on hold": "blocked",
   done: "closed", completed: "closed", finished: "closed", closed: "closed",
   open: "open", active: "open", pending: "open", ongoing: "open", "in progress": "open", "to do": "open",
-  draft: "draft", drafts: "draft", proposed: "draft",
+  draft: "draft", drafts: "draft", proposed: "draft", "in review": "review", "waiting for review": "review", "under review": "review", "awaiting review": "review",
 };
 const TIME_WORDS = ["today", "tomorrow", "yesterday", "this week", "next week", "last week", "this month", "next month", "last month"] as const;
 type TimeWord = (typeof TIME_WORDS)[number];

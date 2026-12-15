@@ -65,7 +65,8 @@ export default function AssignmentsPage() {
   const members = useQuery<{ person_id: string; division_id: string; is_manager: boolean }[]>((s) => s.from("os_person_divisions").select("person_id, division_id, is_manager"), []);
   const settings = useMemo(() => mergeSettings(settingsQ.data ?? {}), [settingsQ.data]);
   const capacity = useMemo(() => new Map((cap.data ?? []).map((c) => [c.person_id, Number(c.target_points)])), [cap.data]);
-  const reload = () => { board.reload(); tasks.reload(); };
+  const waiting = useQuery<{ id: number }[]>((s) => s.from("os_task_submissions").select("id").eq("status", "submitted").contains("reviewers", [me.person.id]), [me.person.id]);
+  const reload = () => { board.reload(); tasks.reload(); waiting.reload(); };
   const [planDiv, setPlanDiv] = useState<string | null>(null);
 
   const canSeeOthers = scope.isAdmin || scope.isManager;
@@ -74,7 +75,7 @@ export default function AssignmentsPage() {
     for (const m of members.data ?? []) if (scope.isAdmin || scope.managed.has(m.division_id)) ids.add(m.person_id);
     return [...ids].map((id) => ({ id, label: personLabel(dir?.peopleById ?? new Map(), id) })).sort((a, b) => a.label.localeCompare(b.label));
   }, [members.data, scope, dir]);
-  const reviewCount = (board.data ?? []).filter((r) => r.review_state === "submitted" && r.current_reviewer === me.person.id).length
+  const reviewCount = (waiting.data?.length ?? 0)
     + (tasks.data ?? []).filter((t) => t.proposal_state === "proposed" && (scope.isAdmin || (t.division_id && scope.managed.has(t.division_id)))).length;
   const whoForMine = tab === "mine" && filters.person && canSeeOthers ? filters.person : me.person.id;
 
@@ -94,7 +95,7 @@ export default function AssignmentsPage() {
           {tab === "mine" && <MyWorkView tasks={tasks.data ?? []} period={period} today={today} filters={filters} settings={settings} personId={whoForMine} reload={reload} />}
           {tab === "assignments" && <AssignmentsView board={board.data ?? []} period={period} today={today} filters={filters} />}
           {tab === "reports" && <ReportsView board={board.data ?? []} tasks={tasks.data ?? []} period={period} today={today} filters={filters} reportsAvailable />}
-          {tab === "reviews" && <ReviewsView board={board.data ?? []} tasks={tasks.data ?? []} period={period} today={today} filters={filters} settings={settings} reload={reload} />}
+          {tab === "reviews" && <ReviewsView board={board.data ?? []} tasks={tasks.data ?? []} period={period} today={today} filters={filters} reload={reload} />}
         </>
       )}
       <PlanSheet division={planDiv} onClose={() => setPlanDiv(null)} tasks={tasks.data ?? []} period={period} today={today} onCreated={reload} />

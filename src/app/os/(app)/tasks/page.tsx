@@ -89,6 +89,9 @@ function LegacyTasks({ forced }: { forced: string }) {
 
   async function move(t: TaskRow, next: string) {
     setErr(null);
+    if (next === t.status) return;
+    // In Review carries a question for the reviewer, so it is asked on the task itself.
+    if (next === "In Review") return router.push(`/os/tasks/${t.id}?review=1`);
     const { data, error } = await supabase.from("os_tasks").update({ status: next }).eq("id", t.id).select("id").maybeSingle();
     if (error || !data) setErr(error ? friendlyError(error.message) : "You can't move this task.");
     tasks.reload();
