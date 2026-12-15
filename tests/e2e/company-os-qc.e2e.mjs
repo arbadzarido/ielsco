@@ -2,7 +2,7 @@
 // queue, notification, revision and acceptance; a manager's question to both founders; a task that needs review before
 // done; sources of truth with a draft labelled and a conflict shown; the queues, quality figures and search. 360 px too.
 //
-// Runs on the stack in tests/e2e/company-os/README.md with every Company OS migration applied (quality_control included).
+// Runs on the stack in tests/e2e/company-os/README.md with every Company OS migration applied (20270106100000 included).
 // On Windows set E2E_PSQL to psql.exe and PGPORT to the scratch cluster's port; elsewhere `sudo -u postgres psql`.
 // Usage: node tests/e2e/company-os-qc.e2e.mjs [screenshot dir]
 import { execFileSync } from "node:child_process";
@@ -72,10 +72,10 @@ const manager = await signIn({ email: "wm.growthlead@ielsco.test" });
 
 // ── 1. Direct Done ───────────────────────────────────────────────────────────────────────────────────────────────────
 await go(member, "/os/tasks/TSK-0961");
-await status(member).selectOption("Done"); await settle(member);
+await status(member).selectOption("Done"); await member.getByTestId("os-review-panel").getByText("Done directly").waitFor({ timeout: 15000 }).catch(() => {});
 check("a member sets their task to Done with no approval", state("TSK-0961") === "Done|none|direct", state("TSK-0961"));
 check("…nobody is notified", notes("PPL-0051", "TSK-0961") === 0 && notes("PPL-0001", "TSK-0961") === 0);
-check("…and the task says who finished it and how", (await member.getByTestId("os-review-panel").innerText()).includes("Done directly") && (await member.locator("aside").innerText()).includes("marked done by Gilang"));
+check("…and the task says who finished it and how", (await member.getByTestId("os-review-panel").innerText()).includes("Done directly") && (await member.locator("aside").last().innerText()).includes("marked done by Gilang"));
 
 // ── 2. Request review from the status menu ───────────────────────────────────────────────────────────────────────────
 await go(member, "/os/tasks/TSK-0962");
@@ -150,10 +150,11 @@ await manager.getByLabel("How is it decided?").selectOption("any");
 await manager.screenshot({ path: `${OUT}/qc-04-founders.png` });
 await manager.getByTestId("os-qc-send").click(); await settle(manager);
 check("both founders get one notification each", notes("PPL-0001", "TSK-0963", "review_requested") === 1 && notes("PPL-0002", "TSK-0963", "review_requested") === 1);
-const founder = await signIn({ email: "founder@ielsco.test" });
+const founder = await signIn({ email: "founder@ielsco.test", aal2: true });
 await go(founder, "/os/assignments?tab=reviews");
 const fq = await founder.getByTestId("os-qc-queues").innerText();
 check("the founder queue shows the request and the other founder's status", fq.includes("Founder review") && fq.includes("scholarships or with the school visits") && fq.includes("Sena: no response yet"), fq.slice(0, 600));
+check("a founder sees every open review", fq.includes("All open"));
 await founder.getByTestId("os-qc-metrics").locator("summary").click(); await settle(founder);
 const figures = await founder.getByTestId("os-qc-metrics").innerText();
 check("quality figures come with careful wording", figures.includes("Done directly") && figures.includes("unclear instructions"), figures.slice(0, 300));
@@ -188,7 +189,7 @@ await member.getByTestId("os-qc-send").click(); await settle(member);
 await go(member, "/os"); await member.keyboard.press("Control+K"); await member.getByTestId("os-search-input").fill("tasks in review"); await settle(member, 900);
 check("search understands “tasks in review”", (await member.getByTestId("os-search-results").innerText()).includes("Publish the parent consent wording"), (await member.getByTestId("os-search").innerText()).slice(0, 400));
 await go(member, "/os/help?a=quality-control");
-check("the Help Center explains when to ask for a review", (await member.locator("main").innerText()).includes("Nobody is notified and nobody has to approve it"));
+check("the Help Center explains when to ask for a review", (await member.locator("body").innerText()).includes("Nobody is notified and nobody has to approve it"));
 
 // ── 7. 360 px ────────────────────────────────────────────────────────────────────────────────────────────────────────
 const phone = await signIn({ email: "wm.growthlead@ielsco.test" }, { width: 360, height: 740 });

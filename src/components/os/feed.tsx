@@ -52,7 +52,8 @@ export function EntityFeed({ type, id }: { type: string; id: string }) {
   const describe = (a: Activity) => {
     if (a.action === "insert") return "created this";
     if (a.action === "delete") return "deleted this";
-    const keys = Object.keys(a.changes ?? {});
+    // Bookkeeping the review engine keeps next to the status says nothing to a reader.
+    const keys = Object.keys(a.changes ?? {}).filter((k, _, all) => !all.includes("status") || !["qc_reviewers", "review_state", "review_step", "submitted_at", "started_at", "approved_at", "completed_at", "completed_by", "completion_path"].includes(k));
     return keys.length ? `changed ${keys.map((k) => {
       const c = a.changes[k];
       const val = (v: unknown) => (k.endsWith("person_id") ? personLabel(people, v as string) : v === null ? "none" : String(v));

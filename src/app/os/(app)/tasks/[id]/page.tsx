@@ -136,7 +136,7 @@ export default function TaskPage({ params }: { params: Promise<{ id: string }> }
               { label: "Sensitivity", value: <StatusBadge value={t.sensitivity} /> },
               { label: "Division", value: t.division_id ? dir?.divisionById.get(t.division_id)?.name ?? t.division_id : "Company-wide" },
               { label: "Created", value: fmtDateTime(t.created_at) },
-              { label: "Completed", value: t.completed_at ? <span>{fmtDateTime(t.completed_at)}{t.completed_by && <span className="block text-xs text-[#66768A]">{t.completion_path === "review" ? "accepted" : "marked done"} by {personLabel(people, t.completed_by)}</span>}</span> : "—" },
+              { label: "Completed", value: t.completed_at ? <span>{fmtDateTime(t.completed_at)}{t.completed_by && <span className="block text-xs text-[#66768A]">{t.completion_path === "review" ? `done by ${personLabel(people, t.completed_by)}, accepted after review` : `marked done by ${personLabel(people, t.completed_by)}`}</span>}</span> : "—" },
             ]} />
           </section>
           <section className={cn(panel, "p-4")}>

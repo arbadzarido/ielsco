@@ -13,13 +13,14 @@ import { fmtDateTime, personLabel } from "@/lib/os/meta";
 import { divisionById } from "@/lib/os/org";
 import { cn } from "@/lib/utils";
 
-export interface QueueTask { id: string; title: string; status: string; priority: string; division_id: string | null; project_id: string | null; owner_person_id: string | null }
+export interface QueueTask { id: string; title: string; status: string; priority: string; division_id?: string | null; project_id?: string | null; owner_person_id?: string | null; reviewer_person_id?: string | null }
 type Queue = "inbox" | "asked" | "team" | "closed";
 const DAYS = 90;
 
 export function ReviewQueues({ tasks, division, person, search, period }: { tasks: QueueTask[]; division: string; person: string; search: string; period: { start: string; end: string; label: string } }) {
   const { supabase, me } = useOsMe();
   const scope = useMyScope();
+  const lead = scope.isAdmin; // a founder signed in with two-step verification
   const dir = useDirectory();
   const name = (id: string | null) => personLabel(dir?.peopleById ?? new Map(), id, "—");
   const [queue, setQueue] = useState<Queue>("inbox");
@@ -42,7 +43,7 @@ export function ReviewQueues({ tasks, division, person, search, period }: { task
   const isMine = (r: ReviewRequest) => r.submitter_person_id === me.person.id;
   const forMe = (r: ReviewRequest) => !isMine(r) && (r.reviewers.includes(me.person.id) || (scope.isFounder && r.reviewers.some((x) => founders.has(x))));
   const revising = (r: ReviewRequest) => r.status === "revision_requested" && latest.get(r.task_id) === r.round && !["Done", "Cancelled"].includes(byId.get(r.task_id)?.status ?? "Done");
-  const teamRow = (r: ReviewRequest) => scope.isAdmin || scope.managed.has(byId.get(r.task_id)?.division_id ?? "") || r.reviewers.includes(me.person.id) || r.reviewer_person_id === me.person.id;
+  const teamRow = (r: ReviewRequest) => lead || scope.managed.has(byId.get(r.task_id)?.division_id ?? "") || r.reviewers.includes(me.person.id) || r.reviewer_person_id === me.person.id;
 
   const keep = (r: ReviewRequest) => {
     const t = byId.get(r.task_id);
@@ -59,11 +60,11 @@ export function ReviewQueues({ tasks, division, person, search, period }: { task
   };
   const tabs: { key: Queue; label: string }[] = [
     { key: "inbox", label: scope.isFounder ? "Founder review" : "Waiting for me" }, { key: "asked", label: "I asked" },
-    ...(scope.isAdmin || scope.isManager ? [{ key: "team" as const, label: scope.isAdmin ? "All open" : "My team" }] : []), { key: "closed", label: "Decided" },
+    ...(lead || scope.isManager ? [{ key: "team" as const, label: lead ? "All open" : "My team" }] : []), { key: "closed", label: "Decided" },
   ];
   const rows = sets[queue].filter((r) => !only || (only === "overdue" ? isOverdue(r) : only === "revision" ? r.status === "revision_requested" : only === "escalated" ? r.escalation_level > 0 : r.status === only));
   // Moved to In Review before questions existed: the reviewer still needs to look, and the owner can ask properly.
-  const legacy = queue === "inbox" ? tasks.filter((t) => t.status === "In Review" && (t as { reviewer_person_id?: string | null }).reviewer_person_id === me.person.id && !open.some((r) => r.task_id === t.id)) : [];
+  const legacy = queue === "inbox" ? tasks.filter((t) => t.status === "In Review" && t.reviewer_person_id === me.person.id && !open.some((r) => r.task_id === t.id)) : [];
 
   if (reqs.loading && !reqs.data) return <Loading />;
   return (
@@ -100,7 +101,7 @@ export function ReviewQueues({ tasks, division, person, search, period }: { task
                         <Badge tone={late ? "red" : REQUEST_STATUS[r.status]?.tone ?? "neutral"}>{late ? "Overdue" : REQUEST_STATUS[r.status]?.label ?? r.status}</Badge>
                       </span>
                     </span>
-                    <span className={cn("mt-1 block text-xs", muted)}>{t?.title ?? r.task_id}{where ? ` · ${where}` : ""}{files ? ` · ${files} link${files === 1 ? "" : "s"} or files` : ""}</span>
+                    <span className={cn("mt-1 block text-xs", muted)}>{t?.title ?? r.task_id}{where ? ` · ${where}` : ""}{files ? ` · ${files} attached` : ""}</span>
                     <span className={cn("mt-0.5 block text-xs", muted)}>{isMine(r) ? "You" : name(r.submitter_person_id)} asked {fmtDateTime(r.submitted_at)}{r.status === "submitted" && r.due_at ? ` · due ${fmtDateTime(r.due_at)}` : ""}</span>
                     {r.status === "submitted" ? (
                       <span className={cn("mt-0.5 block text-xs", muted)}>{queue === "inbox" && answered(r) ? "You responded. " : ""}{others.length ? others.map((x) => `${name(x.person)}: ${x.label.toLowerCase()}`).join(" · ") : ""}</span>
@@ -116,10 +117,10 @@ export function ReviewQueues({ tasks, division, person, search, period }: { task
       {legacy.length > 0 && (
         <Section title={`In review without a question (${legacy.length})`}>
           <p className={cn("mb-2 text-xs", muted)}>Sent before reviews needed a question. Open the task, or ask the owner to request the review again.</p>
-          <ul className={cn(panel, "divide-y divide-[#EEF1F5] text-sm")}>{legacy.map((t) => <li key={t.id} className="flex flex-wrap gap-x-3 px-3 py-2"><Link href={`/os/tasks/${t.id}`} className={cn(linkCls, "min-w-0 flex-1 font-normal")}>{t.title}</Link><span className={cn("text-xs", muted)}>{name(t.owner_person_id)}</span></li>)}</ul>
+          <ul className={cn(panel, "divide-y divide-[#EEF1F5] text-sm")}>{legacy.map((t) => <li key={t.id} className="flex flex-wrap gap-x-3 px-3 py-2"><Link href={`/os/tasks/${t.id}`} className={cn(linkCls, "min-w-0 flex-1 font-normal")}>{t.title}</Link><span className={cn("text-xs", muted)}>{name(t.owner_person_id ?? null)}</span></li>)}</ul>
         </Section>
       )}
-      {(scope.isAdmin || scope.isManager) && <QualityFigures period={period} />}
+      {(lead || scope.isManager) && <QualityFigures period={period} />}
     </div>
   );
 }

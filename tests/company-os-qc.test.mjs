@@ -10,7 +10,7 @@ test("vague review requests are refused, specific questions pass", () => {
 });
 
 test("the form and the database use the same list of vague phrases", () => {
-  const sql = readFileSync(new URL("../supabase/migrations/20270107100000_company_os_quality_control.sql", import.meta.url), "utf8");
+  const sql = readFileSync(new URL("../supabase/migrations/20270106100000_company_os_quality_control.sql", import.meta.url), "utf8");
   const ts = readFileSync(new URL("../src/lib/os/qc.ts", import.meta.url), "utf8");
   const inSql = /!~\s*'(\^.*\$)'/.exec(sql)[1], inTs = /const VAGUE = \/(.*)\/;/.exec(ts)[1];
   assert.equal(inTs, inSql);

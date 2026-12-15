@@ -7,7 +7,7 @@ import { useState } from "react";
 import { ClipboardCheck, ExternalLink } from "lucide-react";
 import { useOsMe } from "@/components/os/OsProvider";
 import { announceDataChanged, useDirectory, useQuery } from "@/components/os/data";
-import { Badge, ErrorLine, btn, btnGhost, btnPrimary, input, linkCls, muted, panel } from "@/components/os/ui";
+import { Badge, ErrorLine, btn, btnGhost, input, linkCls, muted, panel } from "@/components/os/ui";
 import { ReviewActions } from "./ReviewActions";
 import { EVENT_COLUMNS, REQUEST_COLUMNS, REQUEST_STATUS, eventText, isOverdue, modeLabel, reviewError, reviewerInput, sourceHref, type ReviewEvent, type ReviewRequest, type SourceRef } from "@/lib/os/qc";
 import { fmtDateTime, personLabel } from "@/lib/os/meta";

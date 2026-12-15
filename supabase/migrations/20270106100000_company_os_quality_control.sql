@@ -288,6 +288,7 @@ begin
     select 'document'::text as kind, x.id, x.title, x.status,
       case
         when x.old then 7
+        when x.status in ('Draft', 'In Review') then 5
         when x.cls = 'reference' or x.doc_type = 'REF' then 6
         when x.cls = 'template' then 3
         when x.cls = 'record' and x.doc_type in ('MIN', 'MOM') then 4
@@ -317,7 +318,7 @@ begin
               when r.tier = 5 and exists (select 1 from ranked a where a.tier between 1 and 4 and a.doc_type = r.doc_type and a.scope = r.scope)
                 then 'A newer draft: the approved version still applies until this one is approved' end,
          case when r.tier between 1 and 3 and r.doc_type in ('GOV', 'POL', 'PLN') and r.direct and (select count(*) from ranked b where b.direct and b.tier = r.tier and b.doc_type = r.doc_type and b.scope = r.scope) > 1
-              then 'Two or more approved ' || r.doc_type || ' documents apply here: confirm which one is current before deciding' end,
+              then 'Two or more approved ' || case r.doc_type when 'GOV' then 'governance documents' when 'POL' then 'policies' else 'plans' end || ' apply here: confirm which one is current before deciding' end,
          r.direct
     from ranked r
   union all

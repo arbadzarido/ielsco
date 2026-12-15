@@ -1,4 +1,4 @@
-// Company OS quality control (20270107100000) on real Postgres: the two ways to finish work, who reviews, who is told,
+// Company OS quality control (20270106100000) on real Postgres: the two ways to finish work, who reviews, who is told,
 // and what is refused. Needs a database with every migration applied. One transaction, rolled back at the end.
 //   DATABASE_URL=postgres://postgres@127.0.0.1:5432/os_test node tests/db/company-os-qc.pg.mjs
 import pg from "pg";
