@@ -319,7 +319,8 @@ function DivisionList({ collapsed, onNavigate, current }: { collapsed: boolean; 
           </li>
         ))}
         <li data-tour="requests"><NavLink href="/os/requests" label="Requests" icon={Inbox} on={pathname.startsWith("/os/requests")} collapsed={false} onNavigate={onNavigate} testId="os-requests-link" /></li>
-        <li><NavLink href="/os/finance" label="Expenses and income" icon={Wallet} on={pathname.startsWith("/os/finance")} collapsed={false} onNavigate={onNavigate} testId="os-money-link" /></li>
+        <li><NavLink href="/os/finance" label="Expenses and income" icon={Wallet} on={pathname.startsWith("/os/finance") && !pathname.startsWith("/os/finance/center")} collapsed={false} onNavigate={onNavigate} testId="os-money-link" /></li>
+        {mine.some((w) => w.code === "FIN") && <li><NavLink href="/os/finance/center" label="Financial Command Center" icon={LineChart} on={pathname.startsWith("/os/finance/center")} collapsed={false} onNavigate={onNavigate} testId="os-fpa-link" /></li>}
         <li><NavLink href="/os/access" label="Access requests" icon={KeyRound} on={pathname.startsWith("/os/access")} collapsed={false} onNavigate={onNavigate} testId="os-access-link" /></li>
       </ul>
     </div>
