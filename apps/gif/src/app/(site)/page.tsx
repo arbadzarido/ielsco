@@ -38,11 +38,11 @@ export default async function Home() {
         <div className="wrap inner">
           <Image className="mark" src="/brand/gif-logo.png" alt="Global Impact Fellowship" width={238} height={87} priority />
           <p className="status">Self-Funded registration is open</p>
-          <h1 id="hero-heading">Build a project. Cross three countries. <span className="accent">Pitch it in Bangkok.</span></h1>
+          <h1 id="hero-heading">Build a project. Cross three countries. <span className="accent">Pitch it in Thailand.</span></h1>
           <div className="hero-prize" data-testid="hero-prize">
             <span className="kick">Compete for a share of</span>
             <span className="amt">USD {COMPETITION.prizePoolUsd.toLocaleString("en-US")}</span>
-            <span className="lbl">total prize pool · Grand Finale in Bangkok</span>
+            <span className="lbl">total prize pool · Grand Finale in Thailand</span>
           </div>
           <p className="eyebrow">27 July – 3 August 2027 · Singapore → Malaysia → Thailand</p>
           <div className="btn-row">
@@ -67,7 +67,7 @@ export default async function Home() {
             <div><dt>Days on the road</dt><dd>8</dd></div>
             <div><dt>Countries</dt><dd>3</dd></div>
             <div><dt>Competition stages</dt><dd>3</dd></div>
-            <div><dt>Finalists in Bangkok</dt><dd>{COMPETITION.finalists}</dd></div>
+            <div><dt>Finalists in Thailand</dt><dd>{COMPETITION.finalists}</dd></div>
           </dl>
         </div>
       </section>
@@ -82,12 +82,12 @@ export default async function Home() {
               const st = stageOf[d.country];
               return (
                 <li className="dest" key={d.country}>
-                  <div className="ph"><Image src={d.photo.src} alt={d.photo.alt} fill sizes="(min-width: 900px) 33vw, 100vw" style={{ objectPosition: ("focus" in d.photo && d.photo.focus) || "50% 50%" }} /></div>
-                  <span className="photo-credit">{d.photo.credit.author} · {d.photo.credit.license}</span>
+                  {d.photo && <div className="ph"><Image src={d.photo.src} alt={d.photo.alt} fill sizes="(min-width: 900px) 33vw, 100vw" style={{ objectPosition: ("focus" in d.photo && d.photo.focus) || "50% 50%" }} /></div>}
+                  {d.photo && <span className="photo-credit">{d.photo.credit.author} · {d.photo.credit.license}</span>}
                   <span className="dest-num" aria-hidden="true">{d.stop}</span>
                   <div className="body">
                     <h3><span className="flag" aria-hidden="true">{d.flag}</span>{d.country}</h3>
-                    <span className="where">{d.place}, {d.city}</span>
+                    {d.place && <span className="where">{d.place}, {d.city}</span>}
                     {st && (
                       <div className="dest-stage">
                         <span className="lbl">Stage {String(st.n).padStart(2, "0")} · {st.weight}%</span>
@@ -108,8 +108,8 @@ export default async function Home() {
           <div className="finale-top">
             <div>
               <Eyebrow>Grand Finale · Day {COMPETITION.finale.day}</Eyebrow>
-              <h2>The Top {COMPETITION.finalists} take the stage in Bangkok.</h2>
-              <ul className="finale-date" aria-label="Grand Finale"><li>2 August 2027</li><li>{COMPETITION.finale.city}, {COMPETITION.finale.country}</li><li>Planned open to the public</li></ul>
+              <h2>The Top {COMPETITION.finalists} take the stage in Thailand.</h2>
+              <ul className="finale-date" aria-label="Grand Finale"><li>2 August 2027</li><li>{COMPETITION.finale.country}</li><li>Planned open to the public</li></ul>
             </div>
             <ul className="finale-parts-mini">
               <li><b>Main stage</b>Live pitches to the public, guests and judges.</li>

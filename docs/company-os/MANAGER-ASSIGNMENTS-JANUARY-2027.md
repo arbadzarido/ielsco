@@ -17,7 +17,7 @@ Each assignment is loaded into Company OS as one task (`assignment_key jan-sprin
 **Deliverables:**
 1. **GIF funnel report, every Mon/Wed/Fri from 16 Dec:** drafts, submitted, deposits paid, deposits verified, seats left, cash received. Taken from the GIF admin and entered in the sprint dashboard.
 2. **Info-session run sheet + registration form by 20 Dec.** First session Sat 10 Jan 19:00 WIB, second Sat 24 Jan.
-3. **Vendor quote list by 10 Jan** (accommodation per city, coach Singapore → Malaysia, flight Malaysia → Bangkok, venues), with at least 2 quotes per line. This is the input to the GIF cost budget (with Farrel, due 31 Jan).
+3. **Vendor quote list by 10 Jan** (accommodation per city, coach Singapore → Malaysia, Malaysia → Hat Yai transport (coach or flight, not decided), venues), with at least 2 quotes per line. This is the input to the GIF cost budget (with Farrel, due 31 Jan).
 4. **Run the Weekly Operating Review every Friday** (agenda: numbers, blockers, next 3 actions per division).
 
 **KPIs:** funnel report on time 100%; 2 info sessions held; ≥ 2 quotes for each major cost line by 10 Jan.

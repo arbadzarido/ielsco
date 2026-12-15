@@ -17,7 +17,7 @@ export default async function SelfFunded() {
   const apply = applyHref("self_funded");
   return (
     <>
-      <PageHero eyebrow="Self-Funded · GIF Summer 2027" title="Secure your place on the route to Bangkok."
+      <PageHero eyebrow="Self-Funded · GIF Summer 2027" title="Secure your place on the route to Thailand."
         lead={`No essay, deck or video. Pay a deposit you choose; the first ${s.slots.self_funded_early} verified delegates get the Super Early Bird fee.`}>
         <div className="btn-row"><a className="btn btn-sky" href={apply} data-track="pathway_select" data-pathway="self_funded">Register now</a></div>
       </PageHero>
@@ -50,7 +50,7 @@ export default async function SelfFunded() {
           <div className="item"><Eyebrow>Seats</Eyebrow><h3>{selfFundedCap(s)} Self-Funded places.</h3>
             <p className="muted" style={{ marginTop: 12 }}>Confirmed in the order deposits are verified. Registration closes when they are taken.</p></div>
           <div className="item"><Eyebrow>What you take part in</Eyebrow><h3>The full programme and competition.</h3>
-            <p className="muted" style={{ marginTop: 12 }}>All three stages and the Grand Finale in Bangkok for the Top {COMPETITION.finalists}. <Link href="/competition">How it works</Link>.</p></div>
+            <p className="muted" style={{ marginTop: 12 }}>All three stages and the Grand Finale in Thailand for the Top {COMPETITION.finalists}. <Link href="/competition">How it works</Link>.</p></div>
           <div className="item" data-testid="fee-covers"><Eyebrow>What the fee covers</Eyebrow><h3>{s.awards.self_funded_includes?.length ? "Included in your fee." : "Ask for the full list before you pay."}</h3>
             {s.awards.self_funded_includes?.length
               ? <><ul className="muted" style={{ marginTop: 12 }}>{s.awards.self_funded_includes.map((x) => <li key={x}>{x}</li>)}</ul>

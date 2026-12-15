@@ -8,7 +8,7 @@
 - **Older registrations.** Fees already recorded at USD 899 / IDR 14,999,000 are not raised. They too are lowered to USD 799 / IDR 13,000,000 if they get a Super Early Bird place.
 - **Competition.** USD 5,000 is the total prize pool, shared by four award levels (1 Grand, 2 Gold, 3 Silver, 4 Bronze) and ten recipients from the Top 10.
   - Stage weights: Singapore 25%, Malaysia 35%, Thailand 40%.
-  - Grand Finale on Day 7, 2 August 2027, in Bangkok, at the Global Impact Conference & Innovation Expo: main-stage pitching plus innovation booths.
+  - Grand Finale on Day 7, 2 August 2027, in Thailand (no city in public wording, founder 15 Dec 2026), at the Global Impact Conference & Innovation Expo: main-stage pitching plus innovation booths.
 - **Hidden pathways.** Fully Funded and Mentoring are not promoted.
   - They are out of the navigation, home page, sitemap, public FAQ, application chooser, ielsco.com GIF feature and popup, and the IELSco Dashboard chooser.
   - Their pages and registrations still work for anyone with a direct link, and the pages are `noindex`.

@@ -22,7 +22,7 @@ Gradients: `--gif-grad-night` (160°, Nightfall → deep Nightfall), `--gif-glow
 ## Photographs
 
 All destination and campus photographs are genuine photographs from Wikimedia Commons, downloaded on 21 Nov 2026 as 1920px
-renditions and converted to WebP (`apps/gif/public/places`). Changes: resized and converted, Wat Arun cropped to the temple, and
+renditions and converted to WebP (`apps/gif/public/places`). Changes: resized and converted, and
 (since 25 Nov 2026) shown in black and white with a dark overlay on the site (CSS filter; the files keep their colour). Adapted CC BY-SA photographs remain under CC BY-SA. Attribution is shown on the photo,
 on `/photo-credits`, and below.
 
@@ -32,18 +32,16 @@ on `/photo-credits`, and below.
 | singapore-cbd-dusk.webp | Singapore CBD at dusk (closing call to action) | Basile Morin | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Skylines_of_the_Central_Business_District,_Singapore_at_dusk.jpg) |
 | singapore-merlion.webp | Merlion, Marina Bay | Diego Delso | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Merli%C3%B3n,_Marina_Bay,_Singapur,_2023-08-18,_DD_42-44_HDR.jpg) |
 | kuala-lumpur-petronas-towers.webp | Petronas Twin Towers at dusk | James Kerwin | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:The_Twins_SE_Asia_2019_(49171985716).jpg) |
-| bangkok-wat-arun-night.webp | Wat Arun at night (cropped) | Jonashtand | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:202307_Wat_Arun_at_night.jpg) |
 | campus-nus-university-town.webp | NUS University Town, Kent Ridge | Joshua Rommel Hayag Vargas | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:University_Town_Skyline_from_Northwest_Kent_Ridge_Campus,_National_University_of_Singapore,_February_2020.jpg) |
 | campus-um-dewan-tunku-canselor.webp | Dewan Tunku Canselor, Universiti Malaya | PeaceSeekers | CC BY 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Dewan_Tunku_Canselor_at_night.jpg) |
 | campus-utm-chancellor-building.webp | Sultan Ibrahim Chancellor Building, UTM | Chongkian | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Sultan_Ibrahim_Chancellor_Building.jpg) |
-| campus-chulalongkorn-auditorium.webp | Chulalongkorn University Auditorium | Supanut Arunoprayote | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Chulalongkorn_University_Auditorium.jpg) |
 
 The UTM photo is in the data set (`CAMPUS_PHOTOS`) but appears only if UTM is added to `settings.universities`. The
 planned-engagement list is a content decision and was not changed. The GIF 2026 delegate photos are IELSco's own.
 
 ## University logos: not used
 
-Official logos of NUS, Universiti Malaya, UTM and Chulalongkorn University are deliberately **not** used.
+Official logos of NUS, Universiti Malaya, UTM and Prince of Songkla University are deliberately **not** used.
 
 - Every campus visit is still "Planned engagement". A university's official mark next to a programme reads as partnership or
   endorsement.
