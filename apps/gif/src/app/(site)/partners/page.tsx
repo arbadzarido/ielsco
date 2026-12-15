@@ -9,7 +9,7 @@ import { Eyebrow, FinalCta, PageHero } from "@/components/Blocks";
 // (group pricing is a founder decision, so the page asks institutions to talk to us instead of quoting one).
 export const metadata: Metadata = {
   title: "For universities, schools and sponsors",
-  description: "Send a delegation or sponsor students for GIF Summer 2027: an 8-day, three-country social-impact competition from Singapore to Bangkok, 27 July – 3 August 2027. Official letters, invoices and programme documents provided.",
+  description: "Send a delegation or sponsor students for GIF Summer 2027: an 8-day, three-country social-impact competition from Singapore to Thailand, 27 July – 3 August 2027. Official letters, invoices and programme documents provided.",
 };
 
 const MAIL = (subject: string) => `mailto:hello@ielsco.com?subject=${encodeURIComponent(subject)}`;
@@ -19,7 +19,7 @@ export default function Partners() {
   return (
     <>
       <PageHero eyebrow="For institutions" title="Give your students a judged project on an international stage."
-        lead="GIF Summer 2027 is an 8-day competition across Singapore, Malaysia and Thailand. Students build a social-impact project, are scored at every stop, and the Top 10 pitch in Bangkok." />
+        lead="GIF Summer 2027 is an 8-day competition across Singapore, Malaysia and Thailand. Students build a social-impact project, are scored at every stop, and the Top 10 pitch in Thailand." />
 
       <section className="section">
         <div className="wrap grid split" style={{ alignItems: "start" }}>
@@ -52,7 +52,7 @@ export default function Partners() {
             </div>
             <div className="panel">
               <h3>Support the Grand Finale</h3>
-              <p>The Top 10 present at the {COMPETITION.finale.name} in {COMPETITION.finale.city} on 2 August 2027, planned to be open to the public. Talk to us about supporting the finale or the expo.</p>
+              <p>The Top 10 present at the {COMPETITION.finale.name} in {COMPETITION.finale.country} on 2 August 2027, planned to be open to the public. Talk to us about supporting the finale or the expo.</p>
               <p><a className="btn btn-primary" href={MAIL("GIF 2027: supporting the Grand Finale")}>Talk about the finale</a></p>
             </div>
           </div>

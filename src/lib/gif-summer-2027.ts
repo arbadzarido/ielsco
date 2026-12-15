@@ -24,7 +24,7 @@ export const GIF_PROGRAMME = {
   startsAt: "2027-07-27T00:00:00+07:00",
   endsAt: "2027-08-03T23:59:59+07:00",
   // Facts only (apps/gif content): eight days, three countries in that order, a project idea developed with peers and mentors.
-  description: "An eight-day international youth programme from Singapore through Malaysia to Thailand. Develop a social-impact project through a three-stage competition; ten finalists pitch and exhibit at the Grand Finale in Bangkok, with a USD 5,000 total prize pool.",
+  description: "An eight-day international youth programme from Singapore through Malaysia to Thailand. Develop a social-impact project through a three-stage competition; ten finalists pitch and exhibit at the Grand Finale in Thailand, with a USD 5,000 total prize pool.",
   logo: "/images/logos/events/gif.png", // official GIF logo (238×87, same file as gif.ielsco.com brand/gif-logo.png)
 } as const;
 

@@ -61,7 +61,7 @@ export function deadlines(s: Settings) {
     { to: s.dates.phase3_submit_close, label: "Phase 3 video submissions close in" },
     { to: s.dates.results, label: "Results are announced in" },
   ] : [];
-  return [...ff, { to: s.dates.programme_start, label: "GIF Summer 2027 starts in" }, { to: `${COMPETITION.finale.date}T09:00:00+07:00`, label: "The Grand Finale in Bangkok is in" }];
+  return [...ff, { to: s.dates.programme_start, label: "GIF Summer 2027 starts in" }, { to: `${COMPETITION.finale.date}T09:00:00+07:00`, label: "The Grand Finale in Thailand is in" }];
 }
 
 export function DeadlineStrip({ s }: { s: Settings }) {

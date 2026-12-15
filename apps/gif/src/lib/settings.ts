@@ -142,8 +142,8 @@ export const DEFAULT_SETTINGS: Settings = {
     // or vendor quotes yet, so they are listed as pending with a date (self_funded_pending), never as included.
     self_funded_includes: [
       "The full competition programme: Business Model Blueprint (Singapore) and the ASEAN Youth SDGs Semi-Final Pitching Battle (Malaysia), judged against the published criteria",
-      "For the Top 10: the Public Innovation Booth Expo & Live Demo and the Grand Finale in Bangkok",
-      "Attendance at the Global Impact Conference & Innovation Expo, Bangkok, 2 August 2027",
+      "For the Top 10: the Public Innovation Booth Expo & Live Demo and the Grand Finale in Thailand",
+      "Attendance at the Global Impact Conference & Innovation Expo, Thailand, 2 August 2027",
       "Project workshops for each competition stage",
       "A GIF Summer 2027 certificate of participation",
     ],
@@ -176,7 +176,7 @@ export const DEFAULT_SETTINGS: Settings = {
   universities: [
     { name: "National University of Singapore (NUS)", country: "Singapore", status: "planned" },
     { name: "Universiti Malaya", country: "Malaysia", status: "planned" },
-    { name: "Chulalongkorn University", country: "Thailand", status: "planned" },
+    { name: "Prince of Songkla University", country: "Thailand", status: "planned" },
   ],
   contact: { email: "hello@ielsco.com", whatsapp: "+62 882-9725-3491" },
 };

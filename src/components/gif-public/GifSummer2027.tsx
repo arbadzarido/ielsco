@@ -54,7 +54,7 @@ function Tba() {
 
 const stats = [
   ["3", "countries", "Singapore, Malaysia, Thailand, connected overland by bus"],
-  ["3", "target universities*", "NUS, Universiti Malaya, Chulalongkorn University"],
+  ["3", "target universities*", "NUS, Universiti Malaya, Prince of Songkla University"],
   ["10", "speaker sessions*", "2 in Singapore, 4 in Malaysia, 4 in Thailand"],
   ["6", "months of incubation", "Mentoring January to June 2027, included in your fee"],
   ["USD 5,000", "project funding pool", "For winners of the competitive Final Pitch"],
@@ -64,13 +64,13 @@ const stats = [
 const countries = [
   ["SG", "Singapore", "National University of Singapore (NUS)", "Day-one academic session and university experience. 2 speaker sessions."],
   ["MY", "Malaysia", "Universiti Malaya (UM)", "3 days of academic and development sessions. 4 speaker sessions."],
-  ["TH", "Thailand", "Chulalongkorn University", "3 days of programming. 4 speaker sessions. Final Pitch."],
+  ["TH", "Thailand", "Prince of Songkla University", "3 days of programming. 4 speaker sessions. Final Pitch."],
 ];
 
 const stages: [string, string, string, string[]][] = [
   ["Stage 1", "Singapore", "1 day · NUS", ["Morning arrival in Singapore", "Academic session and university experience at NUS", "2 speaker sessions", "Evening departure overland to Malaysia"]],
-  ["Stage 2", "Malaysia", "3 days · Universiti Malaya", ["Arrive by bus the following morning", "4 speaker sessions at UM", "Leadership, innovation, social impact, entrepreneurship and project workshops", "Project mentoring and incubation, afternoon departure toward Bangkok"]],
-  ["Stage 3", "Thailand", "3 days · Chulalongkorn University", ["Arrive in Bangkok by bus the following morning", "4 speaker sessions at Chulalongkorn", "Final project preparation and Final Pitching Competition", "Awarding Ceremony, program closing and departure"]],
+  ["Stage 2", "Malaysia", "3 days · Universiti Malaya", ["Arrive by bus the following morning", "4 speaker sessions at UM", "Leadership, innovation, social impact, entrepreneurship and project workshops", "Project mentoring and incubation, afternoon departure toward Thailand"]],
+  ["Stage 3", "Thailand", "3 days · Prince of Songkla University", ["Arrive in Thailand by bus the following morning", "4 speaker sessions at Prince of Songkla University", "Final project preparation and Final Pitching Competition", "Awarding Ceremony, program closing and departure"]],
 ];
 
 const included = [
@@ -283,7 +283,7 @@ export default function GifSummer2027() {
                 ["01", "Identify", "a real problem in your community"],
                 ["02", "Validate", "it with the people it affects"],
                 ["03", "Design", "a feasible, sustainable solution"],
-                ["04", "Pitch", "it at the Final in Bangkok"],
+                ["04", "Pitch", "it at the Final in Thailand"],
               ].map(([n, k, d], i) => (
                 <li key={k} className={`rounded-[20px] border p-6 ${i === 3 ? "border-[#284055] bg-[#284055] text-white" : "border-[#E6E9EE] bg-white"}`}>
                   <p className={`text-[22px] font-extrabold ${i === 3 ? "text-[#F9E15B]" : "text-[#7A3B3E]"}`}>{n}</p>

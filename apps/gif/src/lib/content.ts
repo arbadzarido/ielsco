@@ -32,7 +32,7 @@ export const INSTAGRAM = {
 export const COMPETITION = {
   prizePoolUsd: 5000,
   finalists: 10,
-  finale: { date: "2027-08-02", day: 7, city: "Bangkok", country: "Thailand", name: "Global Impact Conference & Innovation Expo" },
+  finale: { date: "2027-08-02", day: 7, country: "Thailand", name: "Global Impact Conference & Innovation Expo" },
   stages: [
     { n: 1, country: "Singapore", flag: "🇸🇬", title: "Business Model Blueprint", weight: 25,
       body: "Turn your idea into a business model for a social-impact project: the problem, the people it serves, the solution and how it keeps going." },
@@ -77,7 +77,7 @@ export const KEY_DATES = [
   { date: "2027-06-08", end: "2027-07-26", label: "Pre-departure preparation: payment, visa, travel, insurance, orientation", key: false },
   { date: "2027-06-30", label: "Balance payment deadline", key: false },
   { date: "2027-07-27", end: "2027-08-03", label: "GIF Summer 2027: Singapore → Malaysia → Thailand", key: true },
-  { date: "2027-08-02", label: "Grand Finale in Bangkok: the Top 10 at the Global Impact Conference & Innovation Expo", key: true },
+  { date: "2027-08-02", label: "Grand Finale in Thailand: the Top 10 at the Global Impact Conference & Innovation Expo", key: true },
 ] as const;
 
 export function keyDates(s: Settings) {
@@ -101,13 +101,13 @@ export function defaultFaq(s: Settings): Faq[] {
   const pf = p.partial_funded_payable;
   const pool = `USD ${COMPETITION.prizePoolUsd.toLocaleString("en-US")}`;
   return [
-    { group: "Programme", q: "What is GIF Summer 2027?", a: "The Global Impact Fellowship Summer 2027 is an 8-day, 7-night international youth programme by IELSco, from 27 July to 3 August 2027, travelling from Singapore through Malaysia to Thailand. Delegates develop a social-impact project through a three-stage competition that ends at the Global Impact Conference & Innovation Expo in Bangkok." },
+    { group: "Programme", q: "What is GIF Summer 2027?", a: "The Global Impact Fellowship Summer 2027 is an 8-day, 7-night international youth programme by IELSco, from 27 July to 3 August 2027, travelling from Singapore through Malaysia to Thailand. Delegates develop a social-impact project through a three-stage competition that ends at the Global Impact Conference & Innovation Expo in Thailand." },
     { group: "Programme", q: "Who can join?", a: "High school, undergraduate and college students. You can apply individually or as a team of 2–3 people. Up to 100 delegates take part. Applicants under 18 can join with the written consent of a parent or legal guardian." },
-    { group: "Programme", q: "Are NUS, Universiti Malaya and Chulalongkorn partners?", a: "Engagement with these universities is planned, not confirmed. We will mark each one as confirmed on this site only once it is agreed in writing. Nothing on this site should be read as an endorsement by these universities." },
+    { group: "Programme", q: "Are NUS, Universiti Malaya and Prince of Songkla University partners?", a: "Engagement with these universities is planned, not confirmed. We will mark each one as confirmed on this site only once it is agreed in writing. Nothing on this site should be read as an endorsement by these universities." },
     { group: "Competition", q: "What is the USD 5,000 prize pool?", a: `${pool} is the total prize pool of the GIF Summer 2027 competition, shared across four award levels: 1 Grand Award, 2 Gold Awards, 3 Silver Awards and 4 Bronze Awards, ten award recipients in all. It is not a single USD 5,000 prize, the levels do not receive equal amounts, and the amount for each level will be announced before the programme.` },
     { group: "Competition", q: "Who can win an award?", a: `Awards go to the Top ${COMPETITION.finalists} finalists, who are selected after the Singapore and Malaysia stages. Taking part does not guarantee a place in the Top ${COMPETITION.finalists} or any prize money.` },
     { group: "Competition", q: "How is the competition scored?", a: COMPETITION.stages.map((st) => `${st.country}, Stage ${st.n}: ${st.title} (${st.weight}%)`).join("; ") + ". Together, 100%. The detailed scorecard is shared with delegates before the programme." },
-    { group: "Competition", q: "What happens at the Grand Finale?", a: "On 2 August 2027 (Day 7) in Bangkok, the Top 10 present their projects on the main stage of the Global Impact Conference & Innovation Expo and exhibit them at innovation booths, where visitors can explore each project, see demonstrations, ask questions and give feedback. The event is planned to be open to the public, subject to venue capacity, approvals and final arrangements." },
+    { group: "Competition", q: "What happens at the Grand Finale?", a: "On 2 August 2027 (Day 7) in Thailand, the Top 10 present their projects on the main stage of the Global Impact Conference & Innovation Expo and exhibit them at innovation booths, where visitors can explore each project, see demonstrations, ask questions and give feedback. The event is planned to be open to the public, subject to venue capacity, approvals and final arrangements." },
     { group: "Competition", q: "Are awards given to individuals or teams?", a: "This is being finalised, together with how a team shares its prize, the final judging criteria and how prizes are paid. We will publish these rules before the programme starts." },
     { group: "Self-Funded", q: "How do I join GIF Summer 2027?", a: `Register as a Self-Funded delegate from your IELSco Dashboard: there is no essay, pitch deck or video. Your seat is confirmed once your first payment (the deposit) is verified. There are ${s.slots.self_funded_early} Super Early Bird places (${usd(p.self_funded_early_total.USD)} / ${idr(p.self_funded_early_total.IDR)}) and then ${s.slots.self_funded_regular} Regular places (${usd(p.self_funded_total.USD)} / ${idr(p.self_funded_total.IDR)}).` },
     { group: "Self-Funded", q: "How do the Super Early Bird places work?", a: `The first ${s.slots.self_funded_early} Self-Funded delegates whose first payment is verified pay the Super Early Bird fee. Everyone registers at the Regular fee; when your deposit is verified as one of the first ${s.slots.self_funded_early}, your fee is reduced automatically and your portal shows the new balance. The number of places left is shown on this site.` },

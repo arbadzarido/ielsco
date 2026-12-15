@@ -12,7 +12,7 @@ export default async function Program() {
   return (
     <>
       <PageHero eyebrow="Program" title="Eight days on the road, one project in your hands."
-        lead="27 July – 3 August 2027. Singapore → Malaysia → Thailand, ending at the Grand Finale in Bangkok." />
+        lead="27 July – 3 August 2027. Singapore → Malaysia → Thailand, ending at the Grand Finale." />
       <DeadlineStrip s={s} />
       <section className="section alt">
         <div className="wrap">
@@ -24,7 +24,7 @@ export default async function Program() {
               <tbody>
                 {COMPETITION.stages.map((st) => (
                   <tr key={st.n}><td style={{ fontWeight: 700, whiteSpace: "nowrap" }}><span aria-hidden="true">{st.flag}</span> {st.country}</td><td>Stage {st.n}</td>
-                    <td>{st.title}{st.n === 3 ? ` (Top ${COMPETITION.finalists}). Day ${COMPETITION.finale.day}, 2 August 2027, Bangkok: the ${COMPETITION.finale.name}.` : ""}{st.n === 2 ? `. The Top ${COMPETITION.finalists} are then selected for Thailand.` : ""}</td><td style={{ fontWeight: 700 }}>{st.weight}%</td></tr>
+                    <td>{st.title}{st.n === 3 ? ` (Top ${COMPETITION.finalists}). Day ${COMPETITION.finale.day}, 2 August 2027, Thailand: the ${COMPETITION.finale.name}.` : ""}{st.n === 2 ? `. The Top ${COMPETITION.finalists} are then selected for Thailand.` : ""}</td><td style={{ fontWeight: 700 }}>{st.weight}%</td></tr>
                 ))}
               </tbody>
             </table>
