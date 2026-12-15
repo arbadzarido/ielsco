@@ -23,7 +23,9 @@ export async function GET(request: Request) {
     const docs = await indexDocuments(service, drive, { limit: 60, budgetMs: 40_000 });
     const { data: rebuilt, error } = await service.rpc("os_search_reindex");
     if (error) throw new Error(error.message);
-    const out = { rebuilt, docs };
+    // Overdue reviews: one reminder per reviewer (the queues do the same when someone opens them).
+    const { data: reviews } = await service.rpc("os_qc_sweep");
+    const out = { rebuilt, docs, reviews };
     console.info(`[search] nightly ${JSON.stringify(out)}`);
     return NextResponse.json(out);
   } catch (e) {

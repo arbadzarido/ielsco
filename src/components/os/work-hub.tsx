@@ -10,6 +10,7 @@ import { useOsMe } from "./OsProvider";
 import { friendlyError, useDirectory, useMyScope, useQuery } from "./data";
 import { Badge, Empty, ErrorLine, Section, Sheet, Stat, btn, btnGhost, btnPrimary, input, linkCls, muted, panel, ring } from "./ui";
 import { TaskSheet } from "./work-forms";
+import { ReviewQueues } from "./qc/ReviewQueues";
 import { fmtDate, fmtDateTime, personLabel } from "@/lib/os/meta";
 import { DIVISIONS, divisionById } from "@/lib/os/org";
 import { lifecycle } from "@/lib/os/submissions";
@@ -468,18 +469,13 @@ function TeamReport({ r, who, onAck }: { r: PeriodReport; who: string; onAck: (r
 
 // ── Reviews ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
-export function ReviewsView({ board, tasks, period, today, filters, settings, reload }: { board: BoardRow[]; tasks: TaskRowW[]; period: Period; today: string; filters: Filters; settings: WorkSettings; reload: () => void }) {
-  const { me, supabase } = useOsMe();
+export function ReviewsView({ board, tasks, period, today, filters, reload }: { board: BoardRow[]; tasks: TaskRowW[]; period: Period; today: string; filters: Filters; reload: () => void }) {
+  const { supabase } = useOsMe();
   const scope = useMyScope();
   const dir = useDirectory();
   const people = dir?.peopleById ?? new Map();
-  const now = Date.now();
-  const [everyone, setEveryone] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [note, setNote] = useState<Record<string, string>>({});
-  const waiting = board.filter((r) => r.review_state === "submitted" && (r.current_reviewer === me.person.id || (everyone && scope.isAdmin)))
-    .filter((r) => (!filters.division || r.division_id === filters.division) && (!filters.q || r.title.toLowerCase().includes(filters.q.toLowerCase())))
-    .sort((a, b) => (a.last_submitted_at ?? "").localeCompare(b.last_submitted_at ?? ""));
   const decided = applyFilters(board.filter((r) => r.approved_at && inPeriod(r.approved_at, period)), period, { ...filters, all: true }, today);
   const proposals = tasks.filter((t) => t.proposal_state === "proposed" && t.status !== "Cancelled" && (scope.isAdmin || (t.division_id && scope.managed.has(t.division_id))));
   async function decide(id: string, decision: "approve" | "reject") {
@@ -488,19 +484,8 @@ export function ReviewsView({ board, tasks, period, today, filters, settings, re
     if (error) setErr(friendlyError(error.message)); else reload();
   }
   return (
-    <div data-testid="os-reviews">
-      <Section title={`Waiting for ${everyone ? "a reviewer" : "your review"} (${waiting.length})`} action={scope.isAdmin ? <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4" checked={everyone} onChange={(e) => setEveryone(e.target.checked)} />Everyone&apos;s</label> : undefined}>
-        {!waiting.length ? <Empty title="Nothing waiting" body="No submission is waiting for your review." compact /> : (
-          <ul className="divide-y divide-[#EEF1F5] rounded-xl border border-[#E6E9EE] bg-white">
-            {waiting.map((r) => { const h = hoursWaiting(r.last_submitted_at, now); const late = h > settings.reviewSlaHours; return (
-              <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5 text-sm" data-testid="os-review-waiting">
-                <Link href={`/os/tasks/${r.id}`} className={cn(linkCls, "min-w-0 flex-1 font-normal")}>{r.title}</Link>
-                <span className={cn("text-xs", muted)}>{personLabel(people, r.owner_person_id)} · Round {r.last_round ?? 1}{everyone ? ` · reviewer ${personLabel(people, r.current_reviewer, "—")}` : ""}</span>
-                <Badge tone={late ? "red" : "violet"}>{late ? `Waiting ${h} h · past ${settings.reviewSlaHours} h` : `Waiting ${h} h`}</Badge>
-              </li>); })}
-          </ul>
-        )}
-      </Section>
+    <div className="space-y-6" data-testid="os-reviews">
+      <ReviewQueues tasks={tasks} division={filters.division} person={filters.person} search={filters.q} period={period} />
       {proposals.length > 0 && (
         <Section title={`Task proposals (${proposals.length})`}>
           <ul className="space-y-2" data-testid="os-proposals">

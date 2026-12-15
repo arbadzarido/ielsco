@@ -1,17 +1,17 @@
 "use client";
 
 // Proof of work on a task: what must be submitted, the lifecycle (Assigned → Started → Under review → Revision
-// requested → Approved), the submit form (links, uploads, explanation), every round with its review, and the
-// reviewer's approve / request revision / pass to a Director actions. All writes go through os_task_start,
-// os_task_submit and os_task_review, which check every rule again.
+// requested → Approved), the submit form (links, uploads, explanation, an optional question) and every round with its
+// outcome. The reviewer's decision and the history are in qc/ReviewPanel. Writes go through os_task_start and
+// os_task_submit, which check every rule again.
 import { useMemo, useRef, useState } from "react";
-import { CheckCircle2, ExternalLink, FilePlus2, Link2, Loader2, Play, Send, Upload, X } from "lucide-react";
+import { ExternalLink, FilePlus2, Link2, Loader2, Play, Send, Upload, X } from "lucide-react";
 import { useOsMe } from "@/components/os/OsProvider";
 import { announceDataChanged, useDirectory, useQuery } from "@/components/os/data";
-import { PersonSelect } from "@/components/os/pickers";
 import { Badge, ErrorLine, btn, btnGhost, btnPrimary, input, linkCls, muted, panel } from "@/components/os/ui";
 import { fmtDateTime, personLabel } from "@/lib/os/meta";
 import { FILE_KINDS, MAX_FILE_BYTES, checkSubmission, kindLabel, lifecycle, linkKind, type DraftItem } from "@/lib/os/submissions";
+import { REQUEST_STATUS, questionProblem, reviewError } from "@/lib/os/qc";
 import { cn } from "@/lib/utils";
 
 export const SUBMISSION_COLUMNS = "id, kind, template_key, submission_required, submission_types, submission_min_files, drive_link_required, evidence_required, review_required, review_chain, review_step, review_state, started_at, submitted_at, approved_at, submission_note, owner_person_id, reviewer_person_id, status, title";
@@ -21,16 +21,13 @@ export interface SubTask {
   started_at: string | null; submitted_at: string | null; approved_at: string | null; submission_note: string | null; owner_person_id: string | null;
   reviewer_person_id: string | null; status: string; title: string;
 }
-type Submission = { id: number; round: number; submitter_person_id: string; submitted_at: string; note: string | null; status: string; reviewer_person_id: string | null; reviewed_at: string | null; review_comment: string | null };
+type Submission = { id: number; round: number; submitter_person_id: string; submitted_at: string; note: string | null; question: string | null; reviewers: string[]; status: string; reviewer_person_id: string | null; reviewed_at: string | null; review_comment: string | null };
 type Item = { id: number; submission_id: number; kind: string; url: string | null; file_name: string | null; text_body: string | null; size_bytes: number | null };
-type Event = { id: number; at: string; actor_person_id: string | null; action: string; next_person_id: string | null; comment: string | null };
 
 const STAGES = ["Assigned", "Started", "Under review", "Approved"];
 const TONE: Record<string, "neutral" | "blue" | "teal" | "violet" | "amber" | "green" | "red"> = {
   Assigned: "neutral", Started: "teal", "Under review": "violet", "Revision requested": "amber", Approved: "green", Completed: "green", Cancelled: "neutral",
 };
-const SUB_TONE: Record<string, "neutral" | "violet" | "green" | "amber"> = { submitted: "violet", approved: "green", revision_requested: "amber", superseded: "neutral" };
-const SUB_LABEL: Record<string, string> = { submitted: "Waiting for review", approved: "Approved", revision_requested: "Revision requested", superseded: "Replaced" };
 
 export function SubmissionPanel({ taskId, onChanged }: { taskId: string; onChanged?: () => void }) {
   const { supabase, me } = useOsMe();
@@ -38,26 +35,24 @@ export function SubmissionPanel({ taskId, onChanged }: { taskId: string; onChang
   const people = dir?.peopleById ?? new Map();
   const task = useQuery<SubTask | null>((s) => s.from("os_tasks").select(SUBMISSION_COLUMNS).eq("id", taskId).maybeSingle(), [taskId]);
   const assignees = useQuery<{ person_id: string }[]>((s) => s.from("os_task_assignees").select("person_id").eq("task_id", taskId), [taskId]);
-  const subs = useQuery<Submission[]>((s) => s.from("os_task_submissions").select("id, round, submitter_person_id, submitted_at, note, status, reviewer_person_id, reviewed_at, review_comment").eq("task_id", taskId).order("round", { ascending: false }), [taskId]);
+  const subs = useQuery<Submission[]>((s) => s.from("os_task_submissions").select("id, round, submitter_person_id, submitted_at, note, question, reviewers, status, reviewer_person_id, reviewed_at, review_comment").eq("task_id", taskId).eq("request_kind", "submission").order("round", { ascending: false }), [taskId]);
   const subIds = (subs.data ?? []).map((s) => s.id);
   const items = useQuery<Item[]>((s) => s.from("os_task_submission_items").select("id, submission_id, kind, url, file_name, text_body, size_bytes").in("submission_id", subIds.length ? subIds : [-1]).order("id"), [subIds.join()]);
-  const events = useQuery<Event[]>((s) => s.from("os_task_review_events").select("id, at, actor_person_id, action, next_person_id, comment").eq("task_id", taskId).order("at"), [taskId]);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [draft, setDraft] = useState<DraftItem[]>([]);
   const [link, setLink] = useState("");
   const [text, setText] = useState("");
   const [note, setNote] = useState("");
-  const [comment, setComment] = useState("");
-  const [next, setNext] = useState("");
+  const [question, setQuestion] = useState("");
   const [uploadMsg, setUploadMsg] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const t = task.data;
-  const reload = () => { task.reload(); subs.reload(); items.reload(); events.reload(); onChanged?.(); announceDataChanged(); };
+  const reload = () => { task.reload(); subs.reload(); items.reload(); onChanged?.(); announceDataChanged(); };
   const isWorker = !!t && (t.owner_person_id === me.person.id || (assignees.data ?? []).some((a) => a.person_id === me.person.id));
-  const reviewer = t ? (t.review_chain[t.review_step] ?? (t.review_step === 0 ? t.reviewer_person_id : null)) : null;
-  const canReview = !!t && t.review_state === "submitted" && (reviewer === me.person.id || me.isAdmin) && (t.owner_person_id !== me.person.id || me.isAdmin);
+  const waitingFor = (subs.data ?? []).find((s) => s.status === "submitted")?.reviewers ?? [];
+  const reviewers = !t ? [] : waitingFor.length ? waitingFor : [t.review_chain[t.review_step] ?? (t.review_step === 0 ? t.reviewer_person_id : null)].filter((x): x is string => !!x);
   const stage = t ? lifecycle(t) : "Assigned";
   const rules = useMemo(() => ({ types: t?.submission_types ?? [], minFiles: t?.submission_min_files ?? 0, driveLink: !!t?.drive_link_required, evidence: !!t?.evidence_required }), [t]);
   const acceptsFiles = !rules.types.length || rules.types.some((k) => FILE_KINDS.includes(k as never));
@@ -73,7 +68,7 @@ export function SubmissionPanel({ taskId, onChanged }: { taskId: string; onChang
     setErr(null); setBusy(name);
     const { error } = await fn();
     setBusy(null);
-    if (error) { setErr(error.message.replace(/^.*?: /, "")); return false; }
+    if (error) { setErr(reviewError(error.message)); return false; }
     reload(); return true;
   }
   function addLink() {
@@ -111,8 +106,9 @@ export function SubmissionPanel({ taskId, onChanged }: { taskId: string; onChang
     const all = [...draft, ...(text.trim() ? [{ kind: "text" as const, text: text.trim() }] : [])];
     const problem = checkSubmission(all, rules);
     if (problem) { setErr(problem); return; }
-    const ok = await call("submit", () => supabase.rpc("os_task_submit", { p_task: taskId, p_items: all, p_note: note.trim() || null }));
-    if (ok) { setDraft([]); setText(""); setNote(""); }
+    if (question.trim() && questionProblem(question)) { setErr("Ask a specific question, or leave the question empty."); return; }
+    const ok = await call("submit", () => supabase.rpc("os_task_submit", { p_task: taskId, p_items: all, p_note: note.trim() || null, p_question: question.trim() || null }));
+    if (ok) { setDraft([]); setText(""); setNote(""); setQuestion(""); }
   }
 
   const itemsBySub = (id: number) => (items.data ?? []).filter((i) => i.submission_id === id);
@@ -136,7 +132,7 @@ export function SubmissionPanel({ taskId, onChanged }: { taskId: string; onChang
           <p className={cn("mt-1 text-xs", muted)}>
             {t.submission_types.length ? `Accepted: ${t.submission_types.map(kindLabel).join(", ")}.` : "Any link, file or explanation."}
             {t.drive_link_required && " A Google Drive link is required."}{t.submission_min_files > 0 && ` At least ${t.submission_min_files} file(s).`}
-            {t.evidence_required && " Supporting evidence is required."}{t.review_required ? ` Reviewed by ${personLabel(people, reviewer ?? t.reviewer_person_id, "the reviewer")}.` : " No review step: it is complete when submitted."}
+            {t.evidence_required && " Supporting evidence is required."}{t.review_required ? ` Reviewed by ${reviewers.length ? reviewers.map((r) => personLabel(people, r)).join(", ") : "the reviewer"}.` : " No review step: it is complete when submitted."}
           </p>
         </div>
       )}
@@ -176,22 +172,9 @@ export function SubmissionPanel({ taskId, onChanged }: { taskId: string; onChang
               ))}
             </ul>
           )}
-          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note for the reviewer (optional)" className={input} />
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (optional)" aria-label="Note" className={input} />
+          {t.review_required && <input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Question for the reviewer (optional)" aria-label="Question for the reviewer" maxLength={2000} className={input} data-testid="os-submit-question" />}
           <button type="button" className={btnPrimary} disabled={busy === "submit" || !!uploadMsg} onClick={submit} data-testid="os-submit-send"><Send size={15} aria-hidden="true" />Submit work</button>
-        </div>
-      )}
-
-      {canReview && (
-        <div className="mt-4 space-y-2 rounded-lg border border-[#E1E5EB] p-3" data-testid="os-review-form">
-          <p className="text-sm font-medium">Your review</p>
-          <textarea rows={2} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Comment (required to request a revision)" className={input} />
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" className={btnPrimary} disabled={!!busy} onClick={async () => { if (await call("approve", () => supabase.rpc("os_task_review", { p_task: taskId, p_decision: "approve", p_comment: comment || null, p_next: null }))) setComment(""); }} data-testid="os-review-approve"><CheckCircle2 size={15} aria-hidden="true" />Approve</button>
-            <button type="button" className={btn} disabled={!!busy} onClick={async () => { if (await call("revise", () => supabase.rpc("os_task_review", { p_task: taskId, p_decision: "revise", p_comment: comment, p_next: null }))) setComment(""); }} data-testid="os-review-revise">Request revision</button>
-            <span className={cn("text-xs", muted)}>or pass to</span>
-            <div className="w-40"><PersonSelect ariaLabel="Next reviewer" value={next} onChange={setNext} placeholder="Director or manager" /></div>
-            <button type="button" className={btn} disabled={!next || !!busy} onClick={async () => { if (await call("escalate", () => supabase.rpc("os_task_review", { p_task: taskId, p_decision: "approve", p_comment: comment || null, p_next: next }))) { setComment(""); setNext(""); } }}>Approve and pass on</button>
-          </div>
         </div>
       )}
 
@@ -201,8 +184,9 @@ export function SubmissionPanel({ taskId, onChanged }: { taskId: string; onChang
           <ul className="space-y-3" data-testid="os-submission-history">
             {(subs.data ?? []).map((s) => (
               <li key={s.id} className="rounded-lg border border-[#EEF1F5] p-3 text-sm">
-                <div className="flex flex-wrap items-center gap-2"><span className="font-medium">Round {s.round}</span><Badge tone={SUB_TONE[s.status] ?? "neutral"}>{SUB_LABEL[s.status] ?? s.status}</Badge>
+                <div className="flex flex-wrap items-center gap-2"><span className="font-medium">Round {s.round}</span><Badge tone={REQUEST_STATUS[s.status]?.tone ?? "neutral"}>{REQUEST_STATUS[s.status]?.label ?? s.status}</Badge>
                   <span className={cn("text-xs", muted)}>{personLabel(people, s.submitter_person_id)} · {fmtDateTime(s.submitted_at)}</span></div>
+                {s.question && <p className="mt-1 font-medium">{s.question}</p>}
                 {s.note && <p className="mt-1">{s.note}</p>}
                 <ul className="mt-1.5 space-y-1">
                   {itemsBySub(s.id).map((i) => (
@@ -212,19 +196,11 @@ export function SubmissionPanel({ taskId, onChanged }: { taskId: string; onChang
                     </li>
                   ))}
                 </ul>
-                {s.reviewed_at && <p className={cn("mt-1.5 text-xs", s.status === "revision_requested" ? "text-[#865400]" : muted)}>{SUB_LABEL[s.status]} by {personLabel(people, s.reviewer_person_id)} · {fmtDateTime(s.reviewed_at)}{s.review_comment ? `: ${s.review_comment}` : ""}</p>}
+                {s.reviewed_at && <p className={cn("mt-1.5 text-xs", s.status === "revision_requested" ? "text-[#865400]" : muted)}>{REQUEST_STATUS[s.status]?.label} by {personLabel(people, s.reviewer_person_id)} · {fmtDateTime(s.reviewed_at)}{s.review_comment ? `: ${s.review_comment}` : ""}</p>}
               </li>
             ))}
           </ul>
         </div>
-      )}
-      {(events.data ?? []).length > 0 && (
-        <details className="mt-3 text-xs">
-          <summary className={cn("cursor-pointer", muted)}>Activity ({events.data!.length})</summary>
-          <ul className="mt-1.5 space-y-0.5">
-            {events.data!.map((e) => <li key={e.id}>{fmtDateTime(e.at)} · {personLabel(people, e.actor_person_id)} · {e.action.replace("_", " ")}{e.next_person_id ? ` → ${personLabel(people, e.next_person_id)}` : ""}{e.comment && !e.comment.startsWith("auto:") && e.comment !== "manual" ? `: ${e.comment}` : e.comment?.startsWith("auto:") ? " (detected automatically)" : ""}</li>)}
-          </ul>
-        </details>
       )}
     </section>
   );

@@ -17,14 +17,14 @@ import { cn } from "@/lib/utils";
 type Note = { id: number; kind: string; entity_type: string; entity_id: string; title: string; body: string | null; created_at: string; read_at: string | null };
 type Attention = { key: string; text: string; href: string; tone: "red" | "amber" };
 
-const hrefFor = (n: { entity_type: string; entity_id: string }) => (n.entity_type === "event" ? `/os/calendar?event=${n.entity_id}` : n.entity_type === "candidate" ? `/os/recruitment/${n.entity_id}` : n.entity_type === "interview_slot" || n.entity_type === "recruitment" ? "/os/recruitment/interviews"
+const hrefFor = (n: { kind?: string; entity_type: string; entity_id: string }) => (n.entity_type === "event" ? `/os/calendar?event=${n.entity_id}` : n.entity_type === "candidate" ? `/os/recruitment/${n.entity_id}` : n.entity_type === "interview_slot" || n.entity_type === "recruitment" ? "/os/recruitment/interviews"
   : n.entity_type === "access_request" ? `/os/access?focus=${n.entity_id}` : n.entity_type === "request" ? `/os/requests/${n.entity_id}`
   : n.entity_type === "transaction" ? `/os/finance/${n.entity_id}` : n.entity_type === "budget" ? "/os/d/fin?tab=budgets"
   : n.entity_type === "letter" || n.entity_type === "agreement" ? `/os/legal/${n.entity_id}` : n.entity_type === "compliance" ? "/os/d/leg?tab=compliance"
   : n.entity_type === "meeting" ? `/os/meetings/${n.entity_id}` : n.entity_type === "project" ? `/os/projects/${n.entity_id}` : n.entity_type === "document" ? `/os/documents/${n.entity_id}`
   : n.entity_type === "kpi" ? `/os/kpis/${n.entity_id}` : n.entity_type === "timeline" ? `/os/timeline/${n.entity_id}` : n.entity_type === "campaign_plan" ? `/os/campaigns/${n.entity_id}`
   : n.entity_type === "campaign" && n.entity_id.startsWith("MKT-") ? `/os/content/${n.entity_id}`
-  : n.entity_type === "scorecard" ? "/os/performance" : n.entity_type === "partnership" ? `/os/partnerships?open=${n.entity_id}` : ["decision", "objective", "product", "campaign"].includes(n.entity_type) ? "/os" : `/os/tasks/${n.entity_id}`);
+  : n.entity_type === "scorecard" ? "/os/performance" : n.entity_type === "partnership" ? `/os/partnerships?open=${n.entity_id}` : ["decision", "objective", "product", "campaign"].includes(n.entity_type) ? "/os" : `/os/tasks/${n.entity_id}${n.kind?.startsWith("review_") ? "#review" : ""}`);
 const when = (iso: string) => { const p = zonedParts(iso, DEFAULT_TZ); return `${new Date(`${p.date}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })} ${p.time}`; };
 
 export function NotificationsButton({ compact }: { compact?: boolean }) {
@@ -47,15 +47,15 @@ export function NotificationsButton({ compact }: { compact?: boolean }) {
   const loadAttention = useCallback(async () => {
     const me_ = me.person.id, today = todayJakarta(), week = addDays(today, 7);
     const now = new Date().toISOString(), soon = new Date(Date.now() + 7 * 86400000).toISOString();
-    const twoDaysAgo = new Date(Date.now() - 48 * 3600000).toISOString(), weekAgo = addDays(today, -7), threeDaysAgo = addDays(today, -3);
+    const weekAgo = addDays(today, -7), threeDaysAgo = addDays(today, -3);
     const managesBusiness = me.divisions.some((d) => d.division_id === "DIV-06" && d.is_manager);
     const [ms, content, busy, reviews, follow, escal, posted] = await Promise.all([
       supabase.from("os_timeline_items").select("id, title, due_date, is_major").eq("owner_person_id", me_).gte("due_date", today).lte("due_date", week).not("status", "in", "(Done,Cancelled)").order("due_date").limit(20),
       supabase.from("os_campaign_items").select("id, title, status, publish_at, planned_publish_date, owner_person_id, creator_person_id, reviewer_person_id").or(`owner_person_id.eq.${me_},creator_person_id.eq.${me_},reviewer_person_id.eq.${me_}`).not("status", "in", "(Published,Cancelled)").limit(100),
       supabase.rpc("os_busy", { p_people: [me_], p_from: now, p_to: soon }),
-      // Work-model reminders (manager feedback matrix): reviews past the 48 h window, partner follow-ups due, Business
+      // Work-model reminders (manager feedback matrix): reviews past their due time, partner follow-ups due, Business
       // manager escalation when a follow-up is 3+ days late, and posts live 7+ days with no results recorded.
-      supabase.from("os_assignment_board").select("id, title, last_submitted_at").eq("review_state", "submitted").eq("current_reviewer", me_).lt("last_submitted_at", twoDaysAgo).limit(20),
+      supabase.from("os_task_submissions").select("id, task_id, question").eq("status", "submitted").contains("reviewers", [me_]).lt("due_at", now).limit(20),
       supabase.from("os_partnerships").select("id, organisation, follow_up_date").eq("owner_person_id", me_).lte("follow_up_date", today).not("lifecycle_stage", "in", "(active,completed,declined,lost,on_hold)").limit(20),
       managesBusiness ? supabase.from("os_partnerships").select("id, organisation, follow_up_date, owner_person_id").eq("division_id", "DIV-06").lt("follow_up_date", threeDaysAgo).neq("owner_person_id", me_).not("lifecycle_stage", "in", "(active,completed,declined,lost,on_hold)").limit(20) : Promise.resolve({ data: [] }),
       supabase.from("os_campaign_items").select("id, title, actual_publish_date, os_content_results(id)").eq("workflow_stage", "published").lte("actual_publish_date", weekAgo).gte("actual_publish_date", addDays(today, -45)).or(`owner_person_id.eq.${me_},growth_person_id.eq.${me_}`).limit(40),
@@ -68,8 +68,8 @@ export function NotificationsButton({ compact }: { compact?: boolean }) {
       if (due && Date.parse(due) < Date.now()) out.push({ key: `c${c.id}`, text: `“${c.title}” (${c.id}) was due to publish ${c.publish_at ? when(c.publish_at) : c.planned_publish_date} and is still ${c.status}.`, href: `/os/campaigns?open=${c.id}`, tone: "red" });
       else if (c.status === "In review" && c.reviewer_person_id === me_) out.push({ key: `r${c.id}`, text: `“${c.title}” (${c.id}) is waiting for your review.`, href: `/os/campaigns?open=${c.id}`, tone: "amber" });
     }
-    for (const r of (reviews.data ?? []) as { id: string; title: string; last_submitted_at: string }[])
-      out.push({ key: `rv${r.id}`, text: `“${r.title}” (${r.id}) has waited more than 48 hours for your review.`, href: `/os/tasks/${r.id}`, tone: "red" });
+    for (const r of (reviews.data ?? []) as { id: number; task_id: string; question: string | null }[])
+      out.push({ key: `rv${r.id}`, text: `Overdue review on ${r.task_id}${r.question ? `: “${r.question}”` : ""}`, href: `/os/tasks/${r.task_id}#review`, tone: "red" });
     for (const p of (follow.data ?? []) as { id: string; organisation: string; follow_up_date: string }[])
       out.push({ key: `f${p.id}`, text: `Follow up with ${p.organisation} (${p.id}): due ${p.follow_up_date}.`, href: `/os/partnerships?open=${p.id}`, tone: p.follow_up_date < today ? "red" : "amber" });
     for (const p of (escal.data ?? []) as { id: string; organisation: string; follow_up_date: string }[])

@@ -173,7 +173,7 @@ export function TaskSheet({ open, onClose, onSaved, task, defaults, intro }: {
     });
     if (!task && f.responsibility_id) row.responsibility_id = Number(f.responsibility_id);
     // Proof of work: sent only when it is on, or when it was on before (so turning it off is saved).
-    if (task ? f.proof_loaded : f.submission_required) {
+    if (task ? f.proof_loaded : f.submission_required || f.review_required) {
       Object.assign(row, {
         kind: f.kind || "task", submission_required: Boolean(f.submission_required), submission_types: (f.submission_types ?? "").split(",").filter(Boolean),
         submission_min_files: Math.max(0, Math.min(50, Number(f.submission_min_files) || 0)), drive_link_required: Boolean(f.drive_link_required),
@@ -219,14 +219,15 @@ export function TaskSheet({ open, onClose, onSaved, task, defaults, intro }: {
         </fieldset>
         <Field label="Owner">{(id) => <PersonSelect id={id} value={f.owner_person_id ?? ""} onChange={set("owner_person_id")} />}</Field>
         <Field label="Reviewer">{(id) => <PersonSelect id={id} value={f.reviewer_person_id ?? ""} onChange={set("reviewer_person_id")} placeholder="None" />}</Field>
-        <Field label="Status">{(id) => <Select id={id} value={f.status ?? ""} onChange={set("status")} options={TASK_STATUSES} />}</Field>
+        <Field label="Status">{(id) => <Select id={id} value={f.status ?? ""} onChange={set("status")} options={TASK_STATUSES.filter((x) => x !== "In Review" || task?.status === "In Review")} />}</Field>
         <Field label="Priority" hint={PRIORITY_HINT[f.priority ?? ""]}>{(id) => <Select id={id} value={f.priority ?? ""} onChange={set("priority")} options={PRIORITIES} />}</Field>
         <Field label="Due date">{(id) => <input id={id} type="date" className={input} value={f.due_date ?? ""} onChange={(e) => set("due_date")(e.target.value)} data-testid="os-task-due" />}</Field>
         <Field label="Sensitivity">{(id) => <Select id={id} value={f.sensitivity ?? ""} onChange={set("sensitivity")} options={SENSITIVITIES} />}</Field>
         <Field label="Description" className="sm:col-span-2">{(id) => <textarea id={id} rows={3} className={input} value={f.description ?? ""} onChange={(e) => set("description")(e.target.value)} />}</Field>
         <Field label="Definition of done" className="sm:col-span-2">{(id) => <textarea id={id} rows={2} className={input} value={f.definition_of_done ?? ""} onChange={(e) => set("definition_of_done")(e.target.value)} />}</Field>
         <fieldset className="rounded-lg border border-[#E6E9EE] p-3 sm:col-span-2" data-testid="os-task-proof">
-          <legend className="px-1 text-xs font-semibold text-[#3A4B60]">Proof of work</legend>
+          <legend className="px-1 text-xs font-semibold text-[#3A4B60]">Review and proof of work</legend>
+          <label className="mb-2 flex items-start gap-2 text-sm"><input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0" checked={Boolean(f.review_required)} onChange={(e) => set("review_required")(e.target.checked ? "1" : "")} data-testid="os-task-review-required" /><span>Needs review before done<span className="block text-xs text-[#66768A]">Only for work that must be checked, such as legal, financial or public material. The reviewer above accepts it.</span></span></label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4" checked={Boolean(f.submission_required)} onChange={(e) => set("submission_required")(e.target.checked ? "1" : "")} data-testid="os-task-proof-required" />A submission is required before this task can be completed</label>
           {f.submission_required && (
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -242,7 +243,6 @@ export function TaskSheet({ open, onClose, onSaved, task, defaults, intro }: {
               <Field label="Type">{(id) => <Select id={id} value={f.kind ?? "task"} onChange={set("kind")} options={[{ value: "task", label: "Task" }, { value: "assignment", label: "Assignment (tracked on the board)" }, { value: "report", label: "Report (tracked on the board)" }]} />}</Field>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4" checked={Boolean(f.drive_link_required)} onChange={(e) => set("drive_link_required")(e.target.checked ? "1" : "")} />Google Drive link required</label>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4" checked={Boolean(f.evidence_required)} onChange={(e) => set("evidence_required")(e.target.checked ? "1" : "")} />Supporting evidence required</label>
-              <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" className="h-4 w-4" checked={Boolean(f.review_required)} onChange={(e) => set("review_required")(e.target.checked ? "1" : "")} />The reviewer must approve it (set the reviewer above)</label>
               <Field label="What to submit, in words" className="sm:col-span-2">{(id) => <input id={id} className={input} value={f.submission_note ?? ""} onChange={(e) => set("submission_note")(e.target.value)} placeholder="e.g. 9 PNG slides and one PDF preview, in the request's Drive folder" />}</Field>
             </div>
           )}

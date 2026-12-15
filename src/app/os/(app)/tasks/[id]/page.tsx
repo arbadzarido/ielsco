@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { use, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Plus, X } from "lucide-react";
 import { useOsMe } from "@/components/os/OsProvider";
 import { friendlyError, useDirectory, useQuery } from "@/components/os/data";
@@ -11,6 +11,9 @@ import { LinkedDocuments } from "@/components/os/linked-docs";
 import { LinkedEvents } from "@/components/os/linked-events";
 import { PersonSelect } from "@/components/os/pickers";
 import { TaskPlanning } from "@/components/os/task-planning";
+import { ReviewPanel } from "@/components/os/qc/ReviewPanel";
+import { ReviewRequestSheet } from "@/components/os/qc/ReviewRequestSheet";
+import { SourcesPanel } from "@/components/os/qc/SourcesPanel";
 import { SubmissionPanel } from "@/components/os/submission-panel";
 import { TASK_COLUMNS, TaskSheet, type TaskRow } from "@/components/os/work-forms";
 import { Avatar, Empty, ErrorLine, KeyValue, Loading, PageTitle, Section, Select, StatusBadge, btn, btnDanger, btnGhost, panel, ring } from "@/components/os/ui";
@@ -23,7 +26,8 @@ export default function TaskPage({ params }: { params: Promise<{ id: string }> }
   const router = useRouter();
   const dir = useDirectory();
   const people = dir?.peopleById ?? new Map();
-  const task = useQuery<TaskRow | null>((s) => s.from("os_tasks").select(TASK_COLUMNS).eq("id", id).maybeSingle(), [id]);
+  type Task = TaskRow & { review_required: boolean; submission_required: boolean; review_state: string; completion_path: string | null; completed_by: string | null };
+  const task = useQuery<Task | null>((s) => s.from("os_tasks").select(`${TASK_COLUMNS}, review_required, submission_required, review_state, completion_path, completed_by`).eq("id", id).maybeSingle() as never, [id]);
   const subs = useQuery<TaskRow[]>((s) => s.from("os_tasks").select(TASK_COLUMNS).eq("parent_task_id", id).order("created_at"), [id]);
   const assignees = useQuery<{ person_id: string; added_by: string | null; added_at: string | null }[]>((s) => s.from("os_task_assignees").select("person_id, added_by, added_at").eq("task_id", id), [id]);
   const project = useQuery<{ id: string; name: string } | null>((s) => task.data?.project_id ? s.from("os_projects").select("id, name").eq("id", task.data.project_id).maybeSingle() : Promise.resolve({ data: null, error: null }), [task.data?.project_id]);
@@ -31,6 +35,8 @@ export default function TaskPage({ params }: { params: Promise<{ id: string }> }
   const [subOpen, setSubOpen] = useState(false);
   const [addPerson, setAddPerson] = useState("");
   const [err, setErr] = useState<string | null>(null);
+  // /os/tasks/<id>?review=1 opens the request form (the board and the table send people here for In Review).
+  const [asking, setAsking] = useState(useSearchParams().get("review") === "1");
 
   if (task.loading && !task.data) return <Loading />;
   const t = task.data;
@@ -42,6 +48,21 @@ export default function TaskPage({ params }: { params: Promise<{ id: string }> }
     const { data, error } = await supabase.from("os_tasks").update(patch).eq("id", id).select("id").maybeSingle();
     if (error || !data) setErr(error ? friendlyError(error.message) : "You can't change this task.");
     task.reload(); subs.reload();
+  }
+  const isWorker = t.owner_person_id === me.person.id || (assignees.data ?? []).some((a) => a.person_id === me.person.id);
+  const waiting = t.review_state === "submitted";
+  const closeAsk = () => { setAsking(false); if (window.location.search) router.replace(`/os/tasks/${id}`, { scroll: false }); };
+  // In Review always carries a question, and a task that needs review is finished by its reviewer. Both open the form.
+  function setStatus(v: string) {
+    setErr(null);
+    if (v === t!.status) return;
+    if (waiting && v !== "Cancelled") return setErr("This task is waiting for review. The reviewer accepts it or sends it back; you can withdraw the request below.");
+    if (v === "In Review" || (v === "Done" && t!.review_required)) {
+      if (t!.submission_required) return setErr("This assignment is reviewed after you submit it. Use Submit work below; you can add a question for the reviewer there.");
+      if (!isWorker) return setErr("Only the people doing this task can ask for its review.");
+      return setAsking(true);
+    }
+    update({ status: v });
   }
   async function assign() {
     if (!addPerson) return;
@@ -65,7 +86,7 @@ export default function TaskPage({ params }: { params: Promise<{ id: string }> }
         crumbs={[{ href: "/os/tasks", label: "Tasks" }, ...(project.data ? [{ href: `/os/projects/${project.data.id}`, label: project.data.name }] : []), ...(t.parent_task_id ? [{ href: `/os/tasks/${t.parent_task_id}`, label: t.parent_task_id }] : [])]}
         description={<span className="flex flex-wrap items-center gap-2">{t.id} · {companyName(t.company_code)}{due && <span className={cn(due.overdue ? "font-medium text-[#A12D2F]" : "")} data-testid="os-task-due">{due.label}</span>}</span>}
         actions={<>
-          <Select ariaLabel="Status" value={t.status} onChange={(v) => update({ status: v })} options={TASK_STATUSES} className="w-40" />
+          <Select ariaLabel="Status" value={t.status} onChange={setStatus} options={TASK_STATUSES} className="w-40" />
           <button type="button" className={btn} onClick={() => setEditing(true)}>Edit</button>
           <button type="button" className={btnDanger} onClick={remove}>Delete</button>
         </>} />
@@ -74,6 +95,7 @@ export default function TaskPage({ params }: { params: Promise<{ id: string }> }
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0 space-y-6">
           <SubmissionPanel taskId={t.id} onChanged={() => task.reload()} />
+          <ReviewPanel task={t} isWorker={isWorker} onRequest={() => setAsking(true)} onChanged={() => task.reload()} />
           {(t.description || t.definition_of_done || t.blocker) && (
             <section className={cn(panel, "space-y-3 p-4 text-sm")}>
               {t.description && <div><h2 className="text-xs font-medium text-[#66768A]">Description</h2><p className="mt-1 whitespace-pre-wrap">{t.description}</p></div>}
@@ -114,7 +136,7 @@ export default function TaskPage({ params }: { params: Promise<{ id: string }> }
               { label: "Sensitivity", value: <StatusBadge value={t.sensitivity} /> },
               { label: "Division", value: t.division_id ? dir?.divisionById.get(t.division_id)?.name ?? t.division_id : "Company-wide" },
               { label: "Created", value: fmtDateTime(t.created_at) },
-              { label: "Completed", value: t.completed_at ? fmtDateTime(t.completed_at) : "—" },
+              { label: "Completed", value: t.completed_at ? <span>{fmtDateTime(t.completed_at)}{t.completed_by && <span className="block text-xs text-[#66768A]">{t.completion_path === "review" ? `done by ${personLabel(people, t.completed_by)}, accepted after review` : `marked done by ${personLabel(people, t.completed_by)}`}</span>}</span> : "—" },
             ]} />
           </section>
           <section className={cn(panel, "p-4")}>
@@ -130,12 +152,11 @@ export default function TaskPage({ params }: { params: Promise<{ id: string }> }
             </ul>
             <div className="mt-2 flex gap-2"><PersonSelect ariaLabel="Add assignee" value={addPerson} onChange={setAddPerson} placeholder="Add someone…" /><button type="button" className={btn} onClick={assign} disabled={!addPerson}>Add</button></div>
           </section>
-          {me.person.id === t.owner_person_id && isOpenTask(t.status) && t.status !== "In Review" && t.reviewer_person_id && (
-            <button type="button" className={cn(btn, "w-full")} onClick={() => update({ status: "In Review" })}>Send for review</button>
-          )}
+          <SourcesPanel taskId={t.id} />
         </aside>
       </div>
 
+      <ReviewRequestSheet taskId={t.id} title={t.title} mandatory={t.review_required} open={asking && isWorker && !waiting && isOpenTask(t.status) && !t.submission_required} onClose={closeAsk} onSent={() => { closeAsk(); task.reload(); }} />
       <TaskSheet open={editing} task={t} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); task.reload(); }} />
       <TaskSheet open={subOpen} defaults={{ parent_task_id: t.id, company_code: t.company_code }} onClose={() => setSubOpen(false)} onSaved={() => { setSubOpen(false); subs.reload(); }} />
     </div>
