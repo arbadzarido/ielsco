@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Badge, Empty, Section, Select, btn, btnPrimary, input, linkCls, muted, panel } from "@/components/os/ui";
 import { FINAL_DECISIONS, ROLES, ROLE_BY_KEY, decisionLabel, recommendationLabel } from "@/lib/os/interview-bank";
-import { CAPACITY_FLAG_LABEL, capacityRows, consolidate, pipelineStep, reviewFormat, submittedEvals, type ReviewCand, type ReviewEval } from "@/lib/os/interview-review";
+import { CAPACITY_FLAG_LABEL, capacityRows, consolidate, pipelineStep, reviewFormat, stageConcern, submittedEvals, type ReviewCand, type ReviewEval } from "@/lib/os/interview-review";
 import { fmtDateTime, personLabel } from "@/lib/os/meta";
 import { cn } from "@/lib/utils";
 
@@ -27,10 +27,17 @@ export function DecisionBoard({ cands, evals, caps, appName, divName, people, is
     .map((c) => ({ c, cons: consolidate(evals, c.application_id), subs: submittedEvals(evals, c.application_id) }))
     .sort((a, b) => (b.cons.score ?? -1) - (a.cons.score ?? -1) || appName(a.c.application_id).localeCompare(appName(b.c.application_id)));
   const cap = rows.find((r) => r.role_key === roleKey);
+  const concerns = isAdmin ? cands.map((c) => ({ c, why: stageConcern(c, evals) })).filter((x) => x.why) : [];
   const ready = cands.filter((c) => c.final_decision && c.final_approved_at && !c.results_published_at);
 
   return (
     <div className="space-y-6" data-testid="os-decisions">
+      {concerns.length > 0 && (
+        <div className="rounded-lg border border-[#F2D7A6] bg-[#FFFAF0] p-3 text-sm text-[#865400]" data-testid="os-stage-concerns">
+          <p><b>Needs People/HR review ({concerns.length}).</b> These final stages were set directly on the candidate page, not approved and published here. Applicants can already see them.</p>
+          <ul className="mt-1 list-disc pl-5">{concerns.map(({ c, why }) => <li key={c.application_id}><Link className={linkCls} href={`/os/recruitment/${c.application_id}#review`}>{appName(c.application_id)}</Link>: {c.stage}{why === "no_evaluation" ? ", no submitted interview evaluation" : ", evaluation submitted"}</li>)}</ul>
+        </div>
+      )}
       <Section title="Role capacity">
         <p className={cn("mb-2 text-sm", muted)}>Targets, not quotas: don&apos;t accept someone unsuitable to reach a minimum. If too many strong candidates apply, prioritise role fit, complementary skills, commitment and team balance, and use the waitlist. Gaps are flagged for People/HR and the founders.</p>
         <div className="overflow-x-auto">

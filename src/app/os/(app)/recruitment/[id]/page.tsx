@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ExternalLink, FileText, Lock, Plus, UserCheck, Users } from "lucide-react";
@@ -19,7 +19,9 @@ import { INTERVIEW_CRITERIA, FORMAT_LABEL, INTERVIEW_STATUS_LABEL, PHASE1_LABEL,
 import { RECOMMENDATIONS_V2, ROLE_BY_KEY, RUBRIC, VIDEO_ROLE_QUESTIONS, VIDEO_SECTIONS, caseFor, rolesFor, weightedScore } from "@/lib/os/interview-bank";
 import { cn } from "@/lib/utils";
 import { DecisionPanel, InterviewAssessment, type AssessEval, type HistoryRow } from "@/components/os/recruitment/InterviewAssessment";
-import { reviewFormat } from "@/lib/os/interview-review";
+import { reviewFormat, stageConcern, type ReviewCand } from "@/lib/os/interview-review";
+import { saveEvaluation } from "@/lib/os/evaluation-save";
+import { SIGNED_SECONDS, answerVideoWorker, downloadVideo, playableMime, videoSource, videoWorkerReady } from "@/lib/os/video-stream";
 
 type Pipe = { application_id: string; stage: string; reviewer_person_id: string | null; decision_note: string | null; decided_by: string | null; decided_at: string | null; employee_person_id: string | null; converted_at: string | null };
 type Assignment = { id: string; person_id: string; role: string; created_at: string; revoked_at: string | null };
@@ -64,9 +66,10 @@ export default function CandidatePage() {
   const tasks = useQuery<TaskRow[]>((s) => s.from("os_tasks").select("id, title, status, owner_person_id, due_date").eq("candidate_id", id).order("created_at", { ascending: false }), [id]);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const run = async (label: string, p: PromiseLike<{ error: { message: string } | null }>, after?: () => void) => {
-    const { error } = await p;
-    setMsg(error ? { ok: false, text: `${label}: ${error.message}` } : { ok: true, text: `${label}: saved.` });
+    const error = await Promise.resolve(p).then((r) => r.error, (e: unknown) => ({ message: e instanceof Error ? e.message : String(e) }));
+    setMsg(error ? { ok: false, text: `${label} was NOT saved. ${error.message}` } : { ok: true, text: `${label}: saved.` });
     if (!error) after?.();
+    return error?.message ?? null;
   };
 
   const stageList = stages.data ?? [];
@@ -75,6 +78,9 @@ export default function CandidatePage() {
   const a = app.data;
   if (!a) return <div><PageTitle title="Candidate" crumbs={[{ href: "/os/recruitment", label: "Recruitment" }]} /><Empty title="Candidate not found" body="Either it doesn't exist or it isn't shared with you." /></div>;
   const p = pipe.data;
+  // Only people who can read the assessments can tell whether one is missing.
+  const concern = recAdmin.data === true && p && phase2.data && decision.data && !evals.loading && !evals.error
+    ? stageConcern({ ...phase2.data, ...decision.data, stage: p.stage, application_id: a.id, interview_slot_id: null } as unknown as ReviewCand, (evals.data ?? []).map((e) => ({ ...e, application_id: a.id }))) : null;
 
   const openFile = async (path: string) => {
     const { data, error } = await supabase.storage.from("career-applications").createSignedUrl(path, 120);
@@ -96,7 +102,12 @@ export default function CandidatePage() {
 
       <div className="grid gap-6 xl:grid-cols-[1.15fr_1fr]">
         <div className="space-y-6">
-          {edit && p && <StageBox p={p} stages={stageList} onSave={(patch, label) => run(label, supabase.from("os_recruitment_candidates").update(patch).eq("application_id", a.id), () => { pipe.reload(); history.reload(); })} />}
+          {concern && (
+            <p role="note" className="rounded-lg border border-[#F2D7A6] bg-[#FFFAF0] px-3 py-2 text-sm text-[#865400]" data-testid="os-stage-concern">
+              <b>Needs People/HR review.</b> This candidate&apos;s stage is saved as {stageLabel(p?.stage)}{p?.decided_by ? ` (by ${personLabel(people, p.decided_by)}${p.decided_at ? `, ${fmtDateTime(p.decided_at)}` : ""})` : ""}, {concern === "no_evaluation" ? "but no interview evaluation has been submitted" : "but it wasn't approved and published through Decisions & capacity"}. The applicant can already see this stage.
+            </p>
+          )}
+          {edit && p && <StageBox interviewed={!!(phase2.data && reviewFormat(phase2.data))} p={p} stages={stageList} onSave={(patch, label) => run(label, supabase.from("os_recruitment_candidates").update(patch).eq("application_id", a.id), () => { pipe.reload(); history.reload(); })} />}
 
           {phase2.data && <Phase2Box canDownload={recAdmin.data === true} p={phase2.data} appId={a.id} supabase={supabase} onOpened={phase2.reload} divisions={divisionsQ.data ?? []} edit={edit && team} onSave={(patch) => run("Recruitment", supabase.from("os_recruitment_candidates").update(patch).eq("application_id", a.id), phase2.reload)} />}
 
@@ -173,9 +184,7 @@ export default function CandidatePage() {
             <DecisionPanel appId={a.id} d={decision.data} history={decisionHistory.data ?? []} people={people} isAdmin={recAdmin.data === true} isFounder={me.isAdmin} supabase={supabase} run={run} reload={() => { decision.reload(); decisionHistory.reload(); pipe.reload(); }} />
           )}
           <EvaluationBox interviewElsewhere={!!(phase2.data && reviewFormat(phase2.data))} divisions={divisionsQ.data ?? []} appId={a.id} myId={myId} evals={evals.data ?? []} people={people} showTeam={team} hasPortfolio={!!(a.portfolio_path || a.portfolio_url)}
-            onSave={(row, existing) => run("Evaluation", existing
-              ? supabase.from("os_recruitment_evaluations").update(row).eq("id", existing)
-              : supabase.from("os_recruitment_evaluations").insert({ application_id: a.id, ...row }), evals.reload)} />
+            onSave={(row, existing) => run("Evaluation", saveEvaluation(supabase, a.id, existing, row), evals.reload)} />
 
           <Section title="Internal notes">
             <NoteForm onAdd={(body, visibility) => run("Note", supabase.from("os_recruitment_notes").insert({ application_id: a.id, body, visibility }), notes.reload)} team={team} />
@@ -236,7 +245,7 @@ export default function CandidatePage() {
   );
 }
 
-function StageBox({ p, stages, onSave }: { p: Pipe; stages: Stage[]; onSave: (patch: Partial<Pipe>, label: string) => void }) {
+function StageBox({ p, stages, onSave, interviewed }: { interviewed: boolean; p: Pipe; stages: Stage[]; onSave: (patch: Partial<Pipe>, label: string) => void }) {
   const [stage, setStage] = useState(p.stage);
   const [note, setNote] = useState("");
   useEffect(() => setStage(p.stage), [p.stage]);
@@ -249,7 +258,7 @@ function StageBox({ p, stages, onSave }: { p: Pipe; stages: Stage[]; onSave: (pa
         <Field label={final ? "Decision note (recorded with the decision)" : "Note for the stage change (optional)"}>{(id) => <input id={id} className={input} value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} />}</Field>
       </div>
       <div className="md:col-span-3 flex flex-wrap items-center gap-2">
-        <button type="button" className={btnPrimary} disabled={stage === p.stage} onClick={() => { onSave({ stage, decision_note: note.trim() || null }, "Stage"); setNote(""); }} data-testid="os-candidate-stage-save">Move to {stages.find((s) => s.key === stage)?.label ?? stage}</button>
+        <button type="button" className={btnPrimary} disabled={stage === p.stage} onClick={() => { if (final && interviewed && stage !== "withdrawn" && !confirm("The applicant sees this result right away, before results day. Final results normally go through Decisions & capacity (recorded by People/HR, approved and published by a founder). Change the stage anyway?")) return; onSave({ stage, decision_note: note.trim() || null }, "Stage"); setNote(""); }} data-testid="os-candidate-stage-save">Move to {stages.find((s) => s.key === stage)?.label ?? stage}</button>
         {p.decided_at && <span className="text-xs text-[#66768A]">Decision recorded {fmtDateTime(p.decided_at)}{p.decision_note ? `: ${p.decision_note}` : ""}</span>}
       </div>
     </div>
@@ -411,25 +420,67 @@ function Phase2Box({ p, appId, supabase, onOpened, divisions, edit, onSave, canD
   );
 }
 
-// Secure playback of a submitted video interview: the private parts are fetched through short-lived signed URLs (storage
-// RLS: the candidate, the recruitment team and assigned evaluators only) and joined in the browser. No public URL exists.
+// Secure playback of a submitted video interview: the private parts are read through 10-minute signed links (storage RLS:
+// the candidate, the recruitment team and assigned evaluators only). Normally streamed (src/lib/os/video-stream.ts); if
+// the browser can't stream it, downloaded in pieces that resume. No public URL exists.
 function VideoReview({ p, appId, supabase, onOpened, canDownload }: { canDownload: boolean; p: Phase2; appId: string; supabase: ReturnType<typeof useOsMe>["supabase"]; onOpened: () => void }) {
-  const [src, setSrc] = useState<string | null>(null);
-  const [state, setState] = useState<"idle" | "loading" | "error">("idle");
   const u = p.video_upload;
-  useEffect(() => () => { if (src) URL.revokeObjectURL(src); }, [src]);
-  const load = async () => {
-    if (!u) return;
+  const uploadId = u?.upload_id;
+  const [src, setSrc] = useState<{ url: string; mode: "stream" | "file" } | null>(null);
+  const [state, setState] = useState<"idle" | "loading" | "error" | "unplayable">("idle");
+  const [progress, setProgress] = useState<number | null>(null);
+  const video = useRef<HTMLVideoElement | null>(null);
+  const resumeAt = useRef(0);
+  const retries = useRef(0);
+  const opened = useRef(false);
+  const stopAnswering = useRef<(() => void) | null>(null);
+  const abort = useRef<AbortController | null>(null);
+  const done = useRef(new Map<number, Blob>());
+  const source = useMemo(() => (u ? videoSource(appId, u, async (paths) => {
+    const { data, error } = await supabase.storage.from("recruitment-videos").createSignedUrls(paths, SIGNED_SECONDS);
+    if (error || !data) throw new Error("sign");
+    return data.map((d) => d.signedUrl ?? "");
+  }) : null),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [appId, uploadId, supabase]);
+  useEffect(() => () => { if (src?.mode === "file") URL.revokeObjectURL(src.url); }, [src]);
+  useEffect(() => { const pieces = done.current; return () => { stopAnswering.current?.(); abort.current?.abort(); pieces.clear(); }; }, [uploadId]);
+
+  const download = async (): Promise<string | null> => {
+    if (!u || !source) return null;
+    abort.current?.abort(); abort.current = new AbortController();
     setState("loading");
     try {
-      const paths = Array.from({ length: u.parts }, (_, i) => `${appId}/${u.upload_id}/part-${String(i).padStart(3, "0")}`);
-      const { data, error } = await supabase.storage.from("recruitment-videos").createSignedUrls(paths, 600);
-      if (error || !data || data.some((d) => !d.signedUrl)) throw new Error("sign");
-      const blobs = await Promise.all(data.map(async (d) => { const r = await fetch(d.signedUrl!); if (!r.ok) throw new Error("fetch"); return r.blob(); }));
-      setSrc(URL.createObjectURL(new Blob(blobs, { type: u.mime || "video/mp4" })));
-      setState("idle");
-      if (!p.video_review_started_at) { await supabase.rpc("os_recruitment_video_opened", { p_app: appId }); onOpened(); }
-    } catch { setState("error"); }
+      const blobs = await downloadVideo(source, u.size, done.current, setProgress, { signal: abort.current.signal });
+      const url = URL.createObjectURL(new Blob(blobs, { type: playableMime(u.mime) }));
+      setSrc({ url, mode: "file" }); setState("idle"); setProgress(null);
+      return url;
+    } catch { if (!abort.current?.signal.aborted) setState("error"); return null; }
+  };
+  const load = async () => {
+    if (!u || !source) return;
+    setState("loading"); setProgress(null); retries.current = 0;
+    try { await source(); } catch { setState("error"); return; } // no access or no connection: say so at once
+    if (done.current.size || !(await videoWorkerReady())) return void download();
+    const token = crypto.randomUUID();
+    stopAnswering.current?.();
+    stopAnswering.current = answerVideoWorker(token, source);
+    setSrc({ url: `/os/video-stream/${token}`, mode: "stream" }); setState("idle");
+  };
+  const onReady = () => {
+    const v = video.current;
+    if (v && resumeAt.current > 0) { v.currentTime = resumeAt.current; resumeAt.current = 0; }
+    if (!opened.current) {
+      opened.current = true;
+      if (!p.video_review_started_at) void supabase.rpc("os_recruitment_video_opened", { p_app: appId }).then(() => onOpened());
+    }
+  };
+  // A stream that breaks is picked up again where it stopped; if that keeps failing, switch to the resumable download.
+  const onError = () => {
+    if (src?.mode !== "stream") { setSrc(null); setState("unplayable"); return; }
+    resumeAt.current = video.current?.currentTime || resumeAt.current;
+    if (opened.current && retries.current < 3) { retries.current += 1; setTimeout(() => video.current?.load(), 1000 * retries.current); return; }
+    setSrc(null); void download();
   };
   const roleQ = p.assigned_role ? VIDEO_ROLE_QUESTIONS[p.assigned_role] : null;
   return (
@@ -440,10 +491,13 @@ function VideoReview({ p, appId, supabase, onOpened, canDownload }: { canDownloa
       {p.video_submitted_at && u ? (
         <div className="mt-2 space-y-2">
           <p className="text-xs text-[#3A4B60]">Submitted {fmtDateTime(p.video_submitted_at)} · {Math.floor(u.duration / 60)}:{String(u.duration % 60).padStart(2, "0")} · {(u.size / 1048576).toFixed(0)} MB{p.video_review_started_at ? ` · review started ${fmtDateTime(p.video_review_started_at)}` : ""}</p>
-          {src ? <video src={src} controls playsInline className="max-h-[420px] w-full rounded-lg bg-black" data-testid="os-video-player" />
-            : <button type="button" className={btnPrimary} onClick={load} disabled={state === "loading"} data-testid="os-video-load">{state === "loading" ? "Loading video…" : "Watch video"}</button>}
-          {src && canDownload && <a className={cn(btn, "text-xs")} href={src} download={`interview-${appId.slice(0, 8)}.${(u.mime || "video/mp4").includes("webm") ? "webm" : "mp4"}`} data-testid="os-video-download">Download (People/HR only)</a>}
-          {state === "error" && <p className="text-xs text-[#A12D2F]">Couldn&apos;t load the video. Try again, or ask the recruitment team.</p>}
+          {src ? <video ref={video} src={src.url} controls playsInline preload="metadata" onLoadedMetadata={onReady} onPlaying={() => { retries.current = 0; }} onError={onError} className="max-h-[420px] w-full rounded-lg bg-black" data-testid="os-video-player" data-mode={src.mode} />
+            : <button type="button" className={btnPrimary} onClick={load} disabled={state === "loading"} data-testid="os-video-load">{state === "loading" ? (progress == null ? "Opening video…" : `Loading video… ${Math.floor(progress * 100)}%`) : state === "error" && done.current.size ? "Continue loading" : "Watch video"}</button>}
+          {src && canDownload && (src.mode === "file"
+            ? <a className={cn(btn, "text-xs")} href={src.url} download={`interview-${appId.slice(0, 8)}.${u.mime === "video/quicktime" ? "mov" : "mp4"}`} data-testid="os-video-download">Download (People/HR only)</a>
+            : <button type="button" className={cn(btn, "text-xs")} disabled={state === "loading"} onClick={() => { resumeAt.current = video.current?.currentTime ?? 0; void download(); }} data-testid="os-video-prepare">{state === "loading" ? `Preparing download… ${Math.floor((progress ?? 0) * 100)}%` : "Prepare download (People/HR only)"}</button>)}
+          {state === "error" && <p role="alert" className="text-xs text-[#A12D2F]" data-testid="os-video-error">Couldn&apos;t load the video. Check your connection and try again{done.current.size ? "; it continues from what is already loaded" : ""}. If it keeps failing, ask People/HR.</p>}
+          {state === "unplayable" && <p role="alert" className="text-xs text-[#A12D2F]">The video loaded, but this browser can&apos;t play its format. Open this page in Chrome, Edge or Safari on another device, or ask People/HR.</p>}
           <p className={cn("text-xs", muted)}>Private: streamed through 10-minute private links, never a public URL. Don&apos;t share or re-upload it. Score it with the interview assessment on this page.</p>
           <p className={cn("text-[11px]", muted)}>Original file: {u.name} · {u.mime || "video"} · {u.parts} part{u.parts === 1 ? "" : "s"}</p>
         </div>
