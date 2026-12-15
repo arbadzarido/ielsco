@@ -154,12 +154,12 @@ export function Universities({ s }: { s: Settings }) {
           const photo = CAMPUS_PHOTOS[u.name];
           return (
             <article className="campus" key={u.name}>
-              {photo && (
+              {photo ? (
                 <div className="ph">
                   <Image src={photo.src} alt={photo.alt} fill sizes="(min-width: 720px) 33vw, 100vw" />
                   <span className="photo-credit">{photo.credit.author} · {photo.credit.license}</span>
                 </div>
-              )}
+              ) : <div className="ph" aria-hidden="true" style={{ background: "var(--gif-deep)" }} />}
               <div className="body">
                 <span className="country">{u.country}</span>
                 <h3>{u.name}</h3>
