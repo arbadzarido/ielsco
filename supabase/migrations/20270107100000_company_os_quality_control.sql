@@ -79,15 +79,18 @@ end $$;
 create index if not exists os_task_review_events_task_idx on public.os_task_review_events (task_id, at);
 create index if not exists os_task_review_events_submission_idx on public.os_task_review_events (submission_id) where submission_id is not null;
 
--- Notification kinds for QC (keeps every existing kind).
-do $$ begin
-  alter table public.os_notifications drop constraint if exists os_notifications_kind_check;
-  alter table public.os_notifications add constraint os_notifications_kind_check check (kind in (
-    'event_invited', 'event_rescheduled', 'event_cancelled', 'task_assigned', 'task_due_changed', 'candidate_new',
-    'candidate_assigned', 'access_requested', 'access_decided', 'request_new', 'request_approval', 'request_update',
-    'finance_update', 'legal_update', 'legal_reminder', 'mention', 'comment_reply', 'meeting_update', 'tracked',
-    'submission_new', 'submission_reviewed', 'interview_published', 'interview_availability', 'scorecard',
-    'review_requested', 'review_decided', 'review_overdue'));
+-- Notification kinds for QC, appended to whatever is allowed now (other migrations add kinds too).
+do $$
+declare def text; kinds text[];
+begin
+  select pg_get_constraintdef(oid) into def from pg_constraint where conname = 'os_notifications_kind_check' and conrelid = 'public.os_notifications'::regclass;
+  kinds := array(select distinct m[1] from regexp_matches(coalesce(def, ''), '''([a-z0-9_]+)''', 'g') m);
+  if def is not null and not kinds @> array['review_requested', 'review_decided', 'review_overdue'] then
+    kinds := array(select distinct k from unnest(kinds || array['review_requested', 'review_decided', 'review_overdue']) k order by k);
+    alter table public.os_notifications drop constraint os_notifications_kind_check;
+    execute format('alter table public.os_notifications add constraint os_notifications_kind_check check (kind in (%s))',
+                   (select string_agg(quote_literal(k), ', ' order by k) from unnest(kinds) k));
+  end if;
 end $$;
 
 -- Open rounds from before this migration get their reviewer list, so they show in the new queues.
@@ -150,7 +153,7 @@ begin
   return query
   with c as (
     select t.review_chain[t.review_step + 1] as pid, 'Next in this task''s review chain' as reason, 1 as rk where cardinality(t.review_chain) > t.review_step
-    union all select t.reviewer_person_id, 'Reviewer set on this task', 1 where t.reviewer_person_id is not null
+    union all select t.reviewer_person_id, 'Reviewer set on this task', case when cardinality(t.review_chain) > t.review_step then 5 else 1 end where t.reviewer_person_id is not null
     union all select a.manager_person_id, 'Your supervisor (apprenticeship)', 2 from public.os_apprenticeships a
                where a.person_id = p_me and a.status in ('accepted', 'active', 'in_review') and a.manager_person_id is not null
     union all select pr.manager_person_id, 'Your manager', 3 from public.os_person_profiles pr where pr.person_id = p_me and pr.manager_person_id is not null
@@ -203,7 +206,7 @@ begin
     end if;
     if t.sensitivity <> 'Internal' and not (
          exists (select 1 from public.os_people p where p.id = x and p.org_role = 'founder')
-         or x = t.reviewer_person_id or x = any (t.review_chain)
+         or x is not distinct from t.reviewer_person_id or coalesce(x = any (t.review_chain), false)   -- never null: a null would skip the refusal
          or exists (select 1 from public.os_person_divisions d where d.person_id = x and d.division_id = t.division_id and d.is_manager)) then
       raise exception 'This task is %: choose a founder, its reviewer or a manager of its division', lower(t.sensitivity) using errcode = '42501';
     end if;
@@ -258,6 +261,7 @@ create or replace function public.os_task_sources(p_task text)
 returns table (kind text, id text, title text, status text, tier int, tier_label text, detail text, url text,
                version text, approved_at timestamptz, updated_at timestamptz, flag text, conflict text, linked boolean)
 language plpgsql stable set search_path = '' as $$
+#variable_conflict use_column
 declare t record; ctx text; divname text;
 begin
   select x.id, x.title, x.project_id, x.division_id, x.company_code, coalesce(x.description, '') as d into t from public.os_tasks x where x.id = p_task;
@@ -268,49 +272,51 @@ begin
               else 'general' end;
   return query
   with docs as (
-    select dd.*, bool_or(l.entity_type = 'task') over (partition by dd.id) as on_task
-      from (
-        select x.*, true as direct from public.os_documents x
-         where exists (select 1 from public.os_document_links l where l.document_id = x.id
-                        and ((l.entity_type = 'task' and l.entity_id = t.id) or (t.project_id is not null and l.entity_type = 'project' and l.entity_id = t.project_id)))
-        union
-        select x.*, false from public.os_documents x
-         where x.status = 'Approved' and x.doc_type in ('GOV', 'POL', 'SOP')
-           and ((t.division_id is not null and x.division_id = t.division_id) or (x.division_id is null and x.doc_type in ('GOV', 'POL')))
-      ) dd
-      left join public.os_document_links l on l.document_id = dd.id and l.entity_type = 'task' and l.entity_id = t.id
+    -- Governance columns (review and publication state, class) are read when they exist.
+    select x.id, x.title, x.status, x.doc_type, x.drive_url, x.version, x.approved_at, x.updated_at, x.next_review_date, x.division_id, to_jsonb(x) as j,
+           exists (select 1 from public.os_document_links l where l.document_id = x.id and l.entity_type = 'task' and l.entity_id = t.id) as on_task,
+           (t.project_id is not null and exists (select 1 from public.os_document_links l where l.document_id = x.id and l.entity_type = 'project' and l.entity_id = t.project_id)) as on_project
+      from public.os_documents x
+  ), near as (
+    select d.*, d.on_task or d.on_project as direct, coalesce(d.j ->> 'doc_class', case when d.doc_type = 'TPL' then 'template' else 'work' end) as cls,
+           (d.status in ('Superseded', 'Archived') or coalesce(d.j ->> 'publication_status', '') in ('superseded', 'archived')) as old
+      from docs d
+     where d.on_task or d.on_project
+        or (d.status = 'Approved' and d.doc_type in ('GOV', 'POL', 'SOP')
+            and ((t.division_id is not null and d.division_id = t.division_id) or (d.division_id is null and d.doc_type in ('GOV', 'POL'))))
   ), ranked as (
     select 'document'::text as kind, x.id, x.title, x.status,
       case
-        when x.status in ('Superseded', 'Archived') then 7
+        when x.old then 7
+        when x.cls = 'reference' or x.doc_type = 'REF' then 6
+        when x.cls = 'template' then 3
+        when x.cls = 'record' and x.doc_type in ('MIN', 'MOM') then 4
         when x.status <> 'Approved' then 5
         when ctx = 'finance' and x.doc_type = 'FIN' then 1
         when ctx = 'legal' and x.doc_type = 'CTR' then 1
         when x.doc_type in ('GOV', 'POL') then 1
         when x.doc_type in ('PLN', 'PRP') then 2
-        when x.doc_type in ('SOP', 'TPL') then 3
-        when x.doc_type = 'REF' then 6
+        when x.doc_type = 'SOP' then 3
         else 4 end as tier,
-      x.doc_type, x.drive_url, x.version, x.approved_at, x.updated_at, x.next_review_date, x.direct,
-      coalesce(x.project_scope, x.division_id, 'company') as scope
-      from (select d2.*, case when exists (select 1 from public.os_document_links l2 where l2.document_id = d2.id and l2.entity_type = 'project' and l2.entity_id = t.project_id)
-                              then t.project_id end as project_scope
-              from docs d2) x
-     where x.status not in ('Superseded', 'Archived') or x.direct
+      x.cls, x.doc_type, x.drive_url, x.version, x.approved_at, x.updated_at, x.next_review_date, x.direct, x.j,
+      case when x.on_project then t.project_id else coalesce(x.division_id, 'company') end as scope
+      from near x where x.direct or not x.old
   )
   select r.kind, r.id, r.title, r.status, r.tier,
          case r.tier when 1 then case when ctx = 'finance' and r.doc_type = 'FIN' then 'Verified finance record (authoritative for actual figures)'
                                       when ctx = 'legal' and r.doc_type = 'CTR' then 'Signed agreement (authoritative for terms)'
                                       else 'Approved policy or governance' end
-                     when 2 then 'Approved strategy or scope' when 3 then 'Approved SOP, template or brief'
+                     when 2 then 'Approved strategy or scope' when 3 then case when r.cls = 'template' then 'Template: the format, not a decision' else 'Approved SOP or working procedure' end
                      when 4 then 'Record' when 5 then 'Working draft: not approved' when 6 then 'External reference'
                      else 'Superseded: do not rely on it' end,
          concat_ws(' · ', r.doc_type, case when r.direct then 'linked here' else 'applies to this division' end),
          r.drive_url, r.version, r.approved_at, r.updated_at,
-         case when r.tier <= 4 and r.next_review_date is not null and r.next_review_date < current_date then 'Review date passed: check it is still current'
+         case when r.j ->> 'review_state' = 'approved_with_conditions' then 'Approved with conditions: ' || coalesce(r.j ->> 'approval_conditions', 'see the document')
+              when r.tier = 7 and r.j ->> 'superseded_by' is not null then 'Replaced by ' || (r.j ->> 'superseded_by')
+              when r.tier <= 4 and r.next_review_date is not null and r.next_review_date < current_date then 'Review date passed: check it is still current'
               when r.tier = 5 and exists (select 1 from ranked a where a.tier between 1 and 4 and a.doc_type = r.doc_type and a.scope = r.scope)
                 then 'A newer draft: the approved version still applies until this one is approved' end,
-         case when r.tier between 1 and 3 and (select count(*) from ranked b where b.tier = r.tier and b.doc_type = r.doc_type and b.scope = r.scope) > 1
+         case when r.tier between 1 and 3 and r.doc_type in ('GOV', 'POL', 'PLN') and r.direct and (select count(*) from ranked b where b.direct and b.tier = r.tier and b.doc_type = r.doc_type and b.scope = r.scope) > 1
               then 'Two or more approved ' || r.doc_type || ' documents apply here: confirm which one is current before deciding' end,
          r.direct
     from ranked r
@@ -318,14 +324,14 @@ begin
   select 'decision', x.id, left(x.decision, 200), x.status,
          case x.status when 'Approved' then 1 when 'Proposed' then 5 else 7 end,
          case x.status when 'Approved' then 'Formal decision' when 'Proposed' then 'Proposed decision: not decided' else 'Superseded decision' end,
-         concat_ws(' · ', 'Decided by ' || os_private.qc_name(x.decided_by), to_char(x.decided_on, 'DD Mon YYYY')),
+         concat_ws(' · ', 'Decided by ' || (select coalesce(pp.short_name, pp.full_name) from public.os_people pp where pp.id = x.decided_by), to_char(x.decided_on, 'DD Mon YYYY')),
          case when x.source_link ~ '^https://' then x.source_link end, null, x.decided_on::timestamptz, x.updated_at, null, null,
          x.project_id is not null and x.project_id = t.project_id
     from public.os_decisions x
    where x.status in ('Approved', 'Proposed')
      and ((t.project_id is not null and x.project_id = t.project_id) or (x.project_id is null and t.division_id is not null and x.division_id = t.division_id))
   union all
-  select 'project', p.id, p.name, p.status, 4, 'Project record', concat_ws(' · ', 'Owner ' || os_private.qc_name(p.owner_person_id), 'Due ' || p.due_date),
+  select 'project', p.id, p.name, p.status, 4, 'Project record', concat_ws(' · ', 'Owner ' || (select coalesce(pp.short_name, pp.full_name) from public.os_people pp where pp.id = p.owner_person_id), 'Due ' || p.due_date),
          null, null, null, p.updated_at, null, null, true
     from public.os_projects p where p.id = t.project_id
   order by 5, 11 desc nulls last
@@ -516,7 +522,7 @@ create or replace function public.os_qc_decide_apply(
   p_task text, p_decision text, p_comment text, p_reviewers text[], p_keep_open boolean, p_mode text, p_sources jsonb)
 returns text language plpgsql security definer set search_path = '' as $$
 declare me text := public.os_current_person(); t public.os_tasks; s public.os_task_submissions; c text := nullif(btrim(coalesce(p_comment, '')), '');
-        is_rev boolean; founder boolean; revs text[]; nxt text; r text; eid bigint; missing text[]; since timestamptz; who text; mode text;
+        is_rev boolean; founder boolean; revs text[]; nxt text; r text; eid bigint; missing text[]; since bigint; who text; mode text;
 begin
   if coalesce(current_setting('os.qc.ctx', true), '') <> '1' then raise exception 'Use os_task_review_decide' using errcode = '42501'; end if;
   perform set_config('os.qc.ctx', '', true);
@@ -606,10 +612,10 @@ begin
     insert into public.os_task_review_events (task_id, submission_id, actor_person_id, action, step, comment, meta, source_refs)
     values (t.id, s.id, me, 'input', t.review_step, c, jsonb_build_object('stance', p_decision), p_sources) returning id into eid;
     if s.review_mode = 'all' then
-      select max(e.at) into since from public.os_task_review_events e where e.submission_id = s.id and e.action = 'escalated';
+      select max(e.id) into since from public.os_task_review_events e where e.submission_id = s.id and e.action = 'escalated';
       missing := array(select x from unnest(s.reviewers) x where not exists (
         select 1 from public.os_task_review_events e where e.submission_id = s.id and e.action = 'input' and e.actor_person_id = x
-           and e.meta ->> 'stance' = 'accept' and e.at >= coalesce(since, s.submitted_at)));
+           and e.meta ->> 'stance' = 'accept' and e.id > coalesce(since, 0)));
       if cardinality(missing) > 0 then
         perform os_private.qc_notify(s.submitter_person_id, 'review_decided', t.id, who || ' accepted: ' || t.title,
           'Waiting for ' || array_to_string(array(select os_private.qc_name(x) from unnest(missing) x), ', ') || coalesce('. ' || c, ''),
@@ -808,7 +814,7 @@ begin
     'mandatory_done', (select count(*) from tasks where review_required and completed_at >= f and completed_at < tt),
     'mandatory_open', (select count(*) from tasks where review_required and status not in ('Done', 'Cancelled')),
     'pending_by_reviewer', coalesce((select jsonb_agg(x order by x.n desc) from (
-        select r as person_id, os_private.qc_name(r) as name, count(*) as n, count(*) filter (where o.due_at < now()) as overdue, min(o.submitted_at) as oldest
+        select r as person_id, (select coalesce(pp.short_name, pp.full_name) from public.os_people pp where pp.id = r) as name, count(*) as n, count(*) filter (where o.due_at < now()) as overdue, min(o.submitted_at) as oldest
           from open o, unnest(o.reviewers) r group by r) x), '[]'),
     'by_division', coalesce((select jsonb_agg(x order by x.requests desc) from (
         select coalesce(s.division_id, '') as division_id, coalesce(d.name, 'No division') as name, count(*) as requests,
