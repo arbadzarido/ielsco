@@ -6,6 +6,7 @@ import { AlertTriangle, CheckCircle2, History } from "lucide-react";
 import { Badge, Field, Section, Select, btn, btnPrimary, input, muted, panel } from "@/components/os/ui";
 import { FINAL_DECISIONS, RECOMMENDATIONS_V2, RUBRIC, SCORE_MEANING, decisionLabel, recommendationLabel, weightedScore } from "@/lib/os/interview-bank";
 import { consolidate, disruptedReports, type ReviewEval } from "@/lib/os/interview-review";
+import { saveEvaluation } from "@/lib/os/evaluation-save";
 import { fmtDateTime, personLabel } from "@/lib/os/meta";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +15,7 @@ export type AssessEval = ReviewEval & { id: string; interview_feedback: string |
 export type HistoryRow = { id: number; evaluation_id: string; author_person_id: string; ratings: Record<string, string>; recommendation: string | null; summary: string | null; status: string | null; revision: number | null; revision_reason: string | null; disrupted: boolean | null; saved_at: string };
 type Decision = { final_decision: string | null; final_decision_note: string | null; final_decision_by: string | null; final_decision_at: string | null; final_approved_by: string | null; final_approved_at: string | null; results_published_at: string | null };
 type DecisionHistory = { id: number; action: string; decision: string | null; note: string | null; actor_person_id: string | null; at: string };
-type Run = (label: string, p: PromiseLike<{ error: { message: string } | null }>, after?: () => void) => void;
+type Run = (label: string, p: PromiseLike<{ error: { message: string } | null }>, after?: () => void) => Promise<string | null>;
 
 // The interview assessment on a candidate's page. One evaluation per reviewer; drafts are private until submitted; a
 // submitted evaluation is never overwritten silently: changing it needs a reason and keeps the earlier version.
@@ -33,11 +34,17 @@ export function InterviewAssessment({ appId, myId, evals, history, people, divis
   const [disrupted, setDisrupted] = useState(false);
   const [reason, setReason] = useState("");
   const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+  // Refill the form only when the saved evaluation itself changed. The page re-renders for other reasons (a video
+  // loading, a message), and refilling then would erase what the reviewer has typed since the last save.
+  const version = mine ? `${mine.id}:${mine.updated_at}` : "";
   useEffect(() => {
     setRatings(mine?.ratings ?? {}); setRec(mine?.recommendation ?? ""); setStrengths(mine?.strengths ?? ""); setConcerns(mine?.concerns ?? "");
     setSummary(mine?.summary ?? ""); setNotes(mine?.interview_feedback ?? ""); setSuggested(mine?.suggested_division_id ?? ""); setDisrupted(!!mine?.disrupted);
-    setReason(""); setEditing(false);
-  }, [mine]);
+    setReason(""); setEditing(false); setFailed(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [version]);
   const submitted = mine?.status === "submitted";
   const locked = submitted && !editing;
   const total = weightedScore(ratings);
@@ -53,9 +60,13 @@ export function InterviewAssessment({ appId, myId, evals, history, people, divis
     summary: summary.trim() || null, interview_feedback: notes.trim() || null, suggested_division_id: suggested || null, disrupted,
     ...(submitted ? { revision_reason: reason.trim() } : {}),
   });
-  const save = (status: "draft" | "submitted") => run(status === "draft" ? "Draft saved" : submitted ? "Evaluation revised" : "Evaluation submitted", mine
-    ? supabase.from("os_recruitment_evaluations").update(row(status)).eq("id", mine.id)
-    : supabase.from("os_recruitment_evaluations").insert({ application_id: appId, ...row(status) }), reload);
+  const save = async (status: "draft" | "submitted") => {
+    if (saving) return;
+    setSaving(true); setFailed(null);
+    const label = status === "draft" ? "Draft" : submitted ? "Evaluation revision" : "Evaluation submission";
+    setFailed(await run(label, saveEvaluation(supabase, appId, mine?.id ?? null, row(status)), reload));
+    setSaving(false);
+  };
 
   const cons = consolidate(evals, appId);
   const others = evals.filter((e) => e.kind === "interview" && e.author_person_id !== myId && (e.status ?? "submitted") === "submitted");
@@ -104,6 +115,7 @@ export function InterviewAssessment({ appId, myId, evals, history, people, divis
         {!disrupted && <Field label="Suggested division (only if a different one fits better)">{(id) => <Select id={id} value={suggested} onChange={setSuggested} disabled={locked} options={divisions.map((d) => ({ value: d.id, label: d.name }))} placeholder="Keep the allocated division" />}</Field>}
         {submitted && editing && <Field label="Why are you changing your submitted evaluation? (kept in the history)">{(id) => <input id={id} className={input} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} data-testid="os-eval-reason" />}</Field>}
         {!locked && problems.length > 0 && <ul className="list-disc pl-5 text-xs text-[#865400]" data-testid="os-assess-missing">{problems.map((p) => <li key={p}>{p}</li>)}</ul>}
+        {failed && <p role="alert" className="rounded-lg bg-[#FCE9E9] px-3 py-2 text-sm text-[#A12D2F]" data-testid="os-eval-failed"><b>Not saved.</b> {failed}</p>}
         <div className="flex flex-wrap items-center gap-2">
           {locked ? (
             <>
@@ -112,8 +124,8 @@ export function InterviewAssessment({ appId, myId, evals, history, people, divis
             </>
           ) : (
             <>
-              {!submitted && <button type="button" className={btn} onClick={() => save("draft")} data-testid="os-eval-draft">Save draft</button>}
-              <button type="button" className={btnPrimary} disabled={problems.length > 0} onClick={() => save("submitted")} data-testid="os-eval-submit">{submitted ? "Submit revision" : "Submit evaluation"}</button>
+              {!submitted && <button type="button" className={btn} disabled={saving} onClick={() => save("draft")} data-testid="os-eval-draft">Save draft</button>}
+              <button type="button" className={btnPrimary} disabled={saving || problems.length > 0} onClick={() => save("submitted")} data-testid="os-eval-submit">{saving ? "Saving…" : submitted ? "Submit revision" : "Submit evaluation"}</button>
               {submitted && <button type="button" className={btn} onClick={() => setEditing(false)}>Cancel</button>}
             </>
           )}

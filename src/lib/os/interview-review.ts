@@ -128,3 +128,11 @@ export function pipelineStep(c: ReviewCand, evals: ReviewEval[]): string {
   if (s === "scheduled" || s === "confirmed") return "Interview scheduled";
   return reviewFormat(c) ? "Interview format selected" : "Shortlisted";
 }
+
+// A final stage set straight from the stage menu skips the assessment or the approval, and applicants see the stage at
+// once. Flag it for People/HR; nothing is reversed automatically.
+export type StageConcern = "no_evaluation" | "not_approved";
+export function stageConcern(c: ReviewCand, evals: ReviewEval[]): StageConcern | null {
+  if (!["accepted", "waitlisted", "rejected"].includes(c.stage) || !reviewFormat(c) || c.results_published_at) return null;
+  return submittedEvals(evals, c.application_id).length ? "not_approved" : "no_evaluation";
+}
