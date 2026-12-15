@@ -6,6 +6,7 @@ import { useOsMe } from "@/components/os/OsProvider";
 import { useDirectory, useQuery } from "@/components/os/data";
 import { BudgetTable, CashflowTable, NewTrxSheet, TrxList, monthRange, useFinRoles } from "@/components/os/finance";
 import { CompanySelect } from "@/components/os/pickers";
+import { BudgetSheet } from "@/components/os/finance-workspace";
 import { useMyWorkspaces } from "@/components/os/workspaces";
 import { ErrorLine, Field, Loading, PageTitle, Section, Select, Stat, btn, btnPrimary, muted, panel } from "@/components/os/ui";
 import { todayJakarta } from "@/lib/os/meta";
@@ -33,7 +34,7 @@ export default function MoneyPage() {
           <button type="button" className={btn} onClick={() => setSheet("reimbursement")}>Ask to be paid back</button>
           <button type="button" className={btn} onClick={() => setSheet("income")} data-testid="os-new-income">Report income</button>
         </>} />
-      {fin.view && <p className={cn(panel, "mb-4 p-3 text-sm")}>You work in Finance. The company ledger, approvals and payments are in the <Link href="/os/d/fin" className="font-medium underline">Finance workspace</Link>.</p>}
+      {fin.view && <p className={cn(panel, "mb-4 p-3 text-sm")}>You work in Finance. The company ledger, approvals and payments are in the <Link href="/os/d/fin" className="font-medium underline">Finance workspace</Link>. The company plan is in the <Link href="/os/finance/center" className="font-medium underline">Financial Command Center</Link>.</p>}
       <div className="space-y-6">
         <Section title={`Yours (${open.length} open)`}>
           <ErrorLine message={mine.error} />
@@ -60,6 +61,7 @@ function DivisionMoney({ divisions }: { divisions: { id: string; name: string }[
   const flow = useQuery<CashflowRow[]>((s) => s.rpc("os_fin_cashflow", { p_company: company, p_from: from, p_to: to, p_division: division }) as never, [division, company, from, to]);
   const totals = useMemo(() => ledgerTotals(rows.data ?? []), [rows.data]);
   const name = dir?.divisionById.get(division)?.name ?? division;
+  const [propose, setPropose] = useState(false), [sent, setSent] = useState(false);
   return (
     <Section title={`Your division: ${name}`}>
       <div className="mb-3 grid gap-3 sm:grid-cols-3">
@@ -74,10 +76,12 @@ function DivisionMoney({ divisions }: { divisions: { id: string; name: string }[
         <Stat label="Income received" value={formatIDR(totals.cashIn)} />
       </div>
       <div className="space-y-6">
-        <div><h3 className="mb-2 text-sm font-semibold">Approved budgets</h3><BudgetTable rows={budgets.data} testId="os-division-budgets" /><ErrorLine message={budgets.error} /></div>
+        <div><div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Budgets</h3><button type="button" className={btn} onClick={() => setPropose(true)} data-testid="os-division-budget-new">Propose a budget</button></div>
+          {sent && <p role="status" className={cn("mb-2 text-xs", muted)}>Sent. It appears here once it is approved.</p>}<BudgetTable rows={budgets.data} testId="os-division-budgets" /><ErrorLine message={budgets.error} /></div>
         <div><h3 className="mb-2 text-sm font-semibold">Cash flow, last six months</h3><CashflowTable rows={flow.data} testId="os-division-cashflow" /><ErrorLine message={flow.error} /></div>
         <div><h3 className="mb-2 text-sm font-semibold">Transactions</h3>{rows.data ? <TrxList rows={rows.data} empty="No transactions for this division" testId="os-division-ledger" /> : <Loading />}</div>
       </div>
+      {propose && <BudgetSheet company={company} division={division} onClose={(saved) => { setPropose(false); if (saved) setSent(true); budgets.reload(); }} />}
     </Section>
   );
 }

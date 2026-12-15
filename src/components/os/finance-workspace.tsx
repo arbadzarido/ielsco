@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { useOsMe } from "./OsProvider";
 import { useDirectory, useQuery } from "./data";
 import { BudgetTable, CashflowTable, Money, NewTrxSheet, TrxList, downloadCsv, flError, monthRange, useCategories, useFinRoles } from "./finance";
-import { CompanySelect, useDefaultCompany } from "./pickers";
+import { CompanySelect, PersonSelect, useDefaultCompany } from "./pickers";
 import { Badge, ErrorLine, Field, Loading, Section, Select, Sheet as SheetImpl, Stat, btn, btnDanger, btnPrimary, input, muted, panel } from "./ui";
 import { fmtDate, personLabel, todayJakarta } from "@/lib/os/meta";
 import { BUDGET_COLUMNS, KIND_LABEL, TRX_COLUMNS, TRX_STATUS_LABEL, formatIDR, ledgerTotals, parseIDR, toCsv, trxStage, type BudgetRow, type BudgetSummary, type CashflowRow, type TrxKind, type TrxRow, type TrxStatus } from "@/lib/os/finance";
@@ -144,15 +144,17 @@ export function FinanceBudgets() {
   );
 }
 
-function BudgetSheet({ onClose }: { onClose: () => void }) {
+/** Propose a budget. A division lead gets it fixed to their own division; Finance may choose any. */
+export function BudgetSheet({ onClose, company: companyIn, division: divisionIn }: { onClose: (saved?: boolean) => void; company?: string; division?: string }) {
   const { supabase } = useOsMe();
   const dir = useDirectory();
   const cats = useCategories();
   const company0 = useDefaultCompany();
   const today = todayJakarta();
   const [m0, m1] = monthRange(today);
-  const [company, setCompany] = useState(company0);
-  const [division, setDivision] = useState("");
+  const [company, setCompany] = useState(companyIn ?? company0);
+  const [division, setDivision] = useState(divisionIn ?? "");
+  const [owner, setOwner] = useState("");
   const [project, setProject] = useState("");
   const [category, setCategory] = useState("");
   const [name, setName] = useState("");
@@ -169,22 +171,23 @@ function BudgetSheet({ onClose }: { onClose: () => void }) {
   const save = async () => {
     setBusy(true); setErr(null);
     const { error } = await supabase.rpc("os_fin_budget_save", { p_id: null, p_company: company, p_division: division || null, p_project: project || null, p_category: category || null,
-      p_name: name, p_start: start, p_end: end, p_amount: value, p_notes: notes || null, p_request: request || null });
+      p_name: name, p_start: start, p_end: end, p_amount: value, p_notes: notes || null, p_request: request || null, p_owner: owner || null });
     setBusy(false);
     if (error) return setErr(flError(error.message));
-    onClose();
+    onClose(true);
   };
   return (
-    <SheetShell title="Propose a budget" onClose={onClose} onSave={save} disabled={busy || !value || name.trim().length < 3} saveLabel="Propose">
+    <SheetShell title="Propose a budget" onClose={() => onClose()} onSave={save} disabled={busy || !value || name.trim().length < 3} saveLabel="Propose">
       <Field label="Name">{(id) => <input id={id} className={input} value={name} maxLength={160} onChange={(e) => setName(e.target.value)} placeholder="Operations, November" />}</Field>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Company">{(id) => <CompanySelect id={id} value={company} onChange={setCompany} />}</Field>
-        <Field label="Division">{(id) => <Select id={id} value={division} onChange={setDivision} placeholder="Company-wide" options={(dir?.divisions ?? []).map((d) => ({ value: d.id, label: d.name }))} />}</Field>
+        <Field label="Division">{(id) => <Select id={id} value={division} onChange={setDivision} disabled={Boolean(divisionIn)} placeholder="Company-wide" options={(dir?.divisions ?? []).map((d) => ({ value: d.id, label: d.name }))} />}</Field>
         <Field label="Project">{(id) => <Select id={id} value={project} onChange={setProject} placeholder="No project" options={(projects.data ?? []).map((p) => ({ value: p.id, label: p.name }))} />}</Field>
         <Field label="Category">{(id) => <Select id={id} value={category} onChange={setCategory} placeholder="Any category" options={(cats.data ?? []).filter((c) => c.direction === "expense").map((c) => ({ value: c.code, label: c.name }))} />}</Field>
         <Field label="From">{(id) => <input id={id} type="date" className={input} value={start} onChange={(e) => setStart(e.target.value)} />}</Field>
         <Field label="To">{(id) => <input id={id} type="date" className={input} value={end} min={start} onChange={(e) => setEnd(e.target.value)} />}</Field>
         <Field label="Amount (IDR)" hint={value ? formatIDR(value) : "Whole rupiah"}>{(id) => <input id={id} className={input} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} />}</Field>
+        <Field label="Owner" hint="Keeps the forecast up to date">{(id) => <PersonSelect id={id} value={owner} onChange={setOwner} placeholder="You" />}</Field>
         <Field label="From a request">{(id) => <Select id={id} value={request} onChange={setRequest} placeholder="None" options={(requests.data ?? []).map((r) => ({ value: r.id, label: `${r.id} · ${r.title}` }))} />}</Field>
       </div>
       <Field label="Notes">{(id) => <textarea id={id} className={cn(input, "min-h-16")} value={notes} maxLength={2000} onChange={(e) => setNotes(e.target.value)} />}</Field>

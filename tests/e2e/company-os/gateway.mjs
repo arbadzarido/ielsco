@@ -231,9 +231,11 @@ async function rest(req, res, url, body) {
         const rows = Array.isArray(body) ? body : [body];
         rowsOut = [];
         const arr = await arrayColumns(db, tname);
+        const target = prefer.includes("resolution=merge-duplicates") && url.searchParams.get("on_conflict")?.split(",").map(ident).join(", ");
+        const upsert = (keys) => (target ? ` on conflict (${target}) do update set ${keys.map((k) => `${ident(k)} = excluded.${ident(k)}`).join(", ")}` : "");
         for (const row of rows) {
           const keys = Object.keys(row); const vals = keys.map((k) => { args.push(arr.has(k) && Array.isArray(row[k]) ? row[k] : param(row[k])); return `$${args.length}`; });
-          const r = await db.query(`insert into ${table} (${keys.map(ident).join(", ")}) values (${vals.join(", ")}) returning ${returning(select)}`, args.splice(0));
+          const r = await db.query(`insert into ${table} (${keys.map(ident).join(", ")}) values (${vals.join(", ")})${upsert(keys)} returning ${returning(select)}`, args.splice(0));
           rowsOut.push(...r.rows);
         }
         status = 201;
