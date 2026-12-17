@@ -210,11 +210,10 @@ export default function About() {
         <div className={cn(container, "flex flex-col gap-6 md:flex-row md:items-center md:justify-between")}>
           <div>
             <h2 className={h2}>Work with us</h2>
-            <p className={cn(lead, "mt-2 max-w-[560px]")}>Universities, schools and organisations can partner with IELS. Members can also join the team.</p>
+            <p className={cn(lead, "mt-2 max-w-[560px]")}>Universities, schools and organisations can partner with IELS.</p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">
             <Link href="/partners" className={btnPrimary}>Partner with IELS</Link>
-            <Link href="/careers" className={btnSecondary}>Careers at IELS</Link>
             <a href="mailto:hello@ielsco.com" className={btnSecondary}>hello@ielsco.com</a>
           </div>
         </div>

@@ -1,5 +1,12 @@
 # Careers: Open Recruitment 2027
 
+> **Hidden since 17 Dec 2026.** The recruitment is finished and candidates follow their result in Elco-Pass
+> (`/dashboard/passport`, `RecruitmentJourney`). `src/lib/careers/visibility.ts` (`CAREERS_PUBLIC = false`) makes the
+> proxy redirect `/careers`, `/careers/*` and `/careers/apply` to `/`, and `/dashboard/careers/*` to
+> `/dashboard/passport` (307, `no-store`, every host). The footer, About page, sitemap, 404 suggestions and the
+> recruitment popup no longer link to it. Application records, files, Company OS → Recruitment and Dashboard → Admin →
+> Applications are unchanged. For the next intake set `CAREERS_PUBLIC = true` and put the links back.
+
 Public page `/careers` (+ `/careers/<division>`), the signed-in application `/dashboard/careers/apply`, the recruitment
 popup, and the recruitment pipeline in Company OS (`/os/recruitment`).
 

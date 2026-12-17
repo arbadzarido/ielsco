@@ -19,7 +19,6 @@ const ROUTES: { path: string; label: string }[] = [
   { path: "/circle/stories", label: "Member Stories" },
   { path: "/stories", label: "IELSco Stories" },
   { path: "/events", label: "Events" },
-  { path: "/careers", label: "Careers" },
   { path: "/about", label: "About" },
   { path: "/products", label: "Programs" },
   { path: "/products/resources", label: "Free resources" },

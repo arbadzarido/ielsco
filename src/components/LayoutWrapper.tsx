@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import Header from "@/components/header";
+import { CAREERS_PUBLIC } from "@/lib/careers/visibility";
 
 // The two recruitment popups only open after a pause or some scrolling, so their code loads after the page is interactive
 // instead of being part of every page's first load.
@@ -58,7 +59,7 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
         {children}
       </main>
       {/* Open Recruitment 2027 poster (once per session; see lib/careers/popup.ts for where it never shows). */}
-      {popupsReady && <RecruitmentPopup />}
+      {popupsReady && CAREERS_PUBLIC && <RecruitmentPopup />}
       {/* GIF Summer 2027 recruitment (public pages only, after engagement; never in the same session as the one above). */}
       {popupsReady && <GifRecruitPopup />}
     </>

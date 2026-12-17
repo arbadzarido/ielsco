@@ -13,7 +13,6 @@ const COLUMNS: { title: string; links: { name: string; url: string; external?: b
       { name: "About", url: "/about" },
       { name: "Membership", url: "/membership" },
       { name: "Partner with us", url: "/partners" },
-      { name: "Careers & volunteering", url: "/careers" },
     ],
   },
   {
