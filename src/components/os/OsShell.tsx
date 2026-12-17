@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   GraduationCap,
   ArrowLeft, BarChart3, Gauge, LifeBuoy, Sprout, BookOpen, Bot, Clapperboard, ClipboardCheck, Briefcase, CalendarDays, CalendarRange, CheckSquare, ChevronsLeft, ChevronsRight, ChevronDown, FileText, Handshake,
-  FolderKanban, Hash, Home, Inbox, KeyRound, Layers, LineChart, LogOut, Mail, Megaphone, Menu, PenLine, PiggyBank, Plane, ScrollText, Settings, Shield, Target, UserPlus, Users, Wallet, X,
+  FolderKanban, Hash, History, Home, IdCard, LayoutDashboard, Lock, Mic, Sparkles, Flag, CircleDot, Inbox, KeyRound, Layers, LineChart, LogOut, Mail, Megaphone, Menu, PenLine, PiggyBank, Plane, ScrollText, Settings, Shield, Target, UserPlus, Users, Wallet, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useEnterOnChange } from "@/lib/motion";
@@ -43,6 +43,7 @@ const NAV: { group?: string; items: NavItem[] }[] = [
     { href: "/os/tasks?view=mine", label: "My tasks", icon: Inbox, tour: "mytasks" },
     { href: "/os/assistant", label: "Elco Assistant", icon: Bot },
     { href: "/os/help", label: "Help Center", icon: LifeBuoy, match: /^\/os\/help/, tour: "help" },
+    { href: "/os/my-info", label: "My information", icon: IdCard, match: /^\/os\/my-info/ },
   ] },
   { group: "Organisation", items: [
     { href: "/os/departments", label: "Departments", icon: Layers, match: /^\/os\/departments/ },
@@ -63,18 +64,40 @@ const NAV: { group?: string; items: NavItem[] }[] = [
     { href: "/os/kpis", label: "KPIs", icon: BarChart3 },
     { href: "/os/okrs", label: "OKRs", icon: Target },
     { href: "/os/people", label: "People", icon: Users, tour: "people" },
+    { href: "/os/goals", label: "Goals", icon: Flag, match: /^\/os\/goals/ },
     { href: "/os/reviews", label: "Reviews", icon: ScrollText, tour: "reviews" },
   ] },
   { group: "Business and marketing", items: [
     { href: "/os/partnerships", label: "Partnerships", icon: Handshake },
     { href: "/os/content", label: "Content", icon: Clapperboard, match: /^\/os\/content/ },
     { href: "/os/campaigns", label: "Campaigns", icon: Megaphone },
+    { href: "/os/reports", label: "Content performance", icon: LineChart, match: /^\/os\/reports/ },
+  ] },
+  { group: "Programmes", items: [
+    { href: "/os/speakers", label: "Speakers", icon: Mic, match: /^\/os\/speakers/ },
+    { href: "/os/circle", label: "IELS Circle", icon: CircleDot, match: /^\/os\/circle/ },
+    { href: "/os/stories", label: "Stories & opportunities", icon: Sparkles, match: /^\/os\/stories/ },
   ] },
 ];
+// Whether to show the People database link. The server decides access on every request; this only hides the link.
+function usePeopleDbAccess(enabled: boolean) {
+  const { state, supabase } = useOs();
+  const [ok, setOk] = useState(false);
+  const id = state.status === "ready" ? state.me.person.id : null;
+  useEffect(() => {
+    if (!enabled || !id) return;
+    let live = true;
+    Promise.resolve(supabase.rpc("os_people_db_access")).then((r) => live && setOk(r.data === true)).catch(() => {});
+    return () => { live = false; };
+  }, [enabled, id, supabase]);
+  return ok;
+}
+
 // Apprentices get a deliberately small menu; everything else stays closed in the database as well.
 const APPRENTICE_NAV: { group?: string; items: NavItem[] }[] = [
   { items: [
     { href: "/os/onboarding", label: "Onboarding", icon: Sprout, match: /^\/os\/onboarding/, tour: "onboarding" },
+    { href: "/os/my-info", label: "My information", icon: IdCard, match: /^\/os\/my-info/ },
     { href: "/os/tasks?view=mine", label: "My tasks", icon: Inbox, tour: "mytasks" },
     { href: "/os/help", label: "Help Center", icon: LifeBuoy, match: /^\/os\/help/, tour: "help" },
   ] },
@@ -182,11 +205,17 @@ function SidebarBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
   const recruit = useRecruitmentAccess();
   const viewer = useViewer();
   const apprentice = !!viewer?.apprentice;
+  const peopleDbAccess = usePeopleDbAccess(!!viewer && !viewer.apprentice);
   const extra: NavItem[] = [
     ...(recruit && (recruit.team || recruit.assigned > 0) ? [{ href: "/os/recruitment", label: "Recruitment", icon: UserPlus, tour: "recruitment" }] : []),
     ...(viewer && (viewer.manager || viewer.admin) ? [{ href: "/os/onboarding", label: "Apprentices", icon: Sprout, match: /^\/os\/onboarding/, tour: "onboarding" }] : []),
   ];
-  const nav = apprentice ? APPRENTICE_NAV : NAV.map((g) => (g.group === "Performance" ? { ...g, items: [...g.items, ...extra] } : g));
+  const leaderNav: NavItem[] = viewer && viewer.manager ? [
+    { href: "/os/overview", label: "Organisation overview", icon: LayoutDashboard, match: /^\/os\/overview/ },
+    { href: "/os/history", label: "Change history", icon: History, match: /^\/os\/history/ },
+  ] : [];
+  const peopleDb: NavItem[] = peopleDbAccess ? [{ href: "/os/people-db", label: "People database", icon: Lock, match: /^\/os\/people-db/ }] : [];
+  const nav = apprentice ? APPRENTICE_NAV : NAV.map((g) => (g.group === "Performance" ? { ...g, items: [...g.items, ...extra, ...peopleDb] } : g.group === "Organisation" ? { ...g, items: [...leaderNav, ...g.items] } : g));
   const groups = [...nav, ...(isFounder ? [{ group: "Founders", items: [{ href: "/os/admin", label: "Admin", icon: Shield }, { href: "/os/batch-3", label: "Batch 3 closing", icon: GraduationCap }] }] : [])];
   const wsCode = apprentice ? null : workspaceFromPath(pathname);
 

@@ -21,6 +21,8 @@ import { cn } from "@/lib/utils";
 import { CONTENT_TYPES, PLATFORMS } from "@/lib/os/content";
 import { DistributionPlanner, PartnerDistributions, PillarsSection, RequestLink, usePillars } from "@/components/os/content-workflow";
 import { NewContentButton, STAGES as CONTENT_STAGES } from "@/components/os/content-flow";
+import { BusinessPipeline } from "@/components/os/business-pipeline";
+import { CommunityDistribution, PerformanceQueue } from "@/components/os/growth-reporting";
 
 // Content items at the given stages (the shared content record), as a compact queue.
 function ContentQueue({ stages }: { stages: string[] }) {
@@ -232,7 +234,7 @@ function CreatorTracker() {
   );
 }
 
-type Experiment = { id: number; title: string; hypothesis: string | null; channel: string | null; metric: string | null; baseline: string | null; result: string | null; project_id: string | null; status: string; owner_person_id: string | null; start_date: string | null; end_date: string | null; sensitivity: string; company_code: string; division_id: string };
+type Experiment = { id: number; title: string; hypothesis: string | null; channel: string | null; metric: string | null; baseline: string | null; result: string | null; project_id: string | null; status: string; owner_person_id: string | null; start_date: string | null; end_date: string | null; sensitivity: string; company_code: string; division_id: string; control_item_ids: string[] | null; test_item_ids: string[] | null };
 const EXP_STATUSES = ["Idea", "Planned", "Running", "Analysing", "Won", "Lost", "Inconclusive", "Stopped"];
 function Experiments() {
   const dir = useDirectory();
@@ -246,8 +248,27 @@ function Experiments() {
     { key: "channel", label: "Channel" }, { key: "metric", label: "Metric", hint: "What you will measure" }, { key: "baseline", label: "Baseline" },
     { key: "project_id", label: "Project", kind: "select" as const, options: projects }, { key: "status", label: "Status", kind: "select" as const, options: EXP_STATUSES, required: true },
     { key: "owner_person_id", label: "PIC", kind: "person" as const }, { key: "start_date", label: "Start", kind: "date" as const }, { key: "end_date", label: "End", kind: "date" as const },
-    { key: "result", label: "Result (measured)", kind: "textarea" as const }, { key: "sensitivity", label: "Sensitivity", kind: "select" as const, options: ["Internal", "Confidential"], required: true },
+    { key: "method", label: "Method", kind: "select" as const, required: true, options: [{ value: "observation", label: "Observation (no comparison)" }, { value: "before_after", label: "Before/after comparison" }, { value: "ab_test", label: "A/B test (two groups at the same time)" }],
+      hint: "Only call it an A/B test when A and B run in the same period, format and audience. Save first, then add the content in each group below." },
+    { key: "variable_tested", label: "Variable tested", hint: "The one thing that differs, e.g. hook style, posting time, caption length" },
+    { key: "variant_a", label: "A (control)" }, { key: "variant_b", label: "B (change)" },
+    { key: "result_a", label: "Result A (success metric)" }, { key: "result_b", label: "Result B (success metric)" },
+    { key: "comparison_valid", label: "Comparison is valid", kind: "checkbox" as const }, { key: "validity_note", label: "Why the comparison is (or isn't) valid", kind: "textarea" as const },
+    { key: "result", label: "Result (measured)", kind: "textarea" as const }, { key: "learning", label: "Learning", kind: "textarea" as const },
+    { key: "recommendation", label: "Decision", kind: "select" as const, options: [{ value: "continue", label: "Continue" }, { value: "modify", label: "Modify" }, { value: "discontinue", label: "Discontinue" }] },
+    { key: "sensitivity", label: "Sensitivity", kind: "select" as const, options: ["Internal", "Confidential"], required: true },
   ];
+  const { supabase } = useOsMe();
+  const [ids, setIds] = useState<{ a: string; b: string } | null>(null);
+  const [idErr, setIdErr] = useState<string | null>(null);
+  const cur = ids ?? (open ? { a: (open.control_item_ids ?? []).join(", "), b: (open.test_item_ids ?? []).join(", ") } : { a: "", b: "" });
+  const split = (v: string) => v.split(/[\s,]+/).map((x) => x.trim().toUpperCase()).filter(Boolean);
+  const saveIds = async () => {
+    if (!open) return;
+    setIdErr(null);
+    const { error } = await supabase.from("os_growth_experiments").update({ control_item_ids: split(cur.a), test_item_ids: split(cur.b) }).eq("id", open.id);
+    if (error) setIdErr(error.message); else { setIds(null); rows.reload(); }
+  };
   return (
     <Section title="Growth experiments" action={<button type="button" className={btn} onClick={() => setCreating(true)} data-testid="os-new-experiment"><Plus size={15} aria-hidden="true" />Experiment</button>}>
       <MiniTable testId="os-wf-experiments" empty="No experiments yet. One small test a month is enough to start." head={["Experiment", "Channel", "Metric", "Status", "PIC", "Dates", "Project"]}
@@ -257,8 +278,16 @@ function Experiments() {
           <span key="d" className="tabular-nums text-xs">{x.start_date ? fmtDate(x.start_date, { year: false }) : "—"}{x.end_date ? ` – ${fmtDate(x.end_date, { year: false })}` : ""}</span>, projectLabel(projects, x.project_id),
         ])} />
       <RecordSheet open={creating || !!open} title={open ? open.title : "New experiment"} table="os_growth_experiments" record={open as unknown as Record<string, unknown> | null} fields={fields}
-        defaults={{ company_code: company, division_id: "DIV-03", status: "Idea", sensitivity: "Internal" }}
-        onClose={() => { setCreating(false); setOpen(null); }} onSaved={() => { setCreating(false); setOpen(null); rows.reload(); }} />
+        defaults={{ company_code: company, division_id: "DIV-03", status: "Idea", sensitivity: "Internal", method: "observation" }}
+        extra={open ? (
+          <div className="grid gap-2 text-sm">
+            <p className="font-medium">Content in each group (ids, e.g. MKT-0012)</p>
+            <input className={input} aria-label="Group A content" placeholder="Group A (control)" value={cur.a} onChange={(e) => setIds({ ...cur, a: e.target.value })} />
+            <input className={input} aria-label="Group B content" placeholder="Group B (change)" value={cur.b} onChange={(e) => setIds({ ...cur, b: e.target.value })} />
+            <div><button type="button" className={btn} onClick={saveIds}>Save groups</button></div>
+            <ErrorLine message={idErr} />
+          </div>) : undefined}
+        onClose={() => { setCreating(false); setOpen(null); setIds(null); }} onSaved={() => { setCreating(false); setOpen(null); rows.reload(); }} />
     </Section>
   );
 }
@@ -274,6 +303,8 @@ export function GrowthWorkflow() {
         <ContentQueue stages={["final_approved", "scheduled"]} />
       </Section>
       <DistributionPlanner />
+      <Section title="7-day performance reports" action={<Link href="/os/reports" className={linkCls}>Reports, followers and targets</Link>}><PerformanceQueue /></Section>
+      <Section title="Community distribution (WhatsApp, Discord, IG broadcast, Stories)"><CommunityDistribution /></Section>
       <Section title="Distribution requests from Marketing"><RequestTable rows={(incoming.data ?? []).filter(isOpen)} projects={projects} empty="No open requests." /></Section>
       <PartnerDistributions />
       <CreatorTracker />
@@ -310,6 +341,7 @@ export function MarketingWorkflow() {
       <Section title="Briefs and requests sent"><RequestTable rows={rows.filter(isOpen)} projects={projects} testId="os-wf-briefs" empty="No open briefs. Send the first one above." /></Section>
       <PillarsSection />
       <Section title="Content calendar (next 30 days)"><ContentCalendar /></Section>
+      <Section title="Insights from Growth (7-day reports)" action={<Link href="/os/reports?tab=monthly" className={linkCls}>Monthly analysis</Link>}><PerformanceQueue statuses={["reviewed", "insights_shared"]} /></Section>
       <Section title="Campaigns">
         <MiniTable empty="No active campaigns." head={["Campaign", "Status", "Dates", "Project"]}
           rows={(campaigns.data ?? []).map((c) => [<Link key="n" href={`/os/campaigns/${c.id}`} className={cn(linkCls, "font-normal")}>{c.name}</Link>, <StatusBadge key="s" value={c.status} />,
@@ -366,6 +398,7 @@ export function BusinessWorkflow() {
   }, [all, by, projects]);
   return (
     <div className="space-y-6" data-testid="os-wf-business">
+      <BusinessPipeline />
       <div className="grid grid-cols-2 gap-2 md:grid-cols-6">
         {PARTNER_CATEGORIES.map((c) => <Stat key={c.value} label={c.label} value={all.filter((o) => o.partner_category === c.value).length} href={`/os/partnerships?category=${c.value}`} />)}
         <Stat label="Follow-ups due" value={all.filter((o) => o.follow_up_date && o.follow_up_date <= today).length} tone={all.some((o) => o.follow_up_date && o.follow_up_date <= today) ? "amber" : undefined} />
@@ -396,6 +429,10 @@ export function PeopleWorkflow() {
   const STAGES: [string, string][] = [["new", "New"], ["cv_screening", "CV screening"], ["under_review", "Under review"], ["interview", "Interview"], ["final_evaluation", "Final evaluation"], ["accepted", "Accepted"], ["rejected", "Not selected"]];
   return (
     <div className="space-y-6" data-testid="os-wf-people">
+      <div className="flex flex-wrap gap-2">
+        <Link href="/os/stories" className={btn}>Member stories & opportunities</Link><Link href="/os/goals" className={btn}>Goals & development</Link>
+        <Link href="/os/circle" className={btn}>IELS Circle</Link><Link href="/os/speakers" className={btn}>Speakers</Link><Link href="/os/people-db" className={btn}>People database</Link>
+      </div>
       <Section title="Recruitment pipeline (2027 cohort)" action={<Link href="/os/recruitment" className={btn}>Open Recruitment</Link>}>
         {stages.loading && !stages.data ? <Loading /> : stages.error ? <p className={cn("text-sm", muted)}>You need a recruitment grant to see candidates. A founder gives it in Admin → Access grants.</p> : (
           <div className="grid grid-cols-2 gap-2 md:grid-cols-7">{STAGES.map(([k, l]) => <Stat key={k} label={l} value={by(k)} href={`/os/recruitment?stage=${k}`} />)}</div>
@@ -427,6 +464,7 @@ export function OperationsWorkflow() {
   const byKey = new Map((projects.data ?? []).map((p) => [p.portfolio_key, p]));
   return (
     <div className="space-y-6" data-testid="os-wf-operations">
+      <div className="flex flex-wrap gap-2"><Link href="/os/speakers" className={btn}>Speakers & TOR</Link><Link href="/os/circle" className={btn}>IELS Circle</Link></div>
       <Section title="Project dashboards" action={<Link href="/os/portfolio" className={linkCls}>All dashboards</Link>}>
         <div className="grid gap-2 md:grid-cols-4">
           {PORTFOLIO.map((pj) => {
