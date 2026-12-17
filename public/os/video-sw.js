@@ -2,10 +2,18 @@
 //
 // A submission is stored as private parts (45 MB each). This worker answers the <video> element's range requests on
 // /os/video-stream/<token> by reading the matching bytes from those parts, so a video starts within seconds instead of
-// after a full download. It answers nothing else, stores nothing, and holds no access of its own: for every read it
-// asks the open candidate page for the current signed links (10 minutes, issued under that reviewer's own permissions).
+// after a full download. It holds no access of its own: for every read it asks the open candidate page for the current
+// signed links (10 minutes, issued under that reviewer's own permissions).
+//
+// Egress (17 Dec 2026): browsers ask for the same stretch of a video again and again (metadata probes, seeks, replays,
+// open-ended "bytes=N-" requests they cancel after a few hundred KB). Reading storage directly for each of those cost
+// about 9x the video's size in Supabase cached egress. So storage is now read only in aligned 1 MB blocks, each block is
+// fetched once and kept in this worker's memory (bounded, newest kept), and a cancelled read wastes at most one block.
+// Nothing is written to disk, and the memory goes when the browser stops the worker.
 const ROUTE = /^\/os\/video-stream\/([\w-]+)$/;
 const MAX_RESPONSE = 16 * 1024 * 1024; // the player asks for the next stretch itself
+const BLOCK = 1024 * 1024; // storage read size; 45 MB parts are a whole number of blocks
+const CACHE_BYTES = 128 * 1024 * 1024; // memory kept across requests, oldest dropped first
 const STALL_MS = 20000;
 const TRIES = 5;
 
@@ -31,6 +39,60 @@ function ask(client, token, fresh) {
   }), STALL_MS).finally(() => ch.port1.close());
 }
 
+// ── Block cache: key "object path|offset" → bytes. Map order is the recency order. ──
+const cache = new Map();
+let cached = 0;
+const inflight = new Map(); // key → { promise, abort, users }
+function keep(key, bytes) {
+  if (cache.has(key)) return;
+  cache.set(key, bytes); cached += bytes.length;
+  for (const [k, v] of cache) { if (cached <= CACHE_BYTES) break; cache.delete(k); cached -= v.length; }
+}
+function hit(key) { const b = cache.get(key); if (b) { cache.delete(key); cache.set(key, b); } return b; }
+
+// Read one whole block from storage, retrying a dropped or stalled read with renewed links.
+async function readBlock(client, token, part, from, to, signal) {
+  for (let failures = 0; ; failures++) {
+    if (signal.aborted) throw new Error("cancelled");
+    try {
+      const s = await ask(client, token, failures > 0);
+      const r = await withTimeout(fetch(s.urls[part], { headers: { Range: `bytes=${from}-${to}` }, signal, cache: "no-store" }), STALL_MS);
+      if (r.status !== 206 || !r.body) throw new Error(`storage ${r.status}`);
+      const out = new Uint8Array(to - from + 1); let got = 0;
+      const reader = r.body.getReader();
+      for (;;) {
+        const { done, value } = await withTimeout(reader.read(), STALL_MS);
+        if (done) break;
+        out.set(value.subarray(0, out.length - got), got); got += Math.min(value.length, out.length - got);
+      }
+      if (got !== out.length) throw new Error("short read");
+      return out;
+    } catch (err) {
+      if (signal.aborted || failures + 1 >= TRIES) throw err;
+      await wait(Math.min(400 * 2 ** failures, 4000));
+    }
+  }
+}
+
+// The block holding byte `pos` of the video: from memory, from a read already under way, or from storage (once).
+function block(client, token, src, pos, users) {
+  const part = Math.floor(pos / src.partSize), partLen = Math.min(src.partSize, src.size - part * src.partSize);
+  const from = Math.floor((pos - part * src.partSize) / BLOCK) * BLOCK, to = Math.min(from + BLOCK, partLen) - 1;
+  const key = `${src.urls[part].split("?")[0]}|${from}`; // the object, not the link: renewed links share blocks
+  const start = part * src.partSize + from;
+  const have = hit(key);
+  if (have) return { start, promise: Promise.resolve(have) };
+  let f = inflight.get(key);
+  if (!f) {
+    const abort = new AbortController();
+    f = { abort, users: 0, promise: readBlock(client, token, part, from, to, abort.signal).then((b) => { keep(key, b); return b; }).finally(() => inflight.delete(key)) };
+    f.promise.catch(() => {});
+    inflight.set(key, f);
+  }
+  f.users += 1; users.add(f);
+  return { start, promise: f.promise.finally(() => { f.users -= 1; users.delete(f); }) };
+}
+
 async function serve(event, token) {
   const client = event.clientId && (await self.clients.get(event.clientId));
   if (!client) return new Response("Not found", { status: 404 });
@@ -42,40 +104,21 @@ async function serve(event, token) {
   end = Math.min(end, src.size - 1, start + MAX_RESPONSE - 1);
   if (!m || start > end) return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${src.size}` } });
 
-  let pos = start, reader = null, abort = null, failures = 0, cancelled = false;
-  const drop = () => { if (abort) abort.abort(); reader = null; abort = null; };
-  const open = async () => {
-    const s = await ask(client, token, failures > 0);
-    const part = Math.floor(pos / s.partSize), base = part * s.partSize;
-    abort = new AbortController();
-    const r = await withTimeout(fetch(s.urls[part], { headers: { Range: `bytes=${pos - base}-${Math.min(end, base + s.partSize - 1) - base}` }, signal: abort.signal, cache: "no-store" }), STALL_MS);
-    if (r.status !== 206 || !r.body) throw new Error(`storage ${r.status}`);
-    reader = r.body.getReader();
-  };
+  let pos = start;
+  const users = new Set(); // block reads this response is waiting on
   const body = new ReadableStream({
     async pull(c) {
-      for (;;) {
-        try {
-          if (!reader) await open();
-          if (cancelled) return drop();
-          const { done, value } = await withTimeout(reader.read(), STALL_MS);
-          if (done) { reader = null; if (pos > end) return c.close(); failures += 1; if (failures > TRIES) throw new Error("gave up"); continue; }
-          const bytes = value.subarray(0, end - pos + 1);
-          pos += bytes.length; failures = 0;
-          c.enqueue(bytes);
-          if (pos > end) { drop(); c.close(); } else if (pos % src.partSize === 0) drop(); // the next part is another object
-          return;
-        } catch (err) {
-          if (cancelled) return; // the player moved on (a seek)
-          // A dropped or stalled connection continues from the same byte; nothing already played is fetched again.
-          drop(); failures += 1;
-          if (failures > TRIES) return c.error(err);
-          await wait(Math.min(400 * 2 ** (failures - 1), 4000));
-          if (cancelled) return;
-        }
-      }
+      try {
+        const b = block(client, token, src, pos, users);
+        const bytes = await b.promise;
+        const chunk = bytes.subarray(pos - b.start, Math.min(bytes.length, end - b.start + 1));
+        pos += chunk.length;
+        c.enqueue(chunk);
+        if (pos > end) c.close();
+      } catch (err) { c.error(err); }
     },
-    cancel() { cancelled = true; drop(); },
+    // The player moved on (a seek): stop any storage read that no other response is waiting for.
+    cancel() { for (const f of users) if (f.users <= 1) f.abort.abort(); },
   });
   return new Response(body, { status: 206, headers: {
     "Content-Type": src.mime, "Content-Range": `bytes ${start}-${end}/${src.size}`, "Content-Length": String(end - start + 1),

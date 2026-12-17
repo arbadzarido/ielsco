@@ -68,7 +68,7 @@ function worker({ fetcher, partSize = 10, size = 25, client = true }) {
   const bytes = Uint8Array.from({ length: size }, (_, i) => i);
   const page = { postMessage(m, [port]) { asks.push(m); port.postMessage({ urls: ["p0", "p1", "p2"], size, partSize, mime: "video/mp4" }); } };
   const ctx = { self: { location: { origin: "https://os.test" }, addEventListener: (t, f) => { on[t] = f; }, skipWaiting() {}, clients: { claim() {}, get: async () => (client ? page : undefined) } },
-    URL, Response, ReadableStream, AbortController, MessageChannel, clearTimeout, setTimeout: (f, ms) => setTimeout(f, ms >= 20000 ? 1000 : 0).unref?.() ?? 0, Error, Math, Number, String, Promise,
+    URL, Response, ReadableStream, AbortController, MessageChannel, clearTimeout, setTimeout: (f, ms) => setTimeout(f, ms >= 20000 ? 1000 : 0), // kept referenced: a retry waits on it Error, Math, Number, String, Promise,
     fetch: fetcher ?? (async (u, init) => { const [, f, t] = /bytes=(\d+)-(\d+)/.exec(init.headers.Range); const base = Number(u[1]) * partSize; return new Response(bytes.slice(base + +f, base + +t + 1), { status: 206 }); }) };
   vm.runInNewContext(readFileSync(new URL("../public/os/video-sw.js", import.meta.url), "utf8"), ctx);
   const get = async (path, range) => { let r; on.fetch({ request: { url: `https://os.test${path}`, headers: new Headers(range ? { range } : {}) }, clientId: "c", respondWith: (p) => { r = p; } }); return r; };
@@ -106,6 +106,24 @@ test("once the player cancels a read (a seek), the worker stops asking storage",
   let n = 0;
   const w = worker({ fetcher: async (_u, init) => { n++; return new Response(new ReadableStream({ start(c) { c.enqueue(new Uint8Array(2)); init.signal.addEventListener("abort", () => c.error(new Error("aborted"))); } }), { status: 206 }); } });
   const reader = (await w.get("/os/video-stream/abc", "bytes=0-")).body.getReader();
-  await reader.read(); await reader.cancel(); await new Promise((r) => setTimeout(r, 60));
+  void reader.read().catch(() => {}); await new Promise((r) => setTimeout(r, 20)); // the block read is under way
+  await reader.cancel(); await new Promise((r) => setTimeout(r, 60));
   assert.equal(n, 1);
+});
+
+// Egress (17 Dec 2026): the player asks for overlapping ranges many times; storage must serve each block once.
+test("repeated and overlapping range requests read each storage block only once", async () => {
+  const reads = []; const w0 = worker({});
+  const w = worker({ fetcher: async (u, init) => { reads.push(`${u} ${init.headers.Range}`); const [, f, t] = /bytes=(\d+)-(\d+)/.exec(init.headers.Range); const base = Number(u[1]) * 10; return new Response(w0.bytes.slice(base + +f, base + +t + 1), { status: 206 }); } });
+  assert.deepEqual(await body(await w.get("/os/video-stream/abc", "bytes=0-")), [...w.bytes]);
+  assert.deepEqual(await body(await w.get("/os/video-stream/abc", "bytes=3-14")), [...w.bytes.slice(3, 15)]);
+  assert.deepEqual(await body(await w.get("/os/video-stream/abc", "bytes=-5")), [20, 21, 22, 23, 24]);
+  assert.deepEqual(await body(await w.get("/os/video-stream/other-player", "bytes=0-")), [...w.bytes], "a new player for the same video reuses the blocks");
+  assert.deepEqual(reads.sort(), ["p0 bytes=0-9", "p1 bytes=0-9", "p2 bytes=0-4"]);
+});
+
+test("storage is read in bounded blocks, never a whole open-ended range", () => {
+  const sw = readFileSync(new URL("../public/os/video-sw.js", import.meta.url), "utf8");
+  assert.match(sw, /const BLOCK = 1024 \* 1024;/);
+  assert.match(sw, /const CACHE_BYTES = 128 \* 1024 \* 1024;/);
 });
