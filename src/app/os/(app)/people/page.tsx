@@ -1,51 +1,101 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
-import { useDirectory, useQuery } from "@/components/os/data";
-import { Avatar, Empty, ErrorLine, Loading, PageTitle, RowList, Select, StatusBadge, input } from "@/components/os/ui";
-import { WORKSPACES, personLabel } from "@/lib/os/meta";
+import { useOsMe } from "@/components/os/OsProvider";
+import { CompleteProfileNudge, DEPARTMENT_OPTIONS, DIVISION_OPTIONS, EditMyProfileSheet, OrgChartView, PersonCard, PersonPhoto, PersonSheet, usePeopleDirectory } from "@/components/os/people-directory";
+import { Empty, ErrorLine, Loading, PageTitle, RowList, Select, StatusBadge, Tabs, btn, input } from "@/components/os/ui";
+import { directReports, filterDirectory, nameLines } from "@/lib/os/people-directory";
 import { ROLE_LABEL } from "@/lib/os/types";
 import { cn } from "@/lib/utils";
 
-export default function PeoplePage() {
-  const dir = useDirectory();
+const VIEWS = [{ key: "chart", label: "Org chart" }, { key: "directory", label: "Directory" }, { key: "list", label: "List" }];
+
+// Organization & People Directory: who leads what, who reports to whom, and a profile for everyone with a Company OS
+// staff account. Everything comes from the People records (os_people, os_person_profiles, os_person_divisions) plus
+// each person's own directory profile; see components/os/people-directory.tsx.
+function PeopleInner() {
+  const { me } = useOsMe();
+  const params = useSearchParams();
+  const view = VIEWS.some((v) => v.key === params.get("view")) ? params.get("view")! : "chart";
+  const { data, error, reload } = usePeopleDirectory();
   const [q, setQ] = useState("");
-  const [company, setCompany] = useState("");
+  const [department, setDepartment] = useState("");
   const [division, setDivision] = useState("");
-  const [role, setRole] = useState("");
-  const profiles = useQuery<{ person_id: string; title: string | null; manager_person_id: string | null }[]>((s) => s.from("os_person_profiles").select("person_id, title, manager_person_id"), []);
-  const cos = useQuery<{ person_id: string; company_code: string }[]>((s) => s.from("os_person_companies").select("person_id, company_code"), []);
-  const divs = useQuery<{ person_id: string; division_id: string; is_manager: boolean }[]>((s) => s.from("os_person_divisions").select("person_id, division_id, is_manager"), []);
-  if (!dir) return <Loading />;
-  const prof = new Map((profiles.data ?? []).map((p) => [p.person_id, p]));
-  const people = dir.people.filter((p) => ["active", "onboarding"].includes(p.status) && p.org_role !== "guest")
-    .filter((p) => (!role || p.org_role === role) && (!company || (cos.data ?? []).some((c) => c.person_id === p.id && c.company_code === company))
-      && (!division || (divs.data ?? []).some((d) => d.person_id === p.id && d.division_id === division))
-      && (!q || `${p.id} ${p.full_name} ${p.short_name ?? ""} ${prof.get(p.id)?.title ?? ""}`.toLowerCase().includes(q.toLowerCase())));
-  return (
-    <div>
-      <PageTitle title="People" description="Everyone with a Company OS account, their roles and reporting lines. Employment details and reviews are private." />
-      <div className="mb-4 grid grid-cols-2 gap-2 md:flex md:flex-wrap md:items-center">
-        <label className="relative col-span-2 md:w-64">
-          <span className="sr-only">Search people</span>
-          <Search size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#8593A3]" aria-hidden="true" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search people" className={cn(input, "pl-8")} />
-        </label>
-        <Select ariaLabel="Company" value={company} onChange={setCompany} options={WORKSPACES.filter((w) => w.code !== "HQ").map((w) => ({ value: w.code, label: w.name }))} placeholder="All companies" className="md:w-36" />
-        <Select ariaLabel="Division" value={division} onChange={setDivision} options={dir.divisions.map((d) => ({ value: d.id, label: d.name }))} placeholder="All divisions" className="md:w-44" />
-        <Select ariaLabel="Role" value={role} onChange={setRole} options={(["founder", "manager", "member"] as const).map((r) => ({ value: r, label: ROLE_LABEL[r] }))} placeholder="Any role" className="col-span-2 md:w-36" />
-      </div>
-      <ErrorLine message={profiles.error} />
-      <RowList testId="os-people-list" rows={people} rowKey={(p) => p.id} rowHref={(p) => `/os/people/${p.id}`}
-        empty={<Empty title="No one matches" body="Clear the filters." />}
-        columns={[
-          { key: "n", label: "Name", primary: true, className: "w-[28%]", render: (p) => <span className="flex min-w-0 items-center gap-2"><Avatar name={p.full_name} size={22} /><span className="truncate">{p.full_name}</span></span> },
-          { key: "t", label: "Title", className: "w-[20%]", render: (p) => <span className="truncate">{prof.get(p.id)?.title ?? ROLE_LABEL[p.org_role as keyof typeof ROLE_LABEL]}</span> },
-          { key: "d", label: "Divisions", className: "w-[24%]", render: (p) => <span className="truncate text-xs text-[#66768A]">{(divs.data ?? []).filter((d) => d.person_id === p.id).map((d) => `${dir.divisionById.get(d.division_id)?.name ?? d.division_id}${d.is_manager ? " (manager)" : ""}`).join(", ") || "—"}</span> },
-          { key: "m", label: "Reports to", className: "w-32", render: (p) => <span className="truncate text-xs">{prof.get(p.id)?.manager_person_id ? personLabel(dir.peopleById, prof.get(p.id)!.manager_person_id) : "—"}</span> },
-          { key: "s", label: "Status", className: "w-24", hideOnMobile: true, render: (p) => <StatusBadge value={p.status === "onboarding" ? "Onboarding" : "Active"} /> },
-        ]} />
+  const [team, setTeam] = useState<"" | "mine">("");
+  const [open, setOpen] = useState<string | null>(params.get("person"));
+  const [editing, setEditing] = useState(false);
+
+  useEffect(() => {
+    const onOpen = (e: Event) => setOpen((e as CustomEvent<string>).detail);
+    window.addEventListener("os-open-person", onOpen);
+    return () => window.removeEventListener("os-open-person", onOpen);
+  }, []);
+
+  if (error && !data) return <><PageTitle title="People" /><ErrorLine message={error} /></>;
+  if (!data) return <Loading label="Loading the organization…" />;
+  const mine = data.byId.get(me.person.id);
+  const hasReports = directReports(data.rows, me.person.id).length > 0;
+  const people = filterDirectory(data.rows, data.memberships, { q, department, division, team, me: me.person.id });
+
+  const filters = (
+    <div className="mb-4 grid grid-cols-2 gap-2 md:flex md:flex-wrap md:items-center">
+      <label className="relative col-span-2 md:w-72">
+        <span className="sr-only">Search people</span>
+        <Search size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#8593A3]" aria-hidden="true" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, role, department or division" className={cn(input, "pl-8")} data-testid="people-search" />
+      </label>
+      <Select ariaLabel="Department" value={department} onChange={setDepartment} options={DEPARTMENT_OPTIONS} placeholder="All departments" className="md:w-48" />
+      <Select ariaLabel="Division" value={division} onChange={setDivision} options={DIVISION_OPTIONS} placeholder="All divisions" className="md:w-40" />
+      {hasReports && (
+        <Select ariaLabel="Team" value={team} onChange={(v) => setTeam(v as "" | "mine")} options={[{ value: "mine", label: "My direct reports" }]} placeholder="Everyone" className="col-span-2 md:w-44" />
+      )}
     </div>
   );
+
+  return (
+    <div>
+      <PageTitle title="People" description="The organization chart and a profile for everyone on the team. Roles, departments and reporting lines come from the People records; each person keeps their own photo, introduction and links up to date."
+        actions={mine && <button type="button" className={btn} onClick={() => setEditing(true)} data-testid="edit-my-profile-btn">Edit my profile</button>} />
+      <CompleteProfileNudge row={mine} onEdit={() => setEditing(true)} />
+      <Tabs label="People views" tabs={VIEWS.map((v) => ({ ...v, count: v.key === "chart" ? undefined : data.rows.length }))} current={view} hrefFor={(k) => `/os/people?view=${k}`} />
+      <ErrorLine message={error} />
+
+      {view === "chart" && <OrgChartView data={data} onOpen={setOpen} />}
+
+      {view === "directory" && (
+        <>
+          {filters}
+          {people.length ? (
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" data-testid="people-grid">
+              {people.map((r) => <li key={r.person_id}><PersonCard row={r} data={data} onOpen={setOpen} /></li>)}
+            </ul>
+          ) : <Empty title="No one matches" body="Clear the search or filters." />}
+        </>
+      )}
+
+      {view === "list" && (
+        <>
+          {filters}
+          <RowList testId="os-people-list" rows={people} rowKey={(p) => p.person_id} rowHref={(p) => `/os/people/${p.person_id}`}
+            empty={<Empty title="No one matches" body="Clear the filters." />}
+            columns={[
+              { key: "n", label: "Name", primary: true, className: "w-[28%]", render: (p) => <span className="flex min-w-0 items-center gap-2"><PersonPhoto row={p} size={22} /><span className="truncate">{nameLines(p)[0]}</span></span> },
+              { key: "t", label: "Title", className: "w-[20%]", render: (p) => <span className="truncate">{p.title ?? ROLE_LABEL[p.org_role as keyof typeof ROLE_LABEL]}</span> },
+              { key: "d", label: "Divisions", className: "w-[24%]", render: (p) => <span className="truncate text-xs text-[#66768A]">{data.memberships.filter((d) => d.person_id === p.person_id).map((d) => `${DIVISION_OPTIONS.find((o) => o.value === d.division_id)?.label ?? d.division_id}${d.is_manager ? " (manager)" : ""}`).join(", ") || "—"}</span> },
+              { key: "m", label: "Reports to", className: "w-32", render: (p) => <span className="truncate text-xs">{p.manager_person_id && data.byId.get(p.manager_person_id) ? nameLines(data.byId.get(p.manager_person_id)!)[0] : "—"}</span> },
+              { key: "s", label: "Status", className: "w-24", hideOnMobile: true, render: (p) => <StatusBadge value={p.status === "onboarding" ? "Onboarding" : "Active"} /> },
+            ]} />
+        </>
+      )}
+
+      <PersonSheet id={open} data={data} onClose={() => setOpen(null)} onEdit={() => { setOpen(null); setEditing(true); }} />
+      <EditMyProfileSheet open={editing} row={mine ?? null} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); reload(); }} />
+    </div>
+  );
+}
+
+export default function PeoplePage() {
+  return <Suspense fallback={<Loading />}><PeopleInner /></Suspense>;
 }

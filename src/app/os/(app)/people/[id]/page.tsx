@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { use, useState } from "react";
-import { Lock } from "lucide-react";
+import { Lock, Mail } from "lucide-react";
 import { useOsMe } from "@/components/os/OsProvider";
 import { useDirectory, useQuery } from "@/components/os/data";
 import { PersonWorkload } from "@/components/os/person-workload";
 import { RecordSheet } from "@/components/os/records";
+import { EditMyProfileSheet, PersonPhoto, SocialLinks, usePeopleDirectory } from "@/components/os/people-directory";
+import { nameLines } from "@/lib/os/people-directory";
 import { Avatar, Empty, ErrorLine, KeyValue, Loading, PageTitle, Section, StatusBadge, btn, linkCls, muted, panel } from "@/components/os/ui";
 import { MEMBERSHIP_TYPES, WORKSPACES, companyName, fmtDate, isOpenTask, personLabel, relativeDue } from "@/lib/os/meta";
 import { ROLE_LABEL } from "@/lib/os/types";
@@ -29,7 +31,10 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
   const tasks = useQuery<{ id: string; title: string; status: string; due_date: string | null }[]>((s) => s.from("os_tasks").select("id, title, status, due_date").eq("owner_person_id", id).not("status", "in", "(Done,Cancelled)").order("due_date", { nullsFirst: false }).limit(20), [id]);
   const kpis = useQuery<{ id: string; name: string }[]>((s) => s.from("os_kpis").select("id, name").eq("owner_person_id", id).order("id"), [id]);
   const reviews = useQuery<{ id: string; cycle_id: string; status: string; os_review_cycles: { name: string; period_end: string } | null }[]>((s) => s.from("os_reviews").select("id, cycle_id, status, os_review_cycles(name, period_end)").eq("person_id", id).order("created_at", { ascending: false }) as never, [id]);
+  const people = usePeopleDirectory();
+  const manages = useQuery<boolean>((s) => s.rpc("os_manages_person", { p_person: id }), [id]);
   const [editProfile, setEditProfile] = useState(false);
+  const [editMine, setEditMine] = useState(false);
   const [editEmp, setEditEmp] = useState(false);
 
   if (!dir) return <Loading />;
@@ -38,16 +43,33 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
   const pr = profile.data;
   const isSelf = me.person.id === id;
   const isFounder = me.isAdmin;
+  const row = people.data?.byId.get(id);
+  // Job title and reporting line are set by founders (and the title also by the person's manager), never by the
+  // person themselves; the database enforces the same rule (os_person_profiles_before_write).
+  const canSetTitle = isFounder || manages.data === true;
 
   return (
     <div>
-      <PageTitle title={p.full_name} crumbs={[{ href: "/os/people", label: "People" }]}
+      <PageTitle title={row ? nameLines(row)[0] : p.full_name} crumbs={[{ href: "/os/people", label: "People" }]}
         description={`${p.id} · ${pr?.title ?? ROLE_LABEL[p.org_role as keyof typeof ROLE_LABEL]}`}
-        actions={<button type="button" className={btn} onClick={() => setEditProfile(true)}>Edit profile</button>} />
+        actions={<>
+          {isSelf && <button type="button" className={btn} onClick={() => setEditMine(true)}>Edit my profile</button>}
+          {(isSelf || isFounder || manages.data) && <button type="button" className={btn} onClick={() => setEditProfile(true)}>{isSelf && !canSetTitle ? "Edit responsibilities" : "Edit work details"}</button>}
+        </>} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-6">
           <section className={cn(panel, "p-4")}>
-            <div className="mb-3 flex items-center gap-3"><Avatar name={p.full_name} size={40} /><div><p className="font-semibold">{p.full_name}</p><p className={cn("text-sm", muted)}>{ROLE_LABEL[p.org_role as keyof typeof ROLE_LABEL]} · <StatusBadge value={p.status === "onboarding" ? "Onboarding" : p.status === "active" ? "Active" : p.status} /></p></div></div>
+            <div className="mb-3 flex items-center gap-3">
+              {row ? <PersonPhoto row={row} size={64} /> : <Avatar name={p.full_name} size={40} />}
+              <div className="min-w-0">
+                <p className="font-semibold">{row ? nameLines(row)[0] : p.full_name}</p>
+                {row && nameLines(row)[1] && <p className={cn("text-xs", muted)}>{p.full_name}</p>}
+                <p className={cn("text-sm", muted)}>{ROLE_LABEL[p.org_role as keyof typeof ROLE_LABEL]} · <StatusBadge value={p.status === "onboarding" ? "Onboarding" : p.status === "active" ? "Active" : p.status} /></p>
+                {row?.work_email && <a href={`mailto:${row.work_email}`} className="mt-0.5 inline-flex items-center gap-1 break-all text-xs font-medium text-[#2F4157] hover:underline"><Mail size={12} aria-hidden="true" />{row.work_email}</a>}
+              </div>
+            </div>
+            {row && <SocialLinks row={row} className="mb-3" />}
+            {row?.bio && <p className="mb-4 whitespace-pre-wrap text-sm">{row.bio}</p>}
             <KeyValue items={[
               { label: "Reports to", value: pr?.manager_person_id ? <Link href={`/os/people/${pr.manager_person_id}`} className={linkCls}>{personLabel(dir.peopleById, pr.manager_person_id)}</Link> : "—" },
               { label: "Location", value: pr?.location ?? "—" },
@@ -90,17 +112,18 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
               : reviews.data?.length ? <ul className="space-y-1.5 text-sm">{reviews.data.map((r) => <li key={r.id} className="flex items-center gap-2"><Link href={`/os/reviews/${r.id}`} className="min-w-0 flex-1 truncate hover:underline">{r.os_review_cycles?.name ?? r.cycle_id}</Link><StatusBadge value={r.status} /></li>)}</ul>
               : <p className={cn("text-sm", muted)}>No reviews yet.</p>}
           </section>
-          {isSelf && <p className={cn("text-xs", muted)}>This is you. You can edit your title, responsibilities and location.</p>}
+          {isSelf && <p className={cn("text-xs", muted)}>This is you. You can edit your photo, introduction, links, responsibilities and location. Your title and reporting line are set by the founders and your manager.</p>}
         </aside>
       </div>
       <ErrorLine message={profile.error} />
       <RecordSheet open={editProfile} title="Edit profile" table="os_person_profiles" record={pr} defaults={{ person_id: id }} idColumn="person_id"
-        fields={[{ key: "title", label: "Title" }, { key: "responsibilities", label: "Responsibilities", kind: "textarea" }, ...(isFounder ? [{ key: "manager_person_id", label: "Reports to", kind: "person" as const, hint: "Reporting lines decide who can see private records and write reviews." }] : []), { key: "location", label: "Location" }]}
+        fields={[...(canSetTitle ? [{ key: "title", label: "Title" }] : []), { key: "responsibilities", label: "Responsibilities", kind: "textarea" }, ...(isFounder ? [{ key: "manager_person_id", label: "Reports to", kind: "person" as const, hint: "Reporting lines decide who can see private records and write reviews." }] : []), { key: "location", label: "Location" }]}
         onClose={() => setEditProfile(false)} onSaved={() => { setEditProfile(false); profile.reload(); reports.reload(); }} />
       <RecordSheet open={editEmp} title="Employment" table="os_person_employment" record={emp.data} defaults={{ person_id: id }} idColumn="person_id"
         fields={[{ key: "membership_type", label: "Membership", kind: "select", options: MEMBERSHIP_TYPES }, { key: "employing_company", label: "Employed by", kind: "select", options: WORKSPACES.filter((w) => w.code !== "HQ").map((w) => ({ value: w.code, label: w.name })) },
           { key: "start_date", label: "Start", kind: "date" }, { key: "end_date", label: "End", kind: "date" }, { key: "notes", label: "Notes", kind: "textarea" }]}
         onClose={() => setEditEmp(false)} onSaved={() => { setEditEmp(false); emp.reload(); }} />
+      <EditMyProfileSheet open={editMine} row={row ?? null} onClose={() => setEditMine(false)} onSaved={() => { setEditMine(false); people.reload(); }} />
     </div>
   );
 }

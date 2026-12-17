@@ -12,6 +12,7 @@ import { unreadableAuthCookies } from '@/lib/supabase/auth-cookie-guard'
 import { NextResponse, type NextRequest } from 'next/server'
 import { isGatedOsPath, isOsHost, isOsPath, osHostRoute } from '@/lib/os/host'
 import { MAIN_SITE, subdomainRoute } from '@/lib/subdomain-routes'
+import { careersRedirect } from '@/lib/careers/visibility'
 
 // ── In-memory rate limiter (resets on cold start) ─────────────────────────────
 // This is a per-instance backstop against a single noisy client, not DDoS protection: volumetric attacks are absorbed
@@ -150,6 +151,18 @@ export async function proxy(request: NextRequest) {
     // Not on the OS host: render the public 404, as if the route did not exist.
     url.pathname = '/__company-os-is-on-its-own-domain';
     return NextResponse.rewrite(url, { status: 404 });
+  }
+
+  // ===========================================================================
+  // STEP 2D — CAREERS HIDDEN (src/lib/careers/visibility.ts)
+  // The public Careers pages and the signed-in application are hidden for everyone, on every host, including direct
+  // URLs. Temporary (307) and never cached, so they can come back for the next intake. Recruitment data, Elco-Pass and
+  // the internal recruitment screens are untouched.
+  // ===========================================================================
+  const careersTo = careersRedirect(request.nextUrl.pathname);
+  if (careersTo) {
+    const to = new URL(careersTo, request.url);
+    return NextResponse.redirect(to, { status: 307, headers: { 'Cache-Control': 'private, no-store' } });
   }
 
   // ===========================================================================
