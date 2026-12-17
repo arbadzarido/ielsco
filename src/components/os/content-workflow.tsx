@@ -17,7 +17,7 @@ import { DISTRIBUTION_KINDS, DISTRIBUTION_STATUSES, checkPlan, suggestSlots, typ
 import { MAX_FILE_BYTES } from "@/lib/os/submissions";
 import { cn } from "@/lib/utils";
 
-export type Pillar = PlanPillar & { company_code: string; objective: string | null; audience: string | null; formats: string[]; project_ids: string[]; active: boolean; sort: number; division_id: string; sensitivity: string; owner_person_id: string | null };
+export type Pillar = PlanPillar & { description: string | null; version: number; effective_from: string | null; archived_at: string | null; source_note: string | null; company_code: string; objective: string | null; audience: string | null; formats: string[]; project_ids: string[]; active: boolean; sort: number; division_id: string; sensitivity: string; owner_person_id: string | null };
 export function usePillars() {
   return useQuery<Pillar[]>((s) => s.from("os_content_pillars").select("*").order("brand").order("sort"), []);
 }
@@ -33,22 +33,32 @@ export function PillarsSection() {
   const company = useDefaultCompany();
   const [open, setOpen] = useState<Pillar | null>(null);
   const [creating, setCreating] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
+  const { supabase } = useOsMe();
+  const [err, setErr] = useState<string | null>(null);
+  const archive = async (p: Pillar, back: boolean) => {
+    setErr(null);
+    const { error } = await supabase.from("os_content_pillars").update(back ? { archived_at: null, archived_by: null, active: true } : { archived_at: new Date().toISOString(), active: false }).eq("id", p.id);
+    if (error) setErr(error.message); else { setOpen(null); pillars.reload(); }
+  };
   const fields = [
     { key: "brand", label: "Brand", kind: "select" as const, options: ["IELSco", "Elco AI"], required: true },
     { key: "code", label: "Code", hint: "Short, e.g. A, B, GIF-1" , required: true }, { key: "name", label: "Pillar", required: true },
-    { key: "objective", label: "Objective", kind: "textarea" as const }, { key: "audience", label: "Target audience" },
+    { key: "objective", label: "Objective", kind: "textarea" as const }, { key: "description", label: "Description / what belongs here", kind: "textarea" as const },
+    { key: "audience", label: "Target audience" }, { key: "effective_from", label: "Effective from", kind: "date" as const, hint: "When this version of the pillar applies. Content keeps the version it was planned under." },
+    { key: "source_note", label: "Source", hint: "e.g. Acha's content analysis (draft), Dec 2026" },
     { key: "frequency_per_week", label: "Posts per week", hint: "Used by the Growth planner; empty = not planned yet" },
     { key: "active", label: "Active", kind: "checkbox" as const },
     { key: "sensitivity", label: "Sensitivity", kind: "select" as const, options: ["Internal", "Confidential"], required: true },
   ];
   return (
-    <Section title="Content pillars" action={<button type="button" className={btn} onClick={() => setCreating(true)} data-testid="os-new-pillar"><Plus size={14} aria-hidden="true" />Pillar</button>}>
-      <ErrorLine message={pillars.error} />
+    <Section title="Content pillars" action={<div className="flex gap-2"><label className="flex items-center gap-1.5 text-xs"><input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />Show archived</label><button type="button" className={btn} onClick={() => setCreating(true)} data-testid="os-new-pillar"><Plus size={14} aria-hidden="true" />Pillar</button></div>}>
+      <ErrorLine message={pillars.error ?? err} />
       <div className="overflow-x-auto rounded-xl border border-[#E6E9EE] bg-white" data-testid="os-pillars">
         <table className="w-full min-w-[760px] border-collapse text-[13px]">
-          <thead><tr>{["Brand", "Pillar", "Objective", "Formats", "Platforms", "Per week", "Projects"].map((h) => <th key={h} className="border-b border-[#DDE2E8] bg-[#F7F8FA] px-2.5 py-1.5 text-left text-[11px] font-semibold uppercase tracking-wide text-[#66768A]">{h}</th>)}</tr></thead>
+          <thead><tr>{["Brand", "Pillar", "Objective", "Formats", "Platforms", "Per week", "Projects", "Version"].map((h) => <th key={h} className="border-b border-[#DDE2E8] bg-[#F7F8FA] px-2.5 py-1.5 text-left text-[11px] font-semibold uppercase tracking-wide text-[#66768A]">{h}</th>)}</tr></thead>
           <tbody>
-            {(pillars.data ?? []).filter((p) => p.active).map((p) => (
+            {(pillars.data ?? []).filter((p) => showArchived || (p.active && !p.archived_at)).map((p) => (
               <tr key={p.id} className="align-top hover:bg-[#FAFBFC]">
                 <td className="border-b border-[#EEF1F5] px-2.5 py-1.5">{p.brand}</td>
                 <td className="border-b border-[#EEF1F5] px-2.5 py-1.5"><button type="button" className={cn(linkCls, "text-left font-normal")} onClick={() => setOpen(p)}>{p.code} · {p.name}</button></td>
@@ -57,14 +67,16 @@ export function PillarsSection() {
                 <td className="border-b border-[#EEF1F5] px-2.5 py-1.5 text-xs">{p.platforms.join(", ") || "—"}</td>
                 <td className={cn("border-b border-[#EEF1F5] px-2.5 py-1.5 tabular-nums", p.frequency_per_week == null && "text-[#865400]")}>{p.frequency_per_week ?? "Set"}</td>
                 <td className="border-b border-[#EEF1F5] px-2.5 py-1.5 text-xs">{p.project_ids.map((id) => projects.find((x) => x.value === id)?.label ?? id).join(", ") || "All"}</td>
+                <td className="border-b border-[#EEF1F5] px-2.5 py-1.5 text-xs">v{p.version ?? 1}{p.effective_from ? ` · from ${fmtDate(p.effective_from, { year: false })}` : ""}{p.archived_at ? " · archived" : ""}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p className={cn("mt-1.5 text-xs", muted)}>Starting pillars come from the content strategy. Marketing sets the weekly frequency; Growth&apos;s planner uses it to suggest slots and find gaps.</p>
+      <p className={cn("mt-1.5 text-xs", muted)}>Pillars are not final until Marketing confirms them. Editing a pillar&apos;s name, objective or description creates a new version; content keeps the version it was planned under. Archive a pillar instead of deleting it so past content and reports stay intact.</p>
       <RecordSheet open={creating || !!open} title={open ? `${open.brand} ${open.code}` : "New pillar"} table="os_content_pillars" record={open as unknown as Record<string, unknown> | null} fields={fields}
         defaults={{ company_code: company, division_id: "DIV-10", brand: "IELSco", active: true, sensitivity: "Internal" }}
+        extra={open ? <button type="button" className={btn} onClick={() => archive(open, !!open.archived_at)}>{open.archived_at ? "Restore pillar" : "Archive pillar"}</button> : undefined}
         onClose={() => { setCreating(false); setOpen(null); }} onSaved={() => { setCreating(false); setOpen(null); pillars.reload(); }} />
     </Section>
   );

@@ -263,14 +263,7 @@ function Detail({ a, items, people, divName, admin, run, supabase, onBack }: { a
         <div className="space-y-2 text-sm">
           <Field label="Manager review (shared with the apprentice)">{(id) => <textarea id={id} className={input} rows={4} maxLength={4000} value={review} disabled={!open} onChange={(e) => setReview(e.target.value)} data-testid="os-apprentice-review" />}</Field>
           {open && <button type="button" className={btn} disabled={review.trim().length < 10 || review === a.review_note} onClick={() => run("Review", supabase.rpc("os_apprenticeship_review", { p_id: a.id, p_note: review }))}>Save review</button>}
-          {admin && open && (
-            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#EEF1F5] pt-3">
-              <button type="button" className={btnPrimary} disabled={!pr.complete || !a.review_note} data-testid="os-apprentice-convert"
-                onClick={() => { if (confirm("Convert to Associate? They become a team member of the division with normal access.")) run("Converted to Associate", supabase.rpc("os_apprenticeship_convert", { p_id: a.id })); }}><UserCheck size={15} aria-hidden="true" />Convert to Associate</button>
-              {!pr.complete && <span className={cn("text-xs", muted)}>Every requirement must be confirmed first ({pr.done}/{pr.total}).</span>}
-              {pr.complete && !a.review_note && <span className={cn("text-xs", muted)}>The manager review is needed first.</span>}
-            </div>
-          )}
+          {open && <UpgradePanel a={a} complete={pr.complete} done={pr.done} total={pr.total} run={run} supabase={supabase} />}
           {a.status === "converted" && <p className="text-[#22663F]">Converted to Associate {fmtDateTime(a.converted_at)}.</p>}
           {a.status === "ended" && <p className="text-[#A12D2F]">Ended: {a.ended_note}</p>}
         </div>
@@ -315,5 +308,30 @@ function ManagerItem({ i, open, admin, run, supabase, people }: { i: Item; open:
       )}
       {!open && i.manager_note && <p className="mt-1 text-xs">Note: {i.manager_note}</p>}
     </li>
+  );
+}
+
+const UPGRADE_CHECKS = [
+  { key: "onboarding_completed", label: "Onboarding is completed" },
+  { key: "policies_understood", label: "They understand the confidentiality and acceptable-use policies" },
+  { key: "division_assigned", label: "They are assigned to a division" },
+  { key: "involved_in_work", label: "They are already involved in real work" },
+  { key: "ready_for_permissions", label: "They are ready for Associate permissions (create and edit work)" },
+];
+// Upgrade from Apprentice to Associate: never automatic and never by date. The apprentice's manager, the division
+// manager, People/HR or a founder confirms five facts and writes why; the confirmation and who gave it are recorded.
+function UpgradePanel({ a, complete, done, total, run, supabase }: { a: Appr; complete: boolean; done: number; total: number; run: Run; supabase: ReturnType<typeof useOsMe>["supabase"] }) {
+  const [checks, setChecks] = useState<Record<string, boolean>>({});
+  const [note, setNote] = useState("");
+  const all = UPGRADE_CHECKS.every((c) => checks[c.key]);
+  return (
+    <div className="mt-3 space-y-2 border-t border-[#EEF1F5] pt-3" data-testid="os-apprentice-upgrade">
+      <p className="font-medium">Upgrade to Associate</p>
+      {!complete && <p className={cn("text-xs", muted)}>Onboarding requirements confirmed so far: {done}/{total}.</p>}
+      {UPGRADE_CHECKS.map((c) => <label key={c.key} className="flex items-start gap-2"><input type="checkbox" className="mt-0.5 h-4 w-4" checked={!!checks[c.key]} onChange={(e) => setChecks({ ...checks, [c.key]: e.target.checked })} />{c.label}</label>)}
+      <Field label="Why they are ready (recorded)">{(id) => <textarea id={id} rows={2} className={input} value={note} onChange={(e) => setNote(e.target.value)} />}</Field>
+      <button type="button" className={btnPrimary} disabled={!all || note.trim().length < 10} data-testid="os-apprentice-convert"
+        onClick={() => { if (confirm("Upgrade to Associate? They get normal team access in their division (create and edit work). This is recorded with your name.")) run("Upgraded to Associate", supabase.rpc("os_apprenticeship_upgrade", { p_id: a.id, p_checks: checks, p_note: note })); }}><UserCheck size={15} aria-hidden="true" />Upgrade to Associate</button>
+    </div>
   );
 }
