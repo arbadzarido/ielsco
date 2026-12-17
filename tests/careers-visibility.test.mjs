@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CAREERS_PUBLIC, careersRedirect } from "../src/lib/careers/visibility.ts";
+import { CAREERS_PUBLIC, RECRUITMENT_JOURNEY_VISIBLE, careersRedirect } from "../src/lib/careers/visibility.ts";
 
 test("Careers is hidden", () => assert.equal(CAREERS_PUBLIC, false));
 
@@ -23,4 +23,9 @@ test("the proxy applies it and public entry points are gone", () => {
   assert.doesNotMatch(readFileSync(new URL("../src/app/sitemap.ts", import.meta.url), "utf8"), /"\/careers"/);
   assert.doesNotMatch(readFileSync(new URL("../src/app/about/page.tsx", import.meta.url), "utf8"), /href="\/careers"/);
   assert.match(readFileSync(new URL("../src/components/LayoutWrapper.tsx", import.meta.url), "utf8"), /CAREERS_PUBLIC && <RecruitmentPopup/);
+});
+
+test("the recruitment banner is no longer shown on Elco-Pass", () => {
+  assert.equal(RECRUITMENT_JOURNEY_VISIBLE, false);
+  assert.match(readFileSync(new URL("../src/components/dashboard/me/PassportView.tsx", import.meta.url), "utf8"), /RECRUITMENT_JOURNEY_VISIBLE && <RecruitmentJourney/);
 });
