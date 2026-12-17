@@ -8,6 +8,7 @@ import { useMyRecords } from "../useMyRecords";
 import { ElcoProgressCard } from "./ElcoProgressCard";
 import { PeopleTabs } from "@/components/connect/PeopleTabs";
 import { RecruitmentJourney } from "@/components/careers/RecruitmentJourney";
+import { RECRUITMENT_JOURNEY_VISIBLE } from "@/lib/careers/visibility";
 import { PassportCover } from "./passport/PassportCover";
 import { PassportBook } from "./passport/PassportBook";
 import { BadgesPage, IdentityPage, JourneyPage, StampsPage } from "./passport/PassportPages";
@@ -52,7 +53,7 @@ export function PassportView({ user, profile }: DashboardCtx) {
   return (
     <div className="mx-auto max-w-[80rem] space-y-8 px-4 py-8 md:px-6 md:py-10 lg:px-10">
       <PeopleTabs />
-      <RecruitmentJourney />
+      {RECRUITMENT_JOURNEY_VISIBLE && <RecruitmentJourney />}
       <PassportCover name={profile.display_name || "Member"} />
       <PassportBook pages={[
         { id: "identity", label: "Identity", icon: IdCard, content: <IdentityPage profile={profile} memberSince={memberSince} goals={goals} record={record} /> },

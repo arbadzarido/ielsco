@@ -6,6 +6,10 @@
 // and Dashboard → Admin → Applications. No imports, so the proxy and `node --test` can load it.
 export const CAREERS_PUBLIC = false;
 
+/** The recruitment result banner (RecruitmentJourney) on Elco-Pass. Off since 17 Dec 2026: results were sent by email
+ *  and the founder asked for the banner to go. The candidate records stay; set to true to show it again. */
+export const RECRUITMENT_JOURNEY_VISIBLE = false;
+
 /** Where a hidden Careers URL goes instead, or null when the path is not a Careers page (or Careers is public). */
 export function careersRedirect(pathname: string, isPublic: boolean = CAREERS_PUBLIC): string | null {
   if (isPublic) return null;
