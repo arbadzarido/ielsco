@@ -1,4 +1,4 @@
-// Company OS People Directory (20270109100000) on PGlite, on top of the foundation, access and work migrations.
+// Company OS People Directory (20261217120700) on PGlite, on top of the foundation, access and work migrations.
 // Not part of `npm test` (needs @electric-sql/pglite). Copy it next to a PGlite install and run:
 //   node company-os-people-directory.pglite.mjs <repo>/supabase/migrations
 import { PGlite } from "@electric-sql/pglite";
@@ -46,7 +46,7 @@ await db.exec(`insert into auth.sessions (id, user_id) values ${Object.values(U)
 // The Elco-Pass tables the directory reads the account photo from (only the columns it uses).
 await db.exec(`create table public.users (id uuid primary key, avatar_url text);
   create table public.member_profiles (user_id uuid primary key, avatar_url text, bio text, linkedin_url text);`);
-for (const f of ["20261107000000_company_os_foundation.sql", "20261107010000_company_os_access.sql", "20261108000000_company_os_work.sql", "20270109100000_company_os_people_directory.sql"]) {
+for (const f of ["20261107000000_company_os_foundation.sql", "20261107010000_company_os_access.sql", "20261108000000_company_os_work.sql", "20261217120700_company_os_people_directory.sql"]) {
   const sql = readFileSync(join(dir, f), "utf8");
   await db.exec(sql);
   await db.exec(sql);

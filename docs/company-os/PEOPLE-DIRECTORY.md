@@ -14,7 +14,7 @@ anyone for their profile; *Open full profile* goes to `/os/people/<id>` (work, p
 | Preferred name, short bio, LinkedIn, Instagram, photo | `os_person_directory` | The person (founders can fix text) |
 | Photo fallback | the account's Google / Elco-Pass photo | — |
 
-Migration `20270109100000_company_os_people_directory.sql`:
+Migration `20261217120700_company_os_people_directory.sql`:
 - `os_person_directory` (one row per person, RLS: staff read; no direct writes).
 - `os_update_my_directory_profile()` edits only your own row; role, department, manager and status are not parameters.
   `os_set_directory_profile()` lets founders fix someone's text.

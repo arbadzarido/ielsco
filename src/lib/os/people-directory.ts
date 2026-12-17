@@ -1,5 +1,5 @@
 // Organization & People Directory (Company OS). Pure helpers, so `node --test` can import this file directly.
-// Rows come from public.os_people_directory() (migration 20270109100000); division membership from
+// Rows come from public.os_people_directory() (migration 20261217120700); division membership from
 // os_person_divisions; department names, order and leads from lib/os/org.ts. Nothing here invents a reporting line:
 // "reports to" is os_person_profiles.manager_person_id, and a division's manager is os_person_divisions.is_manager.
 
