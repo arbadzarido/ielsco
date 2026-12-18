@@ -3,7 +3,7 @@ import { Fragment, useCallback, useEffect, useRef, useState, useTransition } fro
 import { useRouter } from "next/navigation";
 import { saveDraftAction, submitApplicationAction } from "@/app/actions/apply";
 import { CountrySelect } from "@/components/Fields";
-import { DISCOVERY_SOURCES, EDUCATION_LEVELS, isMinor } from "@/lib/validation";
+import { DISCOVERY_SOURCES, EDUCATION_LEVELS, PARTNER_SOURCE, isMinor, normalizePartnerCode, partnerSource, splitDiscovery } from "@/lib/validation";
 import { track } from "@/components/Client";
 
 type Pathway = "fully_funded" | "mentoring" | "self_funded";
@@ -48,6 +48,13 @@ export default function ApplyWizard({ email, initial, initialPathway, open, docs
     dirty.current = !r.ok;
   }, []);
   useEffect(() => { track("application_start"); }, []);
+  // Prefill from a recruitment partner's link, only when the applicant hasn't answered yet.
+  useEffect(() => {
+    try {
+      const code = normalizePartnerCode(new URLSearchParams(location.search).get("partner") ?? sessionStorage.getItem("gif_partner"));
+      if (code) setD((x) => (x.discovery_source ? x : { ...x, discovery_source: partnerSource(code) }));
+    } catch {}
+  }, []);
   useEffect(() => {
     const t = setInterval(() => { if (dirty.current) save(d, step); }, 20_000);
     return () => clearInterval(t);
@@ -155,7 +162,11 @@ export default function ApplyWizard({ email, initial, initialPathway, open, docs
             <Field label="Relevant experience (optional)" hint="Projects, organisations, competitions, volunteering." error={errors.experience}><textarea value={d.experience} maxLength={2000} rows={5} onChange={(e) => set({ experience: e.target.value })} /><Count v={d.experience!} max={2000} /></Field>
             <Field label="Why do you want to join GIF?" hint="50–2,000 characters." error={errors.motivation}><textarea value={d.motivation} maxLength={2000} rows={6} onChange={(e) => set({ motivation: e.target.value })} aria-invalid={!!errors.motivation} /><Count v={d.motivation!} max={2000} /></Field>
             <Field label="How did you hear about GIF?" error={errors.discovery_source}>
-              <select value={d.discovery_source} onChange={(e) => set({ discovery_source: e.target.value })} aria-invalid={!!errors.discovery_source}><option value="">Choose…</option>{DISCOVERY_SOURCES.map((x) => <option key={x}>{x}</option>)}</select></Field>
+              <select value={splitDiscovery(d.discovery_source).choice} onChange={(e) => set({ discovery_source: e.target.value })} aria-invalid={!!errors.discovery_source}><option value="">Choose…</option>{DISCOVERY_SOURCES.map((x) => <option key={x}>{x}</option>)}</select></Field>
+            {splitDiscovery(d.discovery_source).choice === PARTNER_SOURCE && (
+              <Field label="Partner organisation name or code (optional)" hint="If a partner organisation told you about GIF, tell us which one. It doesn't affect selection.">
+                <input value={splitDiscovery(d.discovery_source).partner} maxLength={50} onChange={(e) => set({ discovery_source: e.target.value.trim() ? `${PARTNER_SOURCE}: ${e.target.value.replace(/[\r\n]/g, "").slice(0, 50)}` : PARTNER_SOURCE })} /></Field>
+            )}
           </div>
         )}
 

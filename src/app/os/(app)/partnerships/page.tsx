@@ -13,7 +13,7 @@ import { Badge, Empty, ErrorLine, Loading, PageTitle, RowList, Select, Tabs, btn
 import { EVIDENCE_STATUSES, SENSITIVITIES, WORKSPACES, companyName, fmtDate, personLabel, relativeDue } from "@/lib/os/meta";
 import { cn } from "@/lib/utils";
 import { PARTNER_CATEGORIES, partnerCategoryLabel } from "@/lib/os/org";
-import { CHANNELS, EMAIL_STATUS, LIFECYCLE, isOpenStage, lifecycleOf } from "@/lib/os/partnerships";
+import { CHANNELS, EMAIL_STATUS, LIFECYCLE, PIPELINE_VIEWS, isOpenStage, lifecycleOf, pipelineView } from "@/lib/os/partnerships";
 import { STREAMS, streamsLabel } from "@/lib/os/streams";
 import { PartnershipLifecycle } from "@/components/os/partnership-lifecycle";
 
@@ -38,6 +38,10 @@ export default function PartnershipsPage() {
   const [category, setCategory] = useState(params.get("category") ?? "");
   const [project, setProject] = useState(params.get("project") ?? "");
   const [stream, setStream] = useState(params.get("stream")?.toUpperCase() ?? "");
+  const [country, setCountry] = useState(params.get("country") ?? "");
+  const [preset, setPreset] = useState(params.get("preset") ?? "");
+  const presetView = pipelineView(preset);
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
   const projects = useQuery<{ id: string; name: string; status: string }[]>((s) => s.from("os_projects").select("id, name, status").order("name"), []);
   const projectName = new Map((projects.data ?? []).map((p) => [p.id, p.name]));
   const projectOptions = (projects.data ?? []).filter((p) => !["Completed", "Cancelled"].includes(p.status)).map((p) => ({ value: p.id, label: p.name }));
@@ -45,7 +49,8 @@ export default function PartnershipsPage() {
   const [creating, setCreating] = useState(false);
   const [openId, setOpenId] = useState<string | null>(params.get("open"));
   const all = opps.data ?? [];
-  const rows = all.filter((o) => (showClosed || OPEN(o.lifecycle_stage)) && (!company || o.company_code === company) && (!stage || o.lifecycle_stage === stage) && (!stream || (o.streams ?? []).includes(stream))
+  const countryOptions = [...new Set(all.map((o) => o.country?.trim()).filter((c): c is string => !!c))].sort().map((c) => ({ value: c, label: c }));
+  const rows = all.filter((o) => (showClosed || OPEN(o.lifecycle_stage) || presetView?.key === "confirmed") && (!presetView || presetView.match(o, today)) && (!country || (o.country ?? "").trim() === country) && (!company || o.company_code === company) && (!stage || o.lifecycle_stage === stage) && (!stream || (o.streams ?? []).includes(stream))
     && (!category || (o.partner_category ?? "none") === category) && (!project || (o.related_project_id ?? "none") === project)
     && (!q || `${o.id} ${o.organisation} ${o.contact ?? ""} ${o.contact_name ?? ""} ${o.country ?? ""} ${o.opportunity_type ?? ""}`.toLowerCase().includes(q.toLowerCase())));
   const editing = all.find((o) => o.id === openId) ?? null;
@@ -90,6 +95,8 @@ export default function PartnershipsPage() {
           <Search size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#8593A3]" aria-hidden="true" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search organisations" className={cn(input, "pl-8")} />
         </label>
+        <Select ariaLabel="Saved view" value={preset} onChange={setPreset} options={PIPELINE_VIEWS.map((v) => ({ value: v.key, label: v.label }))} placeholder="All partnerships" className="col-span-2 md:w-72" />
+        <Select ariaLabel="Country" value={country} onChange={setCountry} options={countryOptions} placeholder="All countries" className="md:w-44" />
         <Select ariaLabel="Company" value={company} onChange={setCompany} options={WORKSPACES.map((w) => ({ value: w.code, label: w.name }))} placeholder="All companies" className="md:w-36" />
         <Select ariaLabel="Category" value={category} onChange={setCategory} options={[...PARTNER_CATEGORIES, { value: "none", label: "Uncategorised" }]} placeholder="All categories" className="md:w-52" />
         <Select ariaLabel="Project" value={project} onChange={setProject} options={[...projectOptions, { value: "none", label: "No project" }]} placeholder="All projects" className="md:w-52" />
