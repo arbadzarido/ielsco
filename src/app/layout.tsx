@@ -7,6 +7,8 @@ import LayoutWrapper from "@/components/LayoutWrapper";
 import { I18nProvider } from "@/lib/i18n/I18nProvider";
 import { TimeZoneProvider } from "@/components/time/TimeZoneProvider";
 import { Analytics } from "@vercel/analytics/next";
+import { Suspense } from "react";
+import AttributionCapture from "@/components/AttributionCapture";
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/seo";
 
 // 2. Setup Plus Jakarta Sans
@@ -94,6 +96,10 @@ export default function RootLayout({
             </LayoutWrapper>
           </TimeZoneProvider>
         </I18nProvider>
+        {/* First-touch campaign attribution for sign-ups (F-5). */}
+        <Suspense fallback={null}>
+          <AttributionCapture />
+        </Suspense>
         {/* Cookieless Vercel Web Analytics; only when the project has it switched on (NEXT_PUBLIC_ANALYTICS_ENABLED). */}
         {process.env.NEXT_PUBLIC_ANALYTICS_ENABLED === "true" && <Analytics />}
       </body>
