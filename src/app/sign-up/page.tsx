@@ -9,6 +9,7 @@ import { supabase } from "@/data/supabase";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { safeNextPath } from "@/lib/safe-redirect";
+import { captureAttribution, storedAttribution } from "@/lib/attribution";
 
 import {
   Form,
@@ -75,6 +76,9 @@ export default function RegisterPage() {
     setUserEmail(values.email);
 
     try {
+      // First campaign touch (F-5); the database copies it onto the new users row.
+      captureAttribution();
+      const attribution = storedAttribution();
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email: values.email,
         password: values.password,
@@ -82,6 +86,7 @@ export default function RegisterPage() {
           data: {
             full_name: values.fullName,
             marketing_opt_in: marketing,
+            ...(attribution ? { signup_attribution: attribution } : {}),
           },
           emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextUrl)}`
         }
@@ -168,6 +173,8 @@ export default function RegisterPage() {
       const origin = window.location.origin;
       // Google can't carry form data, so the choice rides a short-lived cookie that /auth/callback reads once.
       document.cookie = `iels_mkt=${marketing ? "1" : "0"}; Max-Age=900; Path=/; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
+      // The first-touch cookie (F-5) is read by /auth/callback for brand-new Google accounts.
+      captureAttribution();
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
