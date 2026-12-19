@@ -1,14 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type DependencyList, type ReactNode } from "react";
 import { Ban, Flag, MoreHorizontal } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Avatar } from "@/components/dashboard/Avatar";
 import { ErrorState, LoadingState, Notice } from "@/components/dashboard/PageStates";
-import { sectionFor } from "@/components/dashboard/nav";
-import { useI18n } from "@/lib/i18n/I18nProvider";
 import { btnPrimary, btnSecondary, card, focusRing, glassMenu, inputClass, labelClass, tag } from "@/components/dashboard/ui";
 import { connectApi, isUnavailable } from "@/lib/connect/api";
 import { label, labels, REPORT_REASONS } from "@/lib/connect/options";
@@ -55,15 +52,13 @@ export function LoadGate<T>({ state, onRetry, label: loadingLabel }: { state: Lo
 }
 
 export function ConnectFrame({ title, description, actions, children }: { title: string; description?: string; actions?: ReactNode; children: ReactNode }) {
-  const section = sectionFor(usePathname());
-  const { t } = useI18n();
+  // Compact page header (IA redesign 19 Dec 2026): the section name is in the workspace tabs above, so no eyebrow.
   return (
-    <div className="iels-page iels-page--wide space-y-8">
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+    <div className="iels-page iels-page--wide space-y-6">
+      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
-          {section && <p className="text-sm font-semibold uppercase tracking-wide text-[#577E90]">{t(section.key)}</p>}
-          <h1 className="text-3xl font-bold tracking-tight md:text-4xl">{title}</h1>
-          {description && <p className="mt-2 max-w-2xl text-lg text-[#2F4157]/70">{description}</p>}
+          <h1 className="text-2xl font-bold tracking-tight md:text-3xl">{title}</h1>
+          {description && <p className="mt-1 max-w-3xl text-base text-[#2F4157]/70">{description}</p>}
         </div>
         {actions}
       </div>

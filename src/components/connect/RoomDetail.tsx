@@ -1,5 +1,6 @@
 "use client";
 
+import { MemberLink } from "@/components/community/MemberLink";
 import Link from "next/link";
 import { useState } from "react";
 import { ExternalLink } from "lucide-react";
@@ -111,7 +112,7 @@ export function RoomDetail(ctx: DashboardCtx & { id: string }) {
               {r.description && <p className="whitespace-pre-line text-base text-[#2F4157]/80">{r.description}</p>}
               <div className="flex items-center gap-3 border-t border-[#E3E7ED]/60 pt-4">
                 <Avatar name={r.host.display_name} url={r.host.avatar_url} size={36} />
-                <p className="flex-1 text-base">Hosted by <Link href={`/dashboard/connect/people/${r.host.id}`} className="font-semibold hover:underline">{r.host.display_name}</Link></p>
+                <p className="flex-1 text-base">Hosted by <MemberLink id={r.host.id} className="font-semibold hover:underline">{r.host.display_name}</MemberLink></p>
                 {!r.is_host && <SafetyMenu supabase={ctx.supabase} person={r.host} context="room" contextId={r.id} onBlocked={data.reload} />}
               </div>
             </section>

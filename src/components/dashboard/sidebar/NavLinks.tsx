@@ -102,29 +102,53 @@ export function PrimaryItem({ section, onClick, testPrefix = "nav" }: { section:
   );
 }
 
-// A group's pages as rows; the Inbox row carries the unread count, the Feed row the community count.
-export function sectionLeaves(section: Section, unread = 0, community = 0): Leaf[] {
-  return (section.children ?? []).map((c) => ({ ...c, count: c.id === "inbox" ? unread : c.id === "community-feed" ? community : undefined }));
+// A section's tabs as rows (phone sheet); the Inbox row carries the unread count.
+export function sectionLeaves(section: Section, unread = 0): Leaf[] {
+  return (section.children ?? []).filter((c) => !c.external).map((c) => ({ ...c, count: c.id === "inbox" ? unread : undefined }));
 }
 
-export function NavLinks({ onNavigate, testPrefix = "nav" }: { onNavigate?: () => void; testPrefix?: string }) {
+// One flat sidebar row per section (IA redesign 19 Dec 2026): icon tile + label, navy when current, a count chip for
+// Community (mentions + unread) and People (unread messages). Collapsed: the icon only, with the label as tooltip.
+export function SideItem({ section, collapsed, count = 0, onClick, testPrefix = "nav" }: { section: Section; collapsed?: boolean; count?: number; onClick?: () => void; testPrefix?: string }) {
+  const { t } = useI18n();
   const path = usePathname();
+  const active = isItemActive(section, path);
+  const label = t(section.key);
+  return (
+    <Link href={section.path} onClick={onClick} data-testid={`${testPrefix}-${section.id}`} aria-current={active ? "page" : undefined}
+      aria-label={collapsed ? (count ? `${label}, ${count} new` : label) : undefined} title={collapsed ? label : undefined}
+      className={cn("group relative flex items-center gap-[12px] rounded-[14px] transition-colors", ring, collapsed ? "justify-center p-[6px]" : "px-[8px] py-[6px]",
+        active ? "bg-[#2F4157] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_6px_16px_rgba(47,65,87,0.2)]" : "text-[#1A2534] hover:bg-[#2F4157]/[0.06]")}>
+      <span className={cn("relative flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-[11px]",
+        active ? "bg-white/15 text-white" : "bg-[#F1F4F8] text-[#2F4157] group-hover:bg-white")}>
+        <section.icon className="h-[20px] w-[20px]" strokeWidth={1.8} aria-hidden="true" />
+        {collapsed && count > 0 && <span className="absolute -right-[4px] -top-[4px] h-[10px] w-[10px] rounded-full border-2 border-white bg-[#C04C4E]" aria-hidden="true" />}
+      </span>
+      {!collapsed && <span className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-tight">{label}</span>}
+      {!collapsed && <Count n={count} label="new" />}
+    </Link>
+  );
+}
+
+export function NavLinks({ onNavigate, testPrefix = "nav", collapsed = false }: { onNavigate?: () => void; testPrefix?: string; collapsed?: boolean }) {
   const { t } = useI18n();
   const { isAdmin } = useStoryAdmin();
   const { unread, community } = useHeaderCounts();
-  const [home, ...groups] = SECTIONS;
+  const counts: Record<string, number> = { community, people: unread };
   return (
     <>
-      <PrimaryItem section={home} onClick={onNavigate} testPrefix={testPrefix} />
-      <Divider />
-      {groups.map((s) => s.children?.length
-        ? <NavGroup key={s.id} id={s.id} label={t(s.key)} icon={s.icon} items={sectionLeaves(s, unread, community)} inside={isItemActive(s, path)} onClick={onNavigate} testPrefix={testPrefix} />
-        : <PrimaryItem key={s.id} section={s} onClick={onNavigate} testPrefix={testPrefix} />)}
-      {isAdmin && (
+      {SECTIONS.map((s, i) => (
+        <div key={s.id}>
+          <SideItem section={s} collapsed={collapsed} count={counts[s.id] ?? 0} onClick={onNavigate} testPrefix={testPrefix} />
+          {i === 0 && <div role="separator" className={cn("my-[6px] border-t border-[#E3E7ED]", collapsed ? "mx-[6px]" : "mx-[10px]")} />}
+        </div>
+      ))}
+      {isAdmin && !collapsed && (
         <>
           <Divider />
+          <SectionLabel>{t("nav.adminGroup")}</SectionLabel>
           <div className="flex flex-col gap-[2px]">
-            {ADMIN_NAV_GROUP.items.map((i) => <NavItem key={i.id} item={{ href: i.path, label: t(i.key), icon: i.icon, id: i.id }} onClick={onNavigate} testPrefix={testPrefix} />)}
+            {ADMIN_NAV_GROUP.items.map((i) => <NavItem key={i.id} item={{ href: i.path, label: t(i.key), icon: i.icon, id: i.id }} onClick={onNavigate} testPrefix={testPrefix} sub />)}
           </div>
         </>
       )}

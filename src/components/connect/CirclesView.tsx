@@ -21,7 +21,9 @@ import { track } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { RoomCard } from "./RoomsView";
 import { useStoryAdmin } from "@/components/dashboard/stories-admin/useStoryAdmin";
-import { ConnectFrame, LoadGate, SafetyMenu, useLoad, when } from "./shared";
+import { LoadGate, SafetyMenu, useLoad, when } from "./shared";
+import { CommunityShell, invalidateCommunityRail } from "@/components/community/CommunityShell";
+import { MemberLink } from "@/components/community/MemberLink";
 
 const activity = (c: Circle) => (c.posts_7d ? `${c.posts_7d} post${c.posts_7d === 1 ? "" : "s"} this week` : c.last_post_at ? `Last post ${when(c.last_post_at)}` : "No posts yet");
 
@@ -45,29 +47,34 @@ export function CircleCard({ circle, footer }: { circle: Circle; footer?: React.
   );
 }
 
+// Browse spaces (IA redesign 19 Dec 2026): every space you can see, with its purpose, inside the Community workspace.
 export function CirclesView({ supabase }: DashboardCtx) {
   const data = useLoad(() => circlesApi.list(supabase), [supabase]);
+  const list = data.state.s === "ready" ? data.state.data : [];
+  const group = (title: string, items: Circle[], note: string) => items.length > 0 && (
+    <section className="space-y-3">
+      <div><h2 className="font-heading text-lg font-bold text-[#1A2534]">{title}</h2><p className="text-sm text-[#2F4157]/65">{note}</p></div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
+        {items.map((c) => (
+          <CircleCard key={c.id} circle={c} footer={<Link href={`/dashboard/circles/${c.id}`} className={cn(btnPrimary, "px-4 py-2 text-sm")}>{c.is_member ? "Open space" : "Read & join"} <ArrowRight size={16} aria-hidden="true" /></Link>} />
+        ))}
+      </div>
+    </section>
+  );
   return (
-    <ConnectFrame title="Circles" description="Small groups around shared goals, managed by the IELS team. Open Circles can be read by every member; join to get unread counts and post in its channels.">
-      <LoadGate state={data.state} onRetry={data.reload} label="Loading Circles…" />
-      {data.state.s === "ready" && (data.state.data.length === 0 ? (
-        <EmptyState title="No Circles yet" body="The IELS team will open the first Circles soon." />
-      ) : (
-        <div data-testid="circles-grid" className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {data.state.data.map((c) => (
-            <CircleCard key={c.id} circle={c} footer={<Link href={`/dashboard/circles/${c.id}`} className={btnPrimary}>{c.is_member ? "Open Circle" : c.visibility === "open" ? "Read & join" : "View & join"} <ArrowRight size={16} /></Link>} />
-          ))}
+    <CommunityShell supabase={supabase} testId="circles-browse">
+      <header className="mb-5">
+        <h1 className="font-heading text-2xl font-bold tracking-tight text-[#1A2534]">Browse spaces</h1>
+        <p className="text-sm text-[#2F4157]/65">Spaces are groups with a purpose, run by the IELS team. Each has #channels for its topics. Open spaces can be read by every member; join one to get unread counts.</p>
+      </header>
+      <LoadGate state={data.state} onRetry={data.reload} label="Loading spaces…" />
+      {data.state.s === "ready" && (list.length === 0 ? <EmptyState title="No spaces yet" body="The IELS team will open the first spaces soon." /> : (
+        <div className="space-y-8" data-testid="circles-grid">
+          {group("Open spaces", list.filter((c) => !c.programme), "For every IELSco member.")}
+          {group("Your programme spaces", list.filter((c) => c.programme), "Only for members of the programme. Access follows your enrolment.")}
         </div>
       ))}
-      <section className={cn(cardGloss, "flex flex-col gap-4 p-6 sm:flex-row sm:items-center")}>
-        <ElcoMascot mood="relaxed" size={88} />
-        <div className="flex-1">
-          <h2 className="text-xl font-bold">Looking for the IELS Circle sessions?</h2>
-          <p className="text-base text-[#2F4157]/70">The weekly IELS Circle sessions, check-ins and Discord live on their own page.</p>
-        </div>
-        <Link href="/dashboard/circle" className={btnSecondary}>IELS Circle sessions</Link>
-      </section>
-    </ConnectFrame>
+    </CommunityShell>
   );
 }
 
@@ -151,9 +158,9 @@ function CircleChat({ ctx, circle, channel }: { ctx: DashboardCtx; circle: Circl
           </li>
         ) : msgs.map((m) => (
           <li key={m.id} data-testid="circle-chat-message" className={cn("group flex items-start gap-2.5", m.mine && "flex-row-reverse")}>
-            {!m.mine && <Avatar name={m.author.display_name} url={m.author.avatar_url} size={30} />}
+            {!m.mine && <MemberLink id={m.author.id} label={m.author.display_name} className="shrink-0 rounded-full"><Avatar name={m.author.display_name} url={m.author.avatar_url} size={30} /></MemberLink>}
             <div className={cn("max-w-[78%] min-w-0 space-y-1", m.mine && "flex flex-col items-end text-right")}>
-              {!m.mine && <p className="text-xs"><Link href={`/dashboard/connect/people/${m.author.id}`} className="font-semibold hover:underline">{m.author.display_name}</Link><IdentityChips roles={m.author.roles} tier={m.author.tier} max={1} /> <span className="text-[#2F4157]/50">· {when(m.created_at)}</span></p>}
+              {!m.mine && <p className="text-xs"><MemberLink id={m.author.id} className="font-semibold hover:underline" testId="chat-author">{m.author.display_name}</MemberLink><IdentityChips roles={m.author.roles} tier={m.author.tier} max={1} /> <span className="text-[#2F4157]/50">· {when(m.created_at)}</span></p>}
               <p className={cn("inline-block whitespace-pre-line break-words rounded-2xl px-3.5 py-2 text-left text-base", m.mine ? "rounded-tr-md bg-[#2F4157] text-white" : "rounded-tl-md bg-[#F1F4F7]")}>{m.body}</p>
               <ReactionBar supabase={supabase} kind="chat" target={m.id} reactions={m.reactions ?? []} onError={setError} compact />
               {m.mine && <p className="text-xs text-[#2F4157]/50">{when(m.created_at)} · <button type="button" onClick={() => remove(m.id)} className={cn("hover:text-[#B4383A] hover:underline", focusRing)}>Remove</button></p>}
@@ -172,44 +179,21 @@ function CircleChat({ ctx, circle, channel }: { ctx: DashboardCtx; circle: Circl
   );
 }
 
-function ChannelBar({ channels, active, onPick }: { channels: CircleChannel[]; active: string | null; onPick: (c: CircleChannel) => void }) {
-  return (
-    <nav aria-label="Channels" className="-mx-1 overflow-x-auto px-1 pb-1">
-      <ul className="flex gap-1.5" data-testid="circle-channels">
-        {channels.map((c) => {
-          const on = c.id === active;
-          return (
-            <li key={c.id} className="shrink-0">
-              <button type="button" onClick={() => onPick(c)} aria-current={on ? "page" : undefined} title={c.topic ?? undefined} data-testid={`channel-${c.slug}`}
-                className={cn("inline-flex min-h-[38px] items-center gap-1 rounded-xl border px-3 text-sm font-semibold", focusRing,
-                  on ? "border-[#2F4157] bg-[#2F4157] text-white" : "border-[#E3E7ED] bg-white text-[#2F4157]/80 hover:border-[#577E90]")}>
-                <Hash size={14} aria-hidden="true" />{c.name}
-                {c.unread > 0 && !on && <span className="ml-1 rounded-full bg-[#577E90] px-1.5 text-xs text-white">{c.unread}<span className="sr-only"> unread</span></span>}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
-  );
-}
-
 function CircleDiscussion({ ctx, circle, channel, channels, canPin, draft, autoJoin, onPosted }: {
   ctx: DashboardCtx; circle: Circle; channel: CircleChannel | null; channels: CircleChannel[]; canPin: boolean; draft?: string; autoJoin: boolean; onPosted: () => void;
 }) {
   const feed = useFeed(ctx, { circle: circle.id, channel: channel?.id ?? null, sort: "new" });
   return (
     <>
-      <section className={cn(cardGloss, "p-5")}>
-        <h2 className="mb-1 text-lg font-bold">{channel ? `Post in #${channel.name}` : "Start a conversation"}</h2>
-        {channel?.topic && <p className="mb-3 text-sm text-[#2F4157]/60">{channel.topic}</p>}
+      <section className={cn(cardGloss, "p-4")}>
+        <h2 className="sr-only">{channel ? `Post in #${channel.slug}` : "Start a conversation"}</h2>
         <Composer supabase={ctx.supabase} circle={circle.id} channel={channel?.id ?? null} channels={channels} initial={draft} canPin={canPin} autoJoinNote={autoJoin}
           onPosted={() => { void feed.reload(); onPosted(); }} />
       </section>
       <FeedList ctx={ctx} feed={feed} showCircle={false} empty={
         <div className={cn(cardGloss, "flex items-center gap-4 p-6")} data-testid="circle-empty">
           <ElcoMascot mood="neutral" size={72} />
-          <p className="text-base text-[#2F4157]/70">No posts in {channel ? `#${channel.name}` : "this Circle"} yet. Say hello and tell the Circle what you&apos;re working on.</p>
+          <p className="text-base text-[#2F4157]/70">No posts in {channel ? `#${channel.slug}` : "this space"} yet. Start the first conversation.</p>
         </div>
       } />
     </>
@@ -232,11 +216,11 @@ export function CircleDetail(ctx: DashboardCtx & { id: string; draft?: string })
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<"discussion" | "chat">(params?.get("view") === "chat" ? "chat" : "discussion");
-  const [picked, setPicked] = useState<string | null>(null);
 
+  // The channel comes from the URL (the Community rail and the phone channel bar link to ?channel=<slug>).
   const channels = data.state.s === "ready" ? data.state.data.channels : [];
   const wanted = params?.get("channelId") ?? channels.find((c) => c.slug === params?.get("channel"))?.id ?? null;
-  const channel = channels.find((c) => c.id === (picked ?? wanted)) ?? channels[0] ?? null;
+  const channel = channels.find((c) => c.id === wanted) ?? channels[0] ?? null;
   const isMember = data.state.s === "ready" && !!data.state.data.circle?.is_member;
 
   // Opening a channel marks it read (members only: unread counts are for joined Circles).
@@ -249,74 +233,87 @@ export function CircleDetail(ctx: DashboardCtx & { id: string; draft?: string })
     setBusy(true); setError(null);
     try {
       if (join) { await circlesApi.join(supabase, id); track("circle_joined", { circle: id }); } else await circlesApi.leave(supabase, id);
+      invalidateCommunityRail();
       await data.reload();
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
 
-  const title = data.state.s === "ready" && data.state.data.circle ? data.state.data.circle.name : "Circle";
+  const ready = data.state.s === "ready" ? data.state.data : null;
+  const circle = ready?.circle ?? null;
+  const readable = !!circle && (circle.is_member || circle.visibility === "open" || isAdmin);
+  const membershipButton = circle && !circle.programme && (circle.is_member
+    ? <button type="button" disabled={busy} onClick={() => membership(false)} className={cn(btnSecondary, "px-3 py-1.5 text-sm")}>Leave space</button>
+    : <button type="button" disabled={busy} onClick={() => membership(true)} className={cn(btnPrimary, "px-3 py-1.5 text-sm")} data-testid="circle-join">Join space</button>);
+
+  // Context panel (wide screens): what the space is for, membership, related rooms.
+  const about = circle && (
+    <>
+      <section className="space-y-2">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8A97A8]">{circle.programme ? "Programme space" : "Open space"}</p>
+        <h2 className="font-heading text-[17px] font-bold text-[#1A2534]">{circle.name}</h2>
+        {circle.description && <p className="text-sm text-[#2F4157]/75">{circle.description}</p>}
+        <p className="text-sm text-[#2F4157]/60">{circle.members} member{circle.members === 1 ? "" : "s"} · {activity(circle)}</p>
+        {circle.programme ? <p className="text-sm text-[#2F4157]/70" data-testid="circle-programme-note">{PROGRAMME_NOTE[circle.programme]}</p> : membershipButton}
+      </section>
+      {channel?.topic && (
+        <section className="space-y-1 border-t border-[#E3E7ED] pt-4">
+          <h3 className="text-sm font-semibold text-[#1A2534]"># {channel.slug}</h3>
+          <p className="text-sm text-[#2F4157]/70">{channel.topic}</p>
+        </section>
+      )}
+      <section className="space-y-3 border-t border-[#E3E7ED] pt-4">
+        <h3 className="text-sm font-semibold text-[#1A2534]">Related upcoming rooms</h3>
+        {ready && ready.rooms.length === 0 ? (
+          <p className="text-sm text-[#2F4157]/60">None scheduled. <Link href="/dashboard/connect/rooms/new" className="font-semibold underline">Host one</Link></p>
+        ) : ready?.rooms.map((r) => <RoomCard key={r.id} room={r} />)}
+      </section>
+    </>
+  );
+
   return (
-    <ConnectFrame title={title} description={data.state.s === "ready" ? data.state.data.circle?.tagline ?? undefined : undefined}>
+    <CommunityShell supabase={supabase} aside={about || undefined} testId="circle-detail">
       <LoadGate state={data.state} onRetry={data.reload} />
-      {data.state.s === "ready" && !data.state.data.circle && <EmptyState title="This Circle isn't available" body="It may have been archived." action={<Link href="/dashboard/circles" className={btnPrimary}>All Circles</Link>} />}
-      {data.state.s === "ready" && data.state.data.circle && (() => {
-        const { circle, rooms } = data.state.data;
-        const a = ACCENTS[circle.color];
-        const readable = circle.is_member || circle.visibility === "open" || isAdmin;
-        return (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-            <div className="min-w-0 space-y-4">
-              {readable ? (
-                <>
-                  <ChannelBar channels={channels} active={channel?.id ?? null} onPick={(c) => setPicked(c.id)} />
-                  <div role="tablist" aria-label="Circle views" className="inline-flex gap-1 rounded-full border border-[#E3E7ED] bg-white p-1">
-                    {([["discussion", "Discussion", Newspaper], ["chat", "Chat", MessageCircle]] as const).map(([k, label, Icon]) => (
-                      <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => setView(k)} data-testid={`circle-tab-${k}`}
-                        className={cn("inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 text-sm font-semibold", focusRing, view === k ? "bg-[#2F4157] text-white" : "text-[#2F4157]/70 hover:bg-[#F1F4F7]")}>
-                        <Icon size={16} aria-hidden="true" />{label}
-                      </button>
-                    ))}
-                  </div>
-                  {view === "chat"
-                    ? <CircleChat key={channel?.id ?? "general"} ctx={ctx} circle={circle} channel={channel} />
-                    : <CircleDiscussion key={channel?.id ?? "general"} ctx={ctx} circle={circle} channel={channel} channels={channels} canPin={isAdmin} draft={ctx.draft}
-                        autoJoin={!circle.is_member && !isAdmin} onPosted={() => { if (!circle.is_member) void data.reload(); }} />}
-                </>
-              ) : (
-                <section className={cn(cardGloss, "flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center")} data-testid="circle-join-panel">
-                  <ElcoMascot mood="wave" size={88} />
-                  <div className="flex-1">
-                    <h2 className="text-xl font-bold">Join to read, post and chat</h2>
-                    <p className="text-base text-[#2F4157]/70">The discussion and chat are visible to members of this Circle only. You can leave anytime.</p>
-                  </div>
-                  <button type="button" disabled={busy} onClick={() => membership(true)} className={btnPrimary} data-testid="circle-join">Join Circle</button>
-                </section>
-              )}
-              {error && <Notice testId="circle-error">{error} {/Passport/.test(error) && <Link href="/dashboard/connect/passport" className="font-semibold underline">Open Passport</Link>}</Notice>}
+      {ready && !circle && <EmptyState title="This space isn't available" body="It may have been archived, or it's a programme space for enrolled members." action={<Link href="/dashboard/circles" className={btnPrimary}>Browse spaces</Link>} />}
+      {circle && (
+        <div className="space-y-4">
+          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E3E7ED] pb-3">
+            <div className="min-w-0">
+              <h1 className="flex items-center gap-1.5 font-heading text-xl font-bold text-[#1A2534]">
+                {readable && channel ? <><Hash size={20} className="text-[#8A97A8]" aria-hidden="true" />{channel.slug}</> : circle.name}
+              </h1>
+              <p className="truncate text-sm text-[#2F4157]/65">{circle.name}{channel?.topic && readable ? ` · ${channel.topic}` : circle.tagline ? ` · ${circle.tagline}` : ""}</p>
             </div>
-            <aside className="space-y-4">
-              <section className={cn(cardGloss, "space-y-3 overflow-hidden p-0")}>
-                <div className={cn("h-2", a.strong)} aria-hidden="true" />
-                <div className="space-y-3 px-5 pb-5">
-                  <h2 className="text-lg font-bold">About</h2>
-                  {circle.description && <p className="text-base text-[#2F4157]/75">{circle.description}</p>}
-                  <p className="text-sm text-[#2F4157]/60">{circle.members} member{circle.members === 1 ? "" : "s"} · {activity(circle)}{circle.programme ? " · Programme members only" : circle.visibility === "open" ? " · Open to all members" : " · Members only"}</p>
-                  {circle.programme
-                    ? <p className="text-sm text-[#2F4157]/70" data-testid="circle-programme-note">{PROGRAMME_NOTE[circle.programme]}</p>
-                    : circle.is_member
-                    ? <button type="button" disabled={busy} onClick={() => membership(false)} className={cn(btnSecondary, "px-4 py-2 text-sm")}>Leave Circle</button>
-                    : readable && <button type="button" disabled={busy} onClick={() => membership(true)} className={cn(btnPrimary, "px-4 py-2 text-sm")} data-testid="circle-join">Join Circle</button>}
+            <div className="flex items-center gap-2">
+              {readable && (
+                <div role="tablist" aria-label="Channel views" className="inline-flex gap-0.5 rounded-lg bg-[#F1F4F8] p-0.5">
+                  {([["discussion", "Posts", Newspaper], ["chat", "Chat", MessageCircle]] as const).map(([k, label, Icon]) => (
+                    <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => setView(k)} data-testid={`circle-tab-${k}`}
+                      className={cn("inline-flex min-h-[34px] items-center gap-1.5 rounded-md px-3 text-sm font-semibold", focusRing, view === k ? "bg-white text-[#1A2534] shadow-sm" : "text-[#2F4157]/70 hover:text-[#1A2534]")}>
+                      <Icon size={15} aria-hidden="true" />{label}
+                    </button>
+                  ))}
                 </div>
-              </section>
-              <section className="space-y-3">
-                <h2 className="text-lg font-bold">Related upcoming rooms</h2>
-                {rooms.length === 0 ? (
-                  <p className="text-base text-[#2F4157]/60">No related rooms scheduled. <Link href="/dashboard/connect/rooms/new" className="font-semibold underline">Host one</Link></p>
-                ) : rooms.map((r) => <RoomCard key={r.id} room={r} />)}
-              </section>
-            </aside>
-          </div>
-        );
-      })()}
-    </ConnectFrame>
+              )}
+              <span className="xl:hidden">{circle.programme ? null : membershipButton}</span>
+            </div>
+          </header>
+          {readable ? (view === "chat"
+            ? <CircleChat key={channel?.id ?? "general"} ctx={ctx} circle={circle} channel={channel} />
+            : <CircleDiscussion key={channel?.id ?? "general"} ctx={ctx} circle={circle} channel={channel} channels={channels} canPin={isAdmin} draft={ctx.draft}
+                autoJoin={!circle.is_member && !isAdmin} onPosted={() => { if (!circle.is_member) { invalidateCommunityRail(); void data.reload(); } }} />
+          ) : (
+            <section className={cn(cardGloss, "flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center")} data-testid="circle-join-panel">
+              <ElcoMascot mood="wave" size={72} />
+              <div className="flex-1">
+                <h2 className="text-lg font-bold">Join to read, post and chat</h2>
+                <p className="text-base text-[#2F4157]/70">This space is visible to its members only. You can leave anytime.</p>
+              </div>
+              {membershipButton}
+            </section>
+          )}
+          {error && <Notice testId="circle-error">{error} {/Passport/.test(error) && <Link href="/dashboard/connect/passport" className="font-semibold underline">Open Passport</Link>}</Notice>}
+        </div>
+      )}
+    </CommunityShell>
   );
 }

@@ -4,8 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { isMissingRelation } from "@/lib/dashboard/profile";
 import type {
   CallInfo, CallMode, CallStyle, Circle, CircleChannel, CircleChatMessage, CirclePost, CommunityIdentity, CommunityNotification, CommunityPrefs, IdentityPrefs, LinkDiscussions, CommunitySummary, FeedPost, Reaction, ConnectionRow, ConnectSummary, DiscoverFilters, DiscoverRow, IntroRequest, MeetingDetails,
-  Message, Passport, Person, QuickMatchState, Room, RoomInput,
-} from "./types";
+  Message, Passport, Person, QuickMatchState, Room, RoomInput, MemberPreview } from "./types";
 
 // Thrown while the Connect migrations are not applied yet; pages show a "not switched on yet" notice.
 export class ConnectUnavailableError extends Error {
@@ -95,6 +94,7 @@ export const connectApi = {
       p_day: orNull(f.day), p_limit: limit, p_offset: offset,
     }),
   person: (s: SupabaseClient, id: string) => call<Person | null>(s, "connect_person", { p_user: id }),
+  preview: (s: SupabaseClient, id: string) => call<MemberPreview | null>(s, "member_preview", { p_user: id }),
 
   sendIntro: (s: SupabaseClient, to: string, intro: { message: string; reason: string; common: string; topic: string }) =>
     call<string>(s, "send_connect_request", { p_recipient: to, p_message: intro.message, p_reason: intro.reason, p_common: intro.common, p_topic: intro.topic }),

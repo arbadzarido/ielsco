@@ -566,5 +566,27 @@ await t("alerts for unpublished opportunities disappear from list and count", as
   ([n, s]) => (n === 1 && s >= 1 ? null : JSON.stringify([n, s])));
 await te("members cannot read the alert log", () => as(A, `select * from public.community_opportunity_alerts`), /permission denied/);
 
+// ── Member previews and Circle names (20270119000000) ────────────────────────────────────────────────────────────
+const prevMig = readFileSync(join(dir, "20270119000000_member_preview.sql"), "utf8");
+await db.exec(prevMig); await db.exec(prevMig);
+ok("member preview migration applies twice");
+await sql(`update public.member_profiles set connect_discoverable = false, bio = 'Private bio text', public_fields = array['bio'] where user_id = '${B}'`);
+let V = null;
+for (const u of [D, NEW, ADMIN]) { const r = (await db.query(`select not public.connect_connected('${B}', '${u}') and not public.connect_blocked('${B}', '${u}') ok`)).rows[0].ok; if (r) { V = u; break; } }
+await t("non-discoverable member: basic card only (no Passport fields)", () => one(V, `select public.member_preview('${B}')`),
+  (r) => (r && r.full === false && r.card === null && r.display_name && !JSON.stringify(r).includes("Private bio") && Array.isArray(r.identity?.badges) ? null : JSON.stringify(r)));
+await sql(`update public.member_profiles set connect_discoverable = true where user_id = '${B}'`);
+await t("discoverable member: Passport card with only public fields", () => one(V, `select public.member_preview('${B}')`),
+  (r) => (r.full === true && r.card.bio === "Private bio text" && r.card.city === null ? null : JSON.stringify(r)));
+await t("blocked pairs see nothing", () => one(C, `select public.member_preview('${A}')`), (r) => (r === null ? null : JSON.stringify(r)));
+await t("members without an Elco-Pass have no preview", async () => {
+  const nr = (await db.query(`select user_id from public.member_profiles where not public.connect_ready(user_id) limit 1`)).rows[0]?.user_id;
+  return nr ? one(A, `select public.member_preview('${nr}')`) : null; }, (r) => (r === null ? null : JSON.stringify(r)));
+await t("self preview says it's you", () => one(A, `select public.member_preview('${A}')`), (r) => (r.me === true && r.full === true ? null : JSON.stringify(r)));
+await te("signed-out visitors can't call it", async () => { await db.exec("begin; set local role anon"); try { await db.query(`select public.member_preview('${A}')`); } finally { await db.exec("rollback"); } }, /permission denied/);
+await t("connected members see city and time zone", () => one(A, `select public.member_preview('${B}')`), (r) => (r.full && r.relation === "connected" && r.card.city ? null : JSON.stringify(r)));
+await t("Circles get clearer names", () => db.query(`select id, name from public.circles where id in ('opportunities','global-growth') order by id`),
+  (r) => (r.rows.map((x) => x.name).join("|") === "Global Growth|Applications & Advice" ? null : JSON.stringify(r.rows)));
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
