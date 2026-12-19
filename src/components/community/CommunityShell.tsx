@@ -120,7 +120,7 @@ export function CommunityShell({ supabase, children, aside, testId }: { supabase
       </aside>
 
       <div className="flex min-w-0 flex-1">
-        <main className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1">
           {/* Phones and tablets: space switcher + channel bar instead of the rail. */}
           <div ref={switcher} className="border-b border-[#E3E7ED] bg-white px-[16px] py-[10px] lg:hidden" data-testid="community-switcher">
             <div className="flex gap-[6px] overflow-x-auto [scrollbar-width:none]">
@@ -143,7 +143,7 @@ export function CommunityShell({ supabase, children, aside, testId }: { supabase
             )}
           </div>
           <div className="mx-auto w-full max-w-[72rem] px-[16px] py-[20px] md:px-[24px] lg:px-[32px] lg:py-[24px]">{children}</div>
-        </main>
+        </div>
         {aside && <aside className="sticky top-0 hidden h-screen w-[320px] shrink-0 space-y-[20px] overflow-y-auto border-l border-[#E3E7ED] bg-white px-[20px] py-[24px] xl:block" aria-label="About">{aside}</aside>}
       </div>
     </div>
