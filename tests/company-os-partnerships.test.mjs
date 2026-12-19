@@ -47,3 +47,18 @@ test("streams normalise and label", () => {
   assert.equal(streamsLabel([]), "Not assigned");
   assert.equal(streamsLabel(["GIF", "IEL"]), "IELSco + GIF");
 });
+
+test("partnership saved views", async () => {
+  const { PIPELINE_VIEWS, pipelineView } = await import("../src/lib/os/partnerships.ts");
+  const row = (o) => ({ lifecycle_stage: "research", partner_category: null, streams: [], next_action: null, follow_up_date: null, ...o });
+  const v = (k) => pipelineView(k);
+  assert.equal(PIPELINE_VIEWS.length, 10);
+  assert.ok(v("gif-recruitment").match(row({ streams: ["GIF"], partner_category: "recruitment" }), "2026-12-18"));
+  assert.ok(!v("gif-recruitment").match(row({ streams: ["ELC"], partner_category: "recruitment" }), "2026-12-18"));
+  assert.ok(v("warm").match(row({ next_action: "REPLY TO HANDLE: answer within 24 h" }), "2026-12-18"));
+  assert.ok(v("followups-due").match(row({ follow_up_date: "2026-12-18" }), "2026-12-18"));
+  assert.ok(!v("followups-due").match(row({ follow_up_date: "2026-12-19" }), "2026-12-18"));
+  assert.ok(!v("followups-due").match(row({ lifecycle_stage: "declined", follow_up_date: "2026-12-01" }), "2026-12-18"));
+  assert.ok(v("confirmed").match(row({ lifecycle_stage: "active" }), "2026-12-18"));
+  assert.equal(pipelineView("nope"), null);
+});

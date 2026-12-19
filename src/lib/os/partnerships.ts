@@ -25,6 +25,24 @@ const RANK = ["research", "qualification", "ready", "approached", "follow_up", "
 export const stageRank = (v: string) => RANK.indexOf(v) + 1;
 export const isOpenStage = (v: string) => !["completed", "declined", "lost"].includes(v);
 
+/** Saved views on the Partnerships page (?preset=key). Pure, so tests can check them. */
+export interface ViewRow { lifecycle_stage: string; partner_category: string | null; streams: string[] | null; next_action: string | null; follow_up_date: string | null }
+const has = (o: ViewRow, s: string) => (o.streams ?? []).includes(s);
+const warm = (o: ViewRow) => /^(REPLY TO HANDLE|ACCEPTED)/i.test(o.next_action ?? "") || ["meeting", "proposal", "negotiation"].includes(o.lifecycle_stage);
+export const PIPELINE_VIEWS: { key: string; label: string; match: (o: ViewRow, today: string) => boolean }[] = [
+  { key: "gif-recruitment", label: "GIF · International recruitment partners", match: (o) => has(o, "GIF") && o.partner_category === "recruitment" },
+  { key: "gif-media", label: "GIF · Media", match: (o) => has(o, "GIF") && o.partner_category === "media" },
+  { key: "gif-community", label: "GIF · Community", match: (o) => has(o, "GIF") && o.partner_category === "community" },
+  { key: "gif-institutional", label: "GIF · Institutional", match: (o) => has(o, "GIF") && o.partner_category === "academic" },
+  { key: "elco-b2b", label: "Elco AI · B2B sales", match: (o) => has(o, "ELC") },
+  { key: "warm", label: "Warm leads", match: (o) => warm(o) },
+  { key: "followups-due", label: "Follow-ups due", match: (o, today) => isOpenStage(o.lifecycle_stage) && !!o.follow_up_date && o.follow_up_date <= today },
+  { key: "meetings", label: "Meetings", match: (o) => o.lifecycle_stage === "meeting" },
+  { key: "proposals", label: "Proposals pending", match: (o) => ["proposal", "negotiation"].includes(o.lifecycle_stage) },
+  { key: "confirmed", label: "Confirmed partnerships", match: (o) => ["agreement", "active", "completed"].includes(o.lifecycle_stage) },
+];
+export const pipelineView = (key: string | null | undefined) => PIPELINE_VIEWS.find((v) => v.key === key) ?? null;
+
 export const CHANNELS = [
   { value: "email", label: "Email" }, { value: "web_form", label: "Official enquiry form" }, { value: "linkedin", label: "LinkedIn" },
   { value: "instagram", label: "Instagram DM" }, { value: "whatsapp", label: "WhatsApp" }, { value: "phone", label: "Phone" },
