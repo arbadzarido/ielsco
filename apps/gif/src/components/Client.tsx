@@ -86,6 +86,9 @@ export function Analytics() {
   const path = usePathname();
   const [ask, setAsk] = useState(false);
   useEffect(() => { try { setAsk(localStorage.getItem(KEY) === null); } catch {} }, []);
+  // A recruitment partner's link (?partner=CODE) is remembered for this browser tab only, so the application form can
+  // prefill "How did you hear about GIF?" after sign-in. Functional, first-party, never sent anywhere by itself.
+  useEffect(() => { try { const p = new URLSearchParams(location.search).get("partner"); if (p) sessionStorage.setItem("gif_partner", p.slice(0, 80)); } catch {} }, [path]);
   useEffect(() => { track("page_view"); }, [path]);
   useEffect(() => {
     const onClick = (e: MouseEvent) => {

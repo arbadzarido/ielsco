@@ -238,3 +238,15 @@ test("legal texts and FAQ quote exactly the configured prices and never the old 
   for (const d of Object.values(docs)) { assert.ok(d.id.blocks.length > 0 && d.en.blocks.length > 0, d.slug); }
   assert.ok(JSON.stringify(docs["refund-policy"].id).includes("75%") && JSON.stringify(docs["refund-policy"].id).includes("Sesi 4"));
 });
+
+test("recruitment partner attribution fits discovery_source", async () => {
+  const { DISCOVERY_SOURCES, PARTNER_SOURCE, normalizePartnerCode, partnerSource, splitDiscovery } = await import("../../src/lib/validation.ts");
+  assert.ok(DISCOVERY_SOURCES.includes(PARTNER_SOURCE));
+  assert.equal(normalizePartnerCode(" BD-BYLC<script> "), "BD-BYLCscript");
+  assert.equal(partnerSource("BD-BYLC"), "Partner organisation: BD-BYLC");
+  assert.equal(partnerSource(""), "Partner organisation");
+  assert.ok(partnerSource("x".repeat(200)).length <= 80);
+  assert.deepEqual(splitDiscovery("Partner organisation: Young Bangla"), { choice: PARTNER_SOURCE, partner: "Young Bangla" });
+  assert.deepEqual(splitDiscovery("Partner organisation: Young "), { choice: PARTNER_SOURCE, partner: "Young " });
+  assert.deepEqual(splitDiscovery("Instagram"), { choice: "Instagram", partner: "" });
+});
