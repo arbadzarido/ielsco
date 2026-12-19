@@ -8,6 +8,7 @@
 export type EmploymentType = "full_time" | "contract" | "part_time" | "seasonal" | "internship" | "other";
 export type JobStatus = "open" | "closed" | "coming_soon";
 export type SalaryStatus = "stated" | "to_confirm" | "not_stated";
+export type JobVerification = "confirmed" | "partner_listed" | "unverified";
 export type OpportunityTrack = "academic" | "professional";
 
 export interface RecruitmentPartner {
@@ -23,17 +24,32 @@ export interface ProfessionalOpportunity {
   salary_status: SalaryStatus; salary_note: string | null; benefits: string[]; working_hours: string | null; contract_duration: string | null;
   openings: number | null; location_note: string | null; documents: string[]; confirm_notes: string[]; partner_id: string;
   application_url: string | null; application_instructions: string | null; status: JobStatus; featured: boolean;
+  verification: JobVerification; verified_on: string | null;
   published_at: string | null; updated_at: string;
   partner: RecruitmentPartner | null;
 }
 
-export const JOB_COLUMNS = "id, slug, title, country_code, city, industry, positions, employment_type, summary, description, responsibilities, requirements, gender, age_min, age_max, experience, salary_min, salary_max, salary_currency, salary_period, salary_status, salary_note, benefits, working_hours, contract_duration, openings, location_note, documents, confirm_notes, partner_id, application_url, application_instructions, status, featured, published_at, updated_at";
+export const JOB_COLUMNS = "id, slug, title, country_code, city, industry, positions, employment_type, summary, description, responsibilities, requirements, gender, age_min, age_max, experience, salary_min, salary_max, salary_currency, salary_period, salary_status, salary_note, benefits, working_hours, contract_duration, openings, location_note, documents, confirm_notes, partner_id, application_url, application_instructions, status, featured, verification, verified_on, published_at, updated_at";
 export const PARTNER_COLUMNS = "id, slug, name, short_name, website_url, email, whatsapp, phone, about";
 
 export const EMPLOYMENT_LABEL: Record<EmploymentType, string> = {
   full_time: "Full-time", contract: "Contract", part_time: "Part-time", seasonal: "Seasonal", internship: "Internship", other: "Other",
 };
 export const STATUS_LABEL: Record<JobStatus, string> = { open: "Open", closed: "Closed", coming_soon: "Coming soon" };
+// Verification tiers (supabase/migrations/20270114000000_professional_verification.sql). An unverified listing cannot be
+// published, so the public site only ever shows the first two.
+export const VERIFICATION_LABEL: Record<JobVerification, string> = {
+  confirmed: "Terms confirmed by IELSco", partner_listed: "Listed by authorised partner", unverified: "Not verified",
+};
+export function verificationText(o: Pick<ProfessionalOpportunity, "verification" | "verified_on">) {
+  if (o.verification === "confirmed") {
+    const d = o.verified_on ? new Date(`${o.verified_on}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : null;
+    return `IELSco confirmed the salary, contract and costs for this intake in writing with the recruitment partner${d ? ` on ${d}` : ""}. Final terms are in your employment contract.`;
+  }
+  if (o.verification === "partner_listed") return "Supplied by an authorised recruitment partner working with IELSco. IELSco has not yet confirmed the terms for this intake; the partner confirms them before you sign anything.";
+  return "IELSco has not verified this listing.";
+}
+
 export const GENDER_LABEL = { any: "Men and women", female: "Women", male: "Men" } as const;
 
 // Shown on the Professional directory and every listing (wording agreed in the brief; partner named per listing).

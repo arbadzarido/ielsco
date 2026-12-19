@@ -38,6 +38,9 @@ const seed = readFileSync(join(dir, "20261102010000_professional_opportunities_s
 await db.exec(schema); await db.exec(seed);
 await db.exec(schema); await db.exec(seed);
 ok("migrations apply twice");
+const verif = readFileSync(join(dir, "20270114000000_professional_verification.sql"), "utf8");
+await db.exec(verif); await db.exec(verif);
+ok("verification migration applies twice");
 
 async function as(role, uid, q, params = []) {
   await db.exec("begin");
@@ -70,7 +73,7 @@ await t("admin adds a draft listing in a new country (hidden from anon)", async 
   return r.rows.length ? "draft visible" : null;
 }, (r) => r);
 await t("publishing sets published_at and makes it public", async () => {
-  await as("authenticated", ADMIN, "update public.professional_opportunities set publication = 'published' where slug = 'germany-nurse'");
+  await as("authenticated", ADMIN, "update public.professional_opportunities set publication = 'published', verification = 'partner_listed' where slug = 'germany-nurse'");
   const r = await as("anon", null, "select published_at from public.professional_opportunities where slug = 'germany-nurse'");
   return r.rows[0]?.published_at ? null : "no published_at";
 }, (r) => r);
@@ -132,6 +135,28 @@ await te("rate limit: 6th submission from one email in a day", async () => {
   const ids = (await db.query("select id from public.professional_opportunities where publication = 'published' and status <> 'closed' limit 6")).rows.map((x) => x.id);
   for (const o of ids) await as("anon", null, SUBMIT, args(crypto.randomUUID(), { opp: o, email }));
 }, /too_many/);
+
+// ── Verification tiers ──
+await t("published listings start as partner_listed, never confirmed", async () => {
+  const r = await db.query("select verification, count(*)::int n from public.professional_opportunities where publication = 'published' group by 1");
+  return r.rows.length === 1 && r.rows[0].verification === "partner_listed" ? null : JSON.stringify(r.rows);
+}, (r) => r);
+const vid = (await db.query("select id from public.professional_opportunities where publication = 'published' limit 1")).rows[0].id;
+await te("cannot publish an unverified listing", () => as("authenticated", ADMIN, "update public.professional_opportunities set verification = 'unverified' where id = $1", [vid]), /publish_verified/);
+await te("confirmed needs a confirmation date", () => as("authenticated", ADMIN, "update public.professional_opportunities set verification = 'confirmed' where id = $1", [vid]), /confirmed_date/);
+await t("admin records a confirmation with its date", async () => {
+  await as("authenticated", ADMIN, "update public.professional_opportunities set verification = 'confirmed', verified_on = '2026-12-19' where id = $1", [vid]);
+  const r = await db.query("select verification from public.professional_opportunities where id = $1", [vid]);
+  return r.rows[0].verification === "confirmed" ? null : r.rows[0].verification;
+}, (r) => r);
+await t("a member cannot change verification", async () => {
+  const r = await as("authenticated", MEMBER, "update public.professional_opportunities set verification = 'partner_listed', verified_on = null where id = $1 returning id", [vid]);
+  return r.rows.length === 0 ? null : "member updated a listing";
+}, (r) => r);
+await t("anon reads the tier on published listings", async () => {
+  const r = await as("anon", null, "select verification, verified_on from public.professional_opportunities where id = $1", [vid]);
+  return r.rows[0]?.verification === "confirmed" ? null : JSON.stringify(r.rows);
+}, (r) => r);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

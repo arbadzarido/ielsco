@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { PagerBar } from "@/components/dashboard/PagerBar";
 
 const PAGE_SIZE = 25;
-import { countryName, EMPLOYMENT_LABEL, JOB_COLUMNS, PARTNER_COLUMNS, STATUS_LABEL, type ProfessionalOpportunity, type RecruitmentPartner } from "@/lib/professional/model";
+import { countryName, EMPLOYMENT_LABEL, JOB_COLUMNS, PARTNER_COLUMNS, STATUS_LABEL, VERIFICATION_LABEL, type ProfessionalOpportunity, type RecruitmentPartner } from "@/lib/professional/model";
 
 // Staff editor for public.professional_opportunities (RLS: admins only). A new country, industry or partner is just a
 // value here; the public filters pick it up automatically. Lists are one item per line. Rules: copy figures only from
@@ -19,7 +19,7 @@ type Row = Omit<ProfessionalOpportunity, "partner"> & { publication: "draft" | "
 const blank = (partner = ""): Partial<Row> => ({ slug: "", title: "", country_code: "", city: "", industry: "", positions: [], employment_type: "contract", summary: "",
   description: "", responsibilities: [], requirements: [], gender: "any", age_min: null, age_max: null, experience: "", salary_min: null, salary_max: null,
   salary_currency: "", salary_period: "month", salary_status: "to_confirm", salary_note: "", benefits: [], working_hours: "", contract_duration: "", openings: null,
-  location_note: "", documents: [], confirm_notes: [], partner_id: partner, application_url: null, application_instructions: "", status: "open", publication: "draft", featured: false });
+  location_note: "", documents: [], confirm_notes: [], partner_id: partner, application_url: null, application_instructions: "", status: "open", publication: "draft", featured: false, verification: "unverified", verified_on: null });
 
 const lines = (v: FormDataEntryValue | null) => String(v ?? "").split("\n").map((x) => x.trim()).filter(Boolean);
 const text = (v: FormDataEntryValue | null) => String(v ?? "").trim() || null;
@@ -93,10 +93,15 @@ export function ProfessionalAdmin({ supabase }: { supabase: SupabaseClient }) {
       documents: lines(f.get("documents")), confirm_notes: lines(f.get("confirm_notes")), partner_id: f.get("partner_id"),
       application_url: text(f.get("application_url")), application_instructions: text(f.get("application_instructions")), status: f.get("status"),
       publication: f.get("publication"), featured: f.get("featured") === "on",
+      verification: f.get("verification"), verified_on: text(f.get("verified_on")),
     };
     const q = edit.id ? supabase.from("professional_opportunities").update(row).eq("id", edit.id) : supabase.from("professional_opportunities").insert(row);
     const { error } = await q;
-    if (error) { setMsg(error.message); return; }
+    if (error) {
+      setMsg(error.message.includes("publish_verified") ? "Set a verification tier before publishing: an unverified listing cannot be public."
+        : error.message.includes("confirmed_date") ? "Add the date the terms were confirmed with the partner." : error.message);
+      return;
+    }
     void revalidateOpportunities();
     setMsg("Saved."); setEdit(null); load();
   }
@@ -171,6 +176,10 @@ export function ProfessionalAdmin({ supabase }: { supabase: SupabaseClient }) {
               <select name="status" defaultValue={edit.status} className={inputClass}>{Object.entries(STATUS_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
             <label className="block"><span className={labelClass}>Publication</span>
               <select name="publication" defaultValue={edit.publication} className={inputClass}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
+            <label className="block"><span className={labelClass}>Verification (unverified listings cannot be published)</span>
+              <select name="verification" defaultValue={edit.verification} className={inputClass}>{Object.entries(VERIFICATION_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+            <label className="block"><span className={labelClass}>Terms confirmed on (required for &ldquo;confirmed&rdquo;)</span>
+              <input type="date" name="verified_on" defaultValue={edit.verified_on ?? ""} className={inputClass} /></label>
             <label className="flex items-end gap-2 pb-3 text-base"><input type="checkbox" name="featured" defaultChecked={edit.featured} className="h-4 w-4" /> Featured (landing page)</label>
           </div>
           <div className="flex gap-3"><button type="submit" className={btnPrimary}><Save size={16} aria-hidden="true" /> Save</button><button type="button" onClick={() => setEdit(null)} className={btnSecondary}>Cancel</button></div>
@@ -184,7 +193,7 @@ export function ProfessionalAdmin({ supabase }: { supabase: SupabaseClient }) {
           <li key={r.id} className={cn(card, "flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between")}>
             <div className="min-w-0">
               <p className="font-semibold text-[#1A2534]">{r.title} · {countryName(r.country_code)}{r.city ? `, ${r.city}` : ""}</p>
-              <div className="mt-1 flex flex-wrap gap-1.5"><span className={tag}>{r.publication}</span><span className={tag}>{STATUS_LABEL[r.status]}</span><span className={tag}>{r.industry}</span>{r.featured && <span className={tag}>featured</span>}{r.salary_status === "to_confirm" && <span className={tag}>salary to confirm</span>}</div>
+              <div className="mt-1 flex flex-wrap gap-1.5"><span className={tag}>{r.publication}</span><span className={tag}>{STATUS_LABEL[r.status]}</span><span className={tag}>{r.industry}</span>{r.featured && <span className={tag}>featured</span>}<span className={tag}>{VERIFICATION_LABEL[r.verification]}</span>{r.salary_status === "to_confirm" && <span className={tag}>salary to confirm</span>}</div>
             </div>
             <button type="button" className={btnSecondary} onClick={() => { setEdit(r); setMsg(null); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Edit</button>
           </li>
