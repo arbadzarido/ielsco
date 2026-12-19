@@ -3,11 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { opportunityCover } from "@/lib/covers";
-import { ArrowRight, Briefcase, Handshake, Wallet } from "lucide-react";
+import { ArrowRight, Briefcase, Handshake, ShieldCheck, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { card, focusRing, pill } from "@/components/site/ui";
 import { CountryFlag } from "@/components/dashboard/goals/CountryFlag";
-import { EMPLOYMENT_LABEL, locationLabel, salaryLabel, STATUS_LABEL, type JobStatus, type ProfessionalOpportunity } from "@/lib/professional/model";
+import { EMPLOYMENT_LABEL, locationLabel, salaryLabel, STATUS_LABEL, VERIFICATION_LABEL, verificationText, type JobStatus, type ProfessionalOpportunity } from "@/lib/professional/model";
 
 export function StatusPill({ status, className }: { status: JobStatus; className?: string }) {
   return (
@@ -25,6 +25,15 @@ export function SalaryText({ o, className }: { o: ProfessionalOpportunity; class
     <span className={className}>
       {s.text ?? "Ask the partner"}
       {s.text && s.confirm && <span className="ml-1.5 whitespace-nowrap text-[13px] font-semibold text-[#8A5A00]">· to be confirmed</span>}
+    </span>
+  );
+}
+
+/** Verification tier. Confirmed is green; partner-listed is neutral. Unverified listings are never published. */
+export function VerificationPill({ o, className }: { o: Pick<ProfessionalOpportunity, "verification" | "verified_on">; className?: string }) {
+  return (
+    <span title={verificationText(o)} data-testid="job-verification" className={cn(pill, o.verification === "confirmed" ? "border-[#2D7A58]/30 bg-[#F3FAF6] text-[#2D7A58]" : "text-[#2F4157]/75", className)}>
+      <ShieldCheck size={14} aria-hidden="true" /> {VERIFICATION_LABEL[o.verification]}
     </span>
   );
 }
@@ -49,6 +58,7 @@ export function JobCard({ o, href }: { o: ProfessionalOpportunity; href: string 
         <span>{locationLabel(o)}{o.city ? "" : " · city to be confirmed"}</span>
       </p>
       <p className="mt-3 text-[15px] leading-relaxed text-[#2F4157]/80">{o.summary}</p>
+      <div className="mt-3"><VerificationPill o={o} /></div>
       <dl className="mt-4 space-y-2 text-[14.5px]">
         <div className="flex items-start gap-2"><dt className="sr-only">Salary</dt><Wallet size={16} className="mt-0.5 shrink-0 text-[#577E90]" aria-hidden="true" />
           <dd className="font-semibold text-[#1A2534]"><SalaryText o={o} /></dd></div>

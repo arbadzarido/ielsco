@@ -3,14 +3,14 @@
 import { ElcoPractice } from "@/components/elco/ElcoCallout";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { AlertTriangle, ArrowLeft, ArrowUpRight, Send } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowUpRight, Mic, Send, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { body, btnPrimary, btnSecondary, card, eyebrow, h3, lead, pill, textLink } from "@/components/site/ui";
 import { CountryFlag } from "@/components/dashboard/goals/CountryFlag";
 import {
-  ageLabel, countryName, dateLabel, EMPLOYMENT_LABEL, GENDER_LABEL, locationLabel, partnerDestination, STATUS_LABEL, type ProfessionalOpportunity,
+  ageLabel, countryName, dateLabel, verificationText, EMPLOYMENT_LABEL, GENDER_LABEL, locationLabel, partnerDestination, STATUS_LABEL, type ProfessionalOpportunity,
 } from "@/lib/professional/model";
-import { SalaryText, StatusPill } from "./JobCard";
+import { SalaryText, StatusPill, VerificationPill } from "./JobCard";
 import { InterestForm } from "./InterestForm";
 import { Disclaimer, PartnerCard, RoleSplit } from "./PartnerPanel";
 
@@ -57,6 +57,7 @@ export function ProfessionalDetail({ o, backHref, backLabel, source, defaults }:
           <p className={cn(lead, "mt-5")}>{o.summary}</p>
           <div className="mt-6 flex flex-wrap gap-2">
             <StatusPill status={o.status} />
+            <VerificationPill o={o} />
             <span className={pill}><SalaryText o={o} /></span>
             <span className={pill}>{EMPLOYMENT_LABEL[o.employment_type]}</span>
             {o.openings && <span className={pill}>{o.openings} places</span>}
@@ -130,6 +131,23 @@ export function ProfessionalDetail({ o, backHref, backLabel, source, defaults }:
         </div>
 
         <aside className="space-y-6 lg:sticky lg:top-24 lg:self-start">
+          <div className={cn(card, "p-6")} data-testid="job-safety">
+            <p className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.12em] text-[#577E90]"><ShieldCheck size={15} aria-hidden="true" /> Verification and safety</p>
+            <p className="mt-2 text-[15px] leading-relaxed text-[#2F4157]/85">{verificationText(o)}</p>
+            <ul className="mt-3 list-disc space-y-1.5 pl-5 text-[14.5px] leading-relaxed text-[#2F4157]/80">
+              <li>IELSco never charges a fee to express interest or to introduce you to a partner.</li>
+              <li>Before you pay anything in the official process, ask the partner to explain every cost in writing.</li>
+              <li>Only follow links and contacts shown on this page. If someone else asks you for money in IELSco&apos;s name, <a href="mailto:hello@ielsco.com" className={textLink}>tell us at hello@ielsco.com</a>.</li>
+            </ul>
+          </div>
+          <div className={cn(card, "p-6")} data-testid="job-career-english">
+            <p className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.12em] text-[#577E90]"><Mic size={15} aria-hidden="true" /> English for this job</p>
+            <p className="mt-2 text-[15px] leading-relaxed text-[#2F4157]/85">Interviews and work abroad usually happen in English. Practise introducing yourself, your experience and your questions about the contract.</p>
+            <div className="mt-3 flex flex-col gap-2 text-[15px]">
+              <a href="https://www.elcoai.com" target="_blank" rel="noopener noreferrer" className={textLink}>Practise a job interview with Elco AI <ArrowUpRight size={15} aria-hidden="true" /></a>
+              <Link href="/circle" className={textLink}>Speak English every week in IELS Circle</Link>
+            </div>
+          </div>
           <dl className={cn(card, "divide-y divide-[#E6E9EE]")} data-testid="detail-facts">
             {facts.map(([k, v]) => (
               <div key={k} className="grid grid-cols-[110px_1fr] gap-3 px-6 py-3.5 text-[15px]"><dt className="font-semibold text-[#1A2534]">{k}</dt><dd className="text-[#2F4157]/80">{v}</dd></div>
