@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
+import { track } from "@/lib/analytics";
 
 // Desktop sidebar width (IA redesign 19 Dec 2026): expanded (264px) or an icon rail (76px). The member's choice is kept
 // on this device. With no choice made, Community starts as a rail below 1536px so its channel rail has room.
@@ -30,6 +31,7 @@ export function useSidebar() {
   const toggle = useCallback(() => {
     try { window.localStorage.setItem(KEY, collapsed ? "expanded" : "collapsed"); } catch { /* storage unavailable */ }
     window.dispatchEvent(new Event(EVENT));
+    track("sidebar_toggled", { to: collapsed ? "expanded" : "collapsed" });
   }, [collapsed]);
   return { collapsed, toggle };
 }

@@ -123,7 +123,15 @@ The changes this makes:
 
 ## 9. Business objectives and success metrics
 
-**[Hypothesis]** No baselines exist yet. Measure each metric for 4 weeks before and after the change.
+**[Finding] Baselines, 21 Nov – 18 Dec 2026** (production database, aggregates only):
+- 168 sign-ups. Of the 157 who joined before 12 Dec, **6 (3.8%)** set up an Elco-Pass within 7 days. 41 Elco-Passes exist in total.
+- **0** community posts, chat messages or reactions in the 4 weeks. One post exists in total (29 Oct).
+- **21** connection requests sent.
+- **0** opportunities saved to the tracker, and 0 bookmarks.
+
+The bottleneck is activation, not navigation. **[Decision]** Home now opens with a Get started checklist of 5 steps (Elco-Pass, say hello in a space, track an opportunity, connect, join a speaking session), each checked from the member's own records.
+
+**[Not done]** Client events (`nav_click`, `sidebar_toggled`, `member_card_opened`) are in the code but switched off in production: `NEXT_PUBLIC_ANALYTICS_ENABLED` is not set, and custom events need a paid Vercel plan. That is a Founder decision. Database metrics below can be re-measured on 16 Jan 2027 (4 weeks after release).
 
 | Objective | Metric | Hypothesis |
 |---|---|---|

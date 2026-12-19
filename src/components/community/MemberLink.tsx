@@ -7,11 +7,12 @@ import { CalendarDays, MessageCircle, UserPlus, X } from "lucide-react";
 import { Avatar } from "@/components/dashboard/Avatar";
 import { btnPrimary, btnSecondary, focusRing } from "@/components/dashboard/ui";
 import { createClient } from "@/lib/supabase/client";
-import { connectApi } from "@/lib/connect/api";
+import { communityApi, connectApi } from "@/lib/connect/api";
 import { labels } from "@/lib/connect/options";
 import { badgeIcon } from "./Identity";
 import type { MemberPreview } from "@/lib/connect/types";
 import { cn } from "@/lib/utils";
+import { track } from "@/lib/analytics";
 
 // One-click member previews (IA redesign 19 Dec 2026, docs/product/IA-REDESIGN-2026-12.md §7). Any name or avatar
 // wrapped in <MemberLink> opens a card: a popover next to it on desktop, a bottom sheet on phones. Data comes from
@@ -29,6 +30,7 @@ export function MemberLink({ id, children, className, label, testId }: { id: str
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     e.preventDefault();
     setOpen(true);
+    track("member_card_opened", { via: "name" });
   };
   return (
     <>
@@ -39,15 +41,35 @@ export function MemberLink({ id, children, className, label, testId }: { id: str
   );
 }
 
-function MemberCard({ id, anchor, onClose }: { id: string; anchor: React.RefObject<HTMLAnchorElement | null>; onClose: () => void }) {
+// An @mention: the post only stores the text, so the name is looked up when clicked, through community_mention_search
+// (members of the space, or your connections; never blocked members). Unresolved names say so instead of guessing.
+export function MentionLink({ circle, tag, className }: { circle: string; tag: string; className?: string }) {
+  const [state, setState] = useState<{ id: string | null } | null>(null);
+  const anchor = useRef<HTMLButtonElement>(null);
+  const open = async () => {
+    const name = tag.slice(1).toLowerCase();
+    const list = await communityApi.mentionSearch(createClient(), circle, name).catch(() => []);
+    const hit = list.find((p) => p.display_name.toLowerCase() === name) ?? (list.length === 1 && list[0].display_name.toLowerCase().startsWith(name) ? list[0] : null);
+    setState({ id: hit?.id ?? null });
+    track("member_card_opened", { via: "mention", matched: !!hit });
+  };
+  return (
+    <>
+      <button ref={anchor} type="button" onClick={open} aria-haspopup="dialog" aria-expanded={!!state} className={cn("rounded-sm hover:underline", focusRing, className)}>{tag}</button>
+      {state && <MemberCard id={state.id} anchor={anchor} onClose={() => { setState(null); anchor.current?.focus({ preventScroll: true }); }} />}
+    </>
+  );
+}
+
+function MemberCard({ id, anchor, onClose }: { id: string | null; anchor: React.RefObject<HTMLElement | null>; onClose: () => void }) {
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
-  const [data, setData] = useState<MemberPreview | null | undefined>(() => { const c = cache.get(id); return c && Date.now() - c.at < TTL ? c.data : undefined; });
+  const [data, setData] = useState<MemberPreview | null | undefined>(() => { if (!id) return null; const c = cache.get(id); return c && Date.now() - c.at < TTL ? c.data : undefined; });
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const [sheet, setSheet] = useState(false);
 
   useEffect(() => {
-    if (data !== undefined) return;
+    if (data !== undefined || !id) return;
     let live = true;
     connectApi.preview(createClient(), id).then((d) => { cache.set(id, { at: Date.now(), data: d }); if (live) setData(d); })
       .catch(() => { if (live) setData(null); });
@@ -96,7 +118,7 @@ function MemberCard({ id, anchor, onClose }: { id: string; anchor: React.RefObje
       {data === undefined ? (
         <div className="flex items-center gap-3 py-2" aria-busy="true"><span className="h-14 w-14 animate-pulse rounded-full bg-[#EEF1F5]" /><span className="h-4 w-32 animate-pulse rounded bg-[#EEF1F5]" /><span id={titleId} className="sr-only">Loading profile</span></div>
       ) : !p ? (
-        <div className="py-2 pr-8"><p id={titleId} className="font-semibold text-[#1A2534]">Profile not available</p><p className="text-sm text-[#2F4157]/70">This member hasn&apos;t set up their Elco-Pass yet, or their profile isn&apos;t available to you.</p></div>
+        <div className="py-2 pr-8"><p id={titleId} className="font-semibold text-[#1A2534]">Profile not available</p><p className="text-sm text-[#2F4157]/70">{id ? "This member hasn't set up their Elco-Pass yet, or their profile isn't available to you." : "We couldn't match this name to a member of this space."}</p></div>
       ) : (
         <div className="space-y-3">
           <div className="flex items-start gap-3 pr-8">

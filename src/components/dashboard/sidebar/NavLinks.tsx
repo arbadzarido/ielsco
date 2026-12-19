@@ -10,6 +10,7 @@ import { useStoryAdmin } from "../stories-admin/useStoryAdmin";
 import { useHeaderCounts } from "../useHeaderCounts";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
+import { track } from "@/lib/analytics";
 
 // Port of Elco's sidebar navigation (elco-app/frontend/src/components/AppShell.jsx: PrimaryItem, NavGroup, NavItem,
 // Divider, SectionLabel). Same structure, colours, radii, icon sizes and states; only the items are IELSco's.
@@ -115,7 +116,7 @@ export function SideItem({ section, collapsed, count = 0, onClick, testPrefix = 
   const active = isItemActive(section, path);
   const label = t(section.key);
   return (
-    <Link href={section.path} onClick={onClick} data-testid={`${testPrefix}-${section.id}`} aria-current={active ? "page" : undefined}
+    <Link href={section.path} onClick={() => { track("nav_click", { surface: collapsed ? "rail" : "sidebar", section: section.id }); onClick?.(); }} data-testid={`${testPrefix}-${section.id}`} aria-current={active ? "page" : undefined}
       aria-label={collapsed ? (count ? `${label}, ${count} new` : label) : undefined} title={collapsed ? label : undefined}
       className={cn("group relative flex items-center gap-[12px] rounded-[14px] transition-colors", ring, collapsed ? "justify-center p-[6px]" : "px-[8px] py-[6px]",
         active ? "bg-[#2F4157] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_6px_16px_rgba(47,65,87,0.2)]" : "text-[#1A2534] hover:bg-[#2F4157]/[0.06]")}>

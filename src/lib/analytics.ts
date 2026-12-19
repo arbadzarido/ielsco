@@ -13,7 +13,9 @@ export type EventName =
   | "circle_joined" | "circle_posted" | "circle_chat_sent" | "pulse_item_opened" | "sea_prompt_used" | "tour_started" | "tour_completed" | "copilot_opened"
   | "copilot_help_opened" | "career_application_submitted" | "opportunity_track" | "opportunity_interest_submitted"
   | "recruitment_popup_shown" | "recruitment_popup_closed" | "recruitment_popup_apply"
-  | "gif_feature_click" | "gif_popup_shown" | "gif_popup_closed" | "gif_popup_explore" | "gif_popup_apply";
+  | "gif_feature_click" | "gif_popup_shown" | "gif_popup_closed" | "gif_popup_explore" | "gif_popup_apply"
+  // IA redesign metrics (DOC-0173 §9): which navigation surface members use, and profile cards opened.
+  | "nav_click" | "sidebar_toggled" | "member_card_opened";
 
 export function track(name: EventName, props: Record<string, string | number | boolean | null> = {}) {
   if (!ANALYTICS_ENABLED) return;
