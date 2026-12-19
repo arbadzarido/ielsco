@@ -1,0 +1,156 @@
+# IELSco Community Ecosystem & Discord: audit, structure and plan
+
+Workstream of PRJ-0042 · prepared 19 Dec 2026 · status: **proposal**. The Founder decisions in §7 are still open.
+Nothing in this document has been posted to Discord, and no Discord channel or role has been changed.
+
+## 1. Discord audit (read-only, 19 Dec 2026)
+
+Server: **IELS Circle | SEA English Community** (id 1367074800387752006).
+- About 107 members: 1 Principal, 1 Insider [Premium], 7 bots, about 98 regular members.
+- Bots: Carl-bot, GhostBuddy, Jockie Music, Mayar, MEE6, Pancake, Tatsu (and Miniforge).
+- Most channels have been quiet since April 2026. Real member activity is limited to #introduce-yourself (14 messages, 19 Oct–11 Nov) and #general-chat (12 messages, Aug–Nov). Those include people asking for Zoom links and one unsolicited job post.
+- Not audited yet: the full role and permission matrix (only the member-list role groups were read). Read it in Server Settings → Roles before changing anything.
+
+| Category | Channel | Purpose | Activity (messages loaded, last) | Overlap with IELSco | Recommended action |
+|---|---|---|---|---|---|
+| Staff | set-up (private) | bot setup | 5, 11 Nov | none | Keep |
+| Staff | moderator-only (private) | AutoMod log | 7, 13 Apr | Company OS /os/community | Keep |
+| Welcome Zone | 👋welcome | welcome | 0 | onboarding | Merge into #start-here |
+| Welcome Zone | start-here | orientation | 1, 13 Apr | onboarding | Keep; rewrite to point to ielsco.com/dashboard/community |
+| Welcome Zone | principal-welcoming | Founder welcome | 1, 13 Apr | none | Merge into #start-here |
+| Welcome Zone | about-iels | about | 2, 13 Apr | ielsco.com/about | Merge into #start-here (link) |
+| Welcome Zone | rules | rules | 3, 13 Apr | Connect guidelines | Keep; align the text with the IELSco community guidelines |
+| Welcome Zone | social-media | links | 1, 13 Apr | site footer | Archive (links go in #start-here) |
+| Welcome Zone | subscription | paid tier info | 1, 13 Apr | Elco membership | Archive; membership lives on IELSco (Founder decision D4) |
+| Announcement | announcement | news | 5, 11 Nov | Feed announcements | Keep; post short pointers to the canonical IELSco post |
+| Announcement | partner-opportunities | opportunities | 0 | Opportunities Circle | Archive; opportunities live on IELSco only |
+| Announcement | member-stories | stories | 0 | Stories | Archive |
+| Announcement | polls | polls | 0 | none | Keep (good for quick event-time votes) |
+| Announcement | report-issues | support | 0 | Help Center | Archive; link to IELSco Help |
+| Community | introduce-yourself | intros | 14, 11 Nov | Elco-Pass | Keep (most active channel) |
+| Community | general-chat | chat | 12, 7 Nov | Circle chat | Keep |
+| Community | general (voice) | hangout | voice | — | Keep → rename "Lounge" |
+| Community | speaking club (stage) | IELS Circle sessions | stage | /dashboard/circle | Keep |
+| Premium Zone | announcement | premium news | 1, 15 Apr | — | Archive (duplicate) |
+| Premium Zone | exclusive-opportunity | — | 0 | Opportunities | Archive |
+| Premium Zone | insider-chat | — | 0 | — | Archive |
+| Premium Zone | ask-mentors | mentor Q&A | 0 | — | Repurpose as "office-hours" text + voice (if mentors confirm) |
+| Premium Zone | speaking class (stage) | classes | stage | IELScourse | Keep only if classes are scheduled; otherwise archive |
+| English Learning | word-of-the-day | — | 0 | Learning Materials | Archive |
+| English Learning | english-resources (forum) | — | 0 | Learning Materials | Archive |
+| English Learning | english-task (forum) | tasks | ~4 | IELScourse | Archive (read-only) |
+| English Learning | grammar-discussion | — | 0 | Language Practice channel | Archive |
+| English Learning | pronounciation-practice | — | 0 | — | Rename "pronunciation-practice" (typo) or merge into the voice room |
+| English Learning | pronounciation practice (voice) | practice | voice | — | Keep → "Practice Room" |
+| Chill Room | bot-command | bots | 0 | — | Keep (bots only) |
+| Chill Room | music-request | music bot | 6, 11 Nov | — | Keep |
+| Chill Room | karaoke-night (voice) | social | voice | — | Keep |
+| Chill Room | gaming vc (voice) | social | voice | — | Keep |
+
+Archiving means: move the channel into a hidden "Archive" category with read-only permissions. History is kept, and nothing is deleted.
+
+## 2. Division of roles
+
+| | IELSco (permanent HQ) | Discord (live space) |
+|---|---|---|
+| Identity, profiles, badges, roles | ✓ (source of truth) | mirrored roles only (Phase 4) |
+| Discussions, threads, reactions, mentions | ✓ Feed + Circle channels | casual chat |
+| Opportunities, programmes, events | ✓ canonical records | short pointers with the IELSco link |
+| Announcements | ✓ pinned Feed post | one short pointer in #announcement |
+| Voice hangouts, study rooms, office hours, speaking club | link out | ✓ |
+| Moderation records | ✓ Company OS /os/community | AutoMod + Carl-bot logs |
+
+**Content ownership and cross-linking**
+1. Anything worth keeping (opportunity, programme, decision, resource) is posted on IELSco first. Discord gets a one-line pointer with the link.
+2. Records are never copied. IELSco posts link to the original page, so deadlines and prices stay current.
+3. Discord voice events link to the IELSco event or Circle page for registration.
+4. Questions asked in Discord that need a real answer are answered in the matching IELSco channel, and the link is shared back.
+
+## 3. Proposed lean Discord structure (needs Founder approval, D1)
+
+- **START HERE**: #start-here (welcome, rules link, how IELSco and Discord fit together), #rules, #introduce-yourself
+- **COMMUNITY**: #general-chat, #announcement, #polls, #bot-command, #music-request
+- **VOICE ROOMS**: Lounge, Practice Room, Study Room (new, optional), Karaoke Night, Gaming
+- **PROGRAMMES**: Speaking Club (stage), Office Hours (text + voice, only once mentors are confirmed)
+- **ARCHIVE** (read-only, hidden from new members): every channel marked Archive above
+
+## 4. Weekly rhythm (proposal, D2)
+
+| Day | IELSco (canonical) | Discord (live) |
+|---|---|---|
+| Mon | Opportunity of the week in Opportunities → #internships-jobs or #scholarships-fellowships | pointer in #announcement |
+| Tue | Career question in Global Growth → #leadership-growth | — |
+| Wed | Cross-cultural prompt in Cross-Cultural → #cultural-exchange | — |
+| Thu | Learning tip in Cross-Cultural → #language-practice | Practice Room drop-in, **only if a host is confirmed** |
+| Fri | Wins thread in Global Growth → #general | — |
+| Weekend | — | Lounge hangout or IELS Circle speaking club, **only with a confirmed date and host** |
+
+No events are announced and no attendance is promised until a date, time and host are confirmed.
+
+## 5. Draft Founder messages (NOT POSTED; for approval, D3)
+
+Plain and short, one message per channel, spread over several days so the server isn't flooded.
+
+**A. #announcement**
+> Hi everyone 👋 Quick update from me. IELSco now has its own community feed: discussions, opportunities and cross-cultural chats, organised by Circle and channel. You can read it here: https://www.ielsco.com/dashboard/community
+> Discord stays our place for voice: hangouts, practice rooms and the speaking club. Anything you want to keep (opportunities, questions, resources), post it on IELSco so it doesn't get lost in chat.
+
+**B. #general-chat** (a few days later)
+> Curious: what are you working on this month? A scholarship, an internship hunt, improving your speaking, something else? Drop one line here or in the Global Growth Circle on IELSco. I'll read every reply.
+
+**C. #introduce-yourself** (reply to the newest intros)
+> Welcome, everyone who joined recently! If you haven't yet, set up your Elco-Pass on IELSco so people can find you and mention you in discussions: https://www.ielsco.com/dashboard/connect/passport
+
+**D. #polls** (only after D2 is approved)
+> Planning a weekly voice hangout. Which time works best for you (WIB)? 🅰️ Fri 19:00 · 🅱️ Sat 10:00 · 🅲 Sun 19:00. Nothing is scheduled yet; I'll confirm once we know who's in.
+
+## 6. Identity, membership tiers and badges (Phase 2 design)
+
+Three separate concepts, never merged:
+
+1. **Community roles** (authority, assigned by people). Planned roles: Founder, Community Leader, Circle Moderator, Programme Ambassador, Opportunity Contributor, Mentor, Alumni, Verified Member, Community Member.
+   - Stored in a new audited table. Only the Founder and site admins can grant or remove a role, and each change records who made it and why.
+   - **Never granted because someone paid.**
+2. **Membership identity** (derived from Elco entitlements).
+   - Read live from `elco_benefit_now()`, which `apply_elco_benefit` keeps current through signed server events (activation, upgrade, downgrade, expiry, refund, cancellation are already handled by `status` and `ends_at`). No front-end check grants anything.
+   - Proposed public names (D5): starter → **Pathfinder**, pro → **Trailblazer**. Members without a plan show no tier (or **Explorer**, if the Founder prefers).
+   - The Elco plan names are never shown.
+   - Only benefits that exist today are listed: Speaking Club and mentoring sessions per month from the grant.
+   - Shown on profiles only if the member opts in. Billing details are never shown.
+3. **Badges** (earned from verifiable activity).
+   - Reuse the #127 achievements engine (server-side XP and achievements).
+   - Planned community badges: First Post, Helpful (10 reactions received across 5+ posts), Connector (5 accepted connections), Opportunity Sharer (3 posts linking IELSco opportunities), Programme Alumni (completion records).
+   - Each badge has published criteria and a stored award date. There are no leaderboards.
+
+**Sounds** (Phase 2): extend `src/lib/feedback/sound.ts`. It already has a global mute and plays only after a user gesture. Planned additions:
+- New cues: mention received and message sent.
+- Per-user on/off setting.
+- Sound never replaces a visual cue.
+
+## 7. Founder decisions needed
+
+| # | Decision | Recommendation |
+|---|---|---|
+| D1 | Approve the lean Discord structure and the Archive list (§1, §3) | Approve; archive, never delete |
+| D2 | Approve the weekly rhythm and who hosts Thu/weekend voice | Start with Mon/Wed/Fri posts only until a host is confirmed |
+| D3 | Approve messages A–D (edit freely) | Post A first; B–C 2–3 days later; D only after D2 |
+| D4 | Retire the Discord "Premium/Insider" zone in favour of IELSco membership | Yes; Discord roles must not depend on payment |
+| D5 | Public tier names for Elco plans | Pathfinder (starter) / Trailblazer (pro) |
+| D6 | Discord bot for account linking and role sync (Phase 4) | Create a dedicated bot application with only Manage Roles, below the moderator roles. The token is stored only as a server secret, never in the repo or the browser. |
+| D7 | Who are the first Circle Moderators | 1 per Circle from the current team |
+
+## 8. Phase 4: IELSco ↔ Discord integration (design)
+
+- **Linking:**
+  - Discord OAuth (`identify` scope only) from IELSco settings.
+  - Store `discord_user_id` in a new table `discord_links`, with RLS on and no grants.
+  - Unlinking removes synced roles.
+- **Role sync:**
+  - A server-side job maps IELSco community roles and badges to Discord roles from an allow-list. Admin and moderator roles are never synced automatically.
+  - Idempotent: it computes the desired roles and applies the difference.
+  - Retries with backoff; logs every change to an audit table.
+  - A nightly reconciliation covers members who left the server or changed roles manually.
+- **Security:**
+  - The bot token stays in Vercel/Supabase secrets.
+  - The bot role sits below every staff role and has only Manage Roles.
+  - Paid tiers never map to permissions.
