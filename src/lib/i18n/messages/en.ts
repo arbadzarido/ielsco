@@ -12,6 +12,11 @@ export const en = {
     optional: "optional",
   },
   nav: {
+    learn: "Learn",
+    programmes: "Programmes",
+    you: "You",
+    collapseSidebar: "Collapse sidebar",
+    expandSidebar: "Expand sidebar",
     profilePassport: "Profile & Elco-Pass",
     passport: "Elco-Pass",
     passportShort: "Passport",

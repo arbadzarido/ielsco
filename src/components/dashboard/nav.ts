@@ -3,83 +3,76 @@ import { CircleCIcon } from "@/components/brand/CircleCIcon";
 import { GifIcon } from "@/components/brand/GifIcon";
 import {
   BadgeCheck, BookOpenText, Bookmark, CalendarDays, ClipboardList, Compass, GraduationCap, HandHeart, HelpCircle, Home, IdCard,
-  Globe2, Library, ListChecks, MessageCircle, MessagesSquare, Newspaper, Sprout, Target, BriefcaseBusiness, Settings, Users, UsersRound, Rocket } from "lucide-react";
+  Globe2, Library, ListChecks, MessageCircle, MessagesSquare, Newspaper, Target, BriefcaseBusiness, Settings, Users, UsersRound, Rocket } from "lucide-react";
 
-// Dashboard navigation (2026-11-05, docs/IELSCO-PRODUCT-ARCHITECTURE.md §2), drawn by the Elco-style sidebar, phone
-// top bar and dock (sidebar/NavLinks.tsx, DashboardHeader.tsx, MobileTabBar.tsx). The visible structure is exactly:
-//   Home
-//   Community ▾  Feed, Global Growth, Opportunities, Cross-Cultural, Discover Communities (19 Dec 2026)
-//   Social ▾     People, Inbox
-//   Discover ▾   Programs, Opportunities, News & Stories, Learning Materials
-//   Events ▾     Circle, IELSco Events, Other Events
-//   GIF          Global Impact Fellowship workspace (21 Nov 2026: GIF is an IELSco programme, one IELSco account), with
-//                the official GIF mark; its GIF Singapore 2026 delegate pages stay under /dashboard/gif/*.
-// Pages that are no longer in the sidebar keep their routes. Each one is listed in a `match` below so the right group
-// stays highlighted on it: Connections, intro requests and Elco-Pass belong to People; IELSco Talks to IELSco Events;
-// Cultural exchange and Quick Match are hidden but routed (Social). Circle groups moved to Community (19 Dec 2026).
-// Circle (2026-11-05 revision) is the ongoing IELS Circle community and speaking club, with its own destination and the
-// official Circle "C" mark; IELSco Events are official one-time events and IELSco Talks; Other Events are external.
-// Personal pages (Saved, Membership, settings…) are in the profile card menu (ACCOUNT_ITEMS).
+// Dashboard navigation (IA redesign 19 Dec 2026, docs/product/IA-REDESIGN-2026-12.md). One home per job:
+//   Home · Learn · Opportunities · Community · People · Events · Programmes
+// The sidebar shows only these seven flat items (collapsible to an icon rail). Each section's pages are contextual tabs
+// drawn at the top of the page (WorkspaceTabs), not sidebar rows. Community has its own channel rail instead of tabs.
+// Phones: Home · Community · Opportunities (centre) · Learn · You; People, Events and Programmes are in the You sheet.
+// Pages without a tab keep their routes and are listed in `match` so the right section stays highlighted.
 export type NavItem = { key: string; path: string; icon: LucideIcon; id: string; match?: string[] };
 export type NavGroup = { id: string; title: string | null; items: NavItem[] };
-// A group's page: `match` = other URL prefixes that count as this page; `exact` = only this URL.
-export type NavChild = { label: string; href: string; icon: LucideIcon; id: string; match?: string[]; exact?: boolean };
-export type Section = NavItem & { children?: NavChild[] };
+// A tab: `match` = other URL prefixes that count as this tab; `exact` = only this URL; `external` opens a new tab.
+export type NavChild = { label: string; href: string; icon: LucideIcon; id: string; match?: string[]; exact?: boolean; external?: boolean };
+export type Section = NavItem & { children?: NavChild[]; blurb?: string };
 
-const PEOPLE_PAGES = ["/dashboard/connect/discover", "/dashboard/connect/people", "/dashboard/people", "/dashboard/connect/connections",
-  "/dashboard/connect/requests", "/dashboard/passport", "/dashboard/connect/passport", "/dashboard/my-learning", "/dashboard/connect/elco"];
+const PEOPLE_PAGES = ["/dashboard/connect/discover", "/dashboard/connect/people", "/dashboard/people", "/dashboard/social", "/dashboard/sea-exchange",
+  "/dashboard/connect/quick-match", "/dashboard/connect/safety", "/dashboard/connect/elco"];
 
 export const SECTIONS: Section[] = [
   { key: "nav.home", path: "/dashboard", icon: Home, id: "home" },
   {
-    // Community (19 Dec 2026, PRJ-0042 Community Ecosystem): the feed across every Circle, the three themed Circles and
-    // the Circle directory. Circle ids are fixed (migration 20261029000000_circles.sql); new Circles appear in Discover.
-    key: "nav.community", path: "/dashboard/community", icon: MessagesSquare, id: "community",
-    match: ["/dashboard/community", "/dashboard/circles"],
+    key: "nav.learn", path: "/dashboard/courses", icon: GraduationCap, id: "learn", blurb: "Courses, materials and practice",
+    match: ["/dashboard/courses", "/dashboard/tutoring", "/dashboard/programs", "/dashboard/my-learning", "/dashboard/learning", "/dashboard/explore",
+      "/dashboard/pulse", "/dashboard/discover/stories", "/dashboard/goals", "/dashboard/my-goals"],
     children: [
-      { label: "Feed", href: "/dashboard/community", icon: Newspaper, id: "community-feed" },
-      { label: "Global Growth", href: "/dashboard/circles/global-growth", icon: Sprout, id: "circle-global-growth" },
-      { label: "Opportunities", href: "/dashboard/circles/opportunities", icon: Target, id: "circle-opportunities" },
-      { label: "Cross-Cultural", href: "/dashboard/circles/cross-cultural", icon: Globe2, id: "circle-cross-cultural" },
-      { label: "Discover Communities", href: "/dashboard/circles", icon: Compass, id: "circles-directory", exact: true },
+      { label: "My learning", href: "/dashboard/courses", icon: BookOpenText, id: "my-learning", match: ["/dashboard/tutoring", "/dashboard/my-learning", "/dashboard/learning"] },
+      { label: "Courses", href: "/dashboard/programs", icon: Library, id: "courses" },
+      { label: "Materials", href: "/dashboard/explore", icon: Newspaper, id: "materials", match: ["/dashboard/pulse"] },
+      { label: "Stories", href: "/dashboard/discover/stories", icon: Newspaper, id: "stories" },
     ],
   },
   {
-    // `path` is where the phone dock's Social cell goes: the group's first page.
-    key: "nav.social", path: "/dashboard/connect/discover", icon: UsersRound, id: "social",
-    match: [...PEOPLE_PAGES, "/dashboard/social", "/dashboard/connect/messages", "/dashboard/connect/safety",
-      "/dashboard/sea-exchange", "/dashboard/connect/quick-match"],
+    key: "nav.opportunities", path: "/dashboard/discover/opportunities", icon: BriefcaseBusiness, id: "opportunities", blurb: "Scholarships, internships, fellowships",
+    match: ["/dashboard/discover", "/dashboard/opportunities", "/dashboard/search"],
     children: [
-      { label: "People", href: "/dashboard/connect/discover", icon: Users, id: "people", match: PEOPLE_PAGES },
+      { label: "Browse", href: "/dashboard/discover/opportunities", icon: Compass, id: "opp-browse", match: ["/dashboard/discover"] },
+      { label: "My tracker", href: "/dashboard/opportunities", icon: Target, id: "opp-tracker" },
+      { label: "Jobs abroad", href: "/opportunities/professional", icon: Globe2, id: "opp-jobs", external: true },
+    ],
+  },
+  // Community draws its own rail (spaces and #channels), so it has no tabs.
+  { key: "nav.community", path: "/dashboard/community", icon: MessagesSquare, id: "community", match: ["/dashboard/community", "/dashboard/circles"], blurb: "Spaces, channels and discussions" },
+  {
+    key: "nav.people", path: "/dashboard/connect/discover", icon: UsersRound, id: "people", blurb: "Meet members and message connections",
+    match: [...PEOPLE_PAGES, "/dashboard/connect/connections", "/dashboard/connect/requests", "/dashboard/connect/messages", "/dashboard/connect/passport", "/dashboard/passport"],
+    children: [
+      { label: "Discover", href: "/dashboard/connect/discover", icon: Users, id: "people-discover", match: PEOPLE_PAGES },
+      { label: "Connections", href: "/dashboard/connect/connections", icon: UsersRound, id: "people-connections" },
+      { label: "Requests", href: "/dashboard/connect/requests", icon: HandHeart, id: "people-requests" },
       { label: "Inbox", href: "/dashboard/connect/messages", icon: MessageCircle, id: "inbox" },
+      { label: "My Elco-Pass", href: "/dashboard/connect/passport", icon: IdCard, id: "people-passport", match: ["/dashboard/passport"] },
     ],
   },
   {
-    key: "nav.discover", path: "/dashboard/programs", icon: Compass, id: "discover",
-    match: ["/dashboard/discover", "/dashboard/opportunities", "/dashboard/explore", "/dashboard/pulse", "/dashboard/programs", "/dashboard/tutoring", "/dashboard/courses", "/dashboard/search", "/dashboard/step-up"],
-    children: [
-      { label: "Programs", href: "/dashboard/programs", icon: GraduationCap, id: "programs" },
-      // IELScourse (22 Nov 2026): Collective, Studio and One in one hub; One's tutoring workspace stays under it.
-      { label: "My Courses", href: "/dashboard/courses", icon: BookOpenText, id: "tutoring", match: ["/dashboard/courses", "/dashboard/tutoring"] },
-      // Step Up (PRJ-0043): English for Careers & Internship Readiness, registration, programme and application tracker.
-      { label: "Step Up", href: "/dashboard/step-up", icon: Rocket, id: "step-up" },
-      { label: "Opportunities", href: "/dashboard/discover/opportunities", icon: BriefcaseBusiness, id: "opportunities", match: ["/dashboard/opportunities"] },
-      { label: "News & Stories", href: "/dashboard/discover/stories", icon: Newspaper, id: "stories" },
-      { label: "Learning Materials", href: "/dashboard/explore", icon: Library, id: "materials", match: ["/dashboard/pulse"] },
-    ],
-  },
-  {
-    key: "nav.events", path: "/dashboard/events/ielsco", icon: CalendarDays, id: "events",
+    key: "nav.events", path: "/dashboard/circle", icon: CalendarDays, id: "events", blurb: "Speaking club and live sessions",
     match: ["/dashboard/events", "/dashboard/circle", "/dashboard/connect/rooms"],
     children: [
-      { label: "Circle", href: "/dashboard/circle", icon: CircleCIcon, id: "circle" },
-      // IELSco Talks are part of IELSco Events (a section on that page), not an item of their own.
+      { label: "IELS Circle", href: "/dashboard/circle", icon: CircleCIcon, id: "circle" },
+      // IELSco Talks are part of IELSco Events (a section on that page), not a tab of their own.
       { label: "IELSco Events", href: "/dashboard/events/ielsco", icon: CalendarDays, id: "ielsco-events", match: ["/dashboard/events"] },
-      { label: "Other Events", href: "/dashboard/connect/rooms", icon: HandHeart, id: "other-events" },
+      { label: "Member rooms", href: "/dashboard/connect/rooms", icon: HandHeart, id: "other-events" },
     ],
   },
-  // A single item (no group): opens the GIF workspace inside the dashboard. Signed in with the IELSco session.
-  { key: "nav.gif", path: "/dashboard/gif", icon: GifIcon, id: "gif" },
+  {
+    key: "nav.programmes", path: "/dashboard/gif", icon: Rocket, id: "programmes", blurb: "GIF and Step Up",
+    match: ["/dashboard/gif", "/dashboard/step-up"],
+    children: [
+      { label: "Global Impact Fellowship", href: "/dashboard/gif", icon: GifIcon, id: "gif" },
+      { label: "Step Up", href: "/dashboard/step-up", icon: Rocket, id: "step-up" },
+    ],
+  },
 ];
 
 // Profile card menu (sidebar bottom) and the Account part of the phone More sheet.
@@ -110,7 +103,7 @@ export const ADMIN_NAV_GROUP: NavGroup = {
 // with NEXT_PUBLIC_QUICK_MATCH_IN_NAV=true (it still needs connect_settings.quick_match_enabled and a TURN relay).
 export const QUICK_MATCH_IN_NAV = process.env.NEXT_PUBLIC_QUICK_MATCH_IN_NAV === "true";
 if (QUICK_MATCH_IN_NAV) {
-  SECTIONS.find((s) => s.id === "social")?.children?.push({ label: "Quick Match (beta)", href: "/dashboard/connect/quick-match", icon: UsersRound, id: "quick-match" });
+  SECTIONS.find((s) => s.id === "people")?.children?.push({ label: "Quick Match (beta)", href: "/dashboard/connect/quick-match", icon: UsersRound, id: "quick-match" });
 }
 
 const under = (prefix: string, pathname: string) => pathname === prefix || pathname.startsWith(`${prefix}/`);
@@ -125,7 +118,7 @@ export function isItemActive(item: NavItem, pathname: string | null) {
   if (!pathname) return false;
   if (item.path === "/dashboard") return pathname === "/dashboard";
   if (item.match?.some((m) => under(m, pathname))) return true;
-  if (item.id === "social") return pathname === "/dashboard/connect";
+  if (item.id === "people") return pathname === "/dashboard/connect";
   return under(item.path, pathname);
 }
 
@@ -136,3 +129,4 @@ export function isChildActive(c: NavChild, pathname: string | null) {
 }
 
 export const sectionFor = (pathname: string | null) => SECTIONS.find((s) => s.id !== "home" && isItemActive(s, pathname)) ?? null;
+export const sectionById = (id: string) => SECTIONS.find((s) => s.id === id)!;

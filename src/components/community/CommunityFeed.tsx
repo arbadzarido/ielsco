@@ -1,16 +1,17 @@
 "use client";
 
 import { EcosystemRail } from "./EcosystemRail";
+import { CommunityShell } from "./CommunityShell";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, AtSign, Bell, Briefcase, CornerDownRight, Megaphone, MessageSquareText, Users } from "lucide-react";
+import { ArrowLeft, AtSign, Bell, Briefcase, CornerDownRight, Megaphone, } from "lucide-react";
 import type { DashboardCtx } from "@/components/dashboard/DashboardPage";
 import { Avatar } from "@/components/dashboard/Avatar";
 import { EmptyState, Notice } from "@/components/dashboard/PageStates";
-import { ACCENTS, btnPrimary, btnSecondary, cardGloss, focusRing } from "@/components/dashboard/ui";
+import { btnPrimary, btnSecondary, cardGloss, focusRing } from "@/components/dashboard/ui";
 import { ElcoMascot } from "@/components/elco/ElcoMascot";
-import { ConnectFrame, LoadGate, useLoad, when } from "@/components/connect/shared";
+import { LoadGate, useLoad, when } from "@/components/connect/shared";
 import { useStoryAdmin } from "@/components/dashboard/stories-admin/useStoryAdmin";
 import { circlesApi, communityApi } from "@/lib/connect/api";
 import type { Circle, CommunityNotification, CommunityPrefs, FeedPost } from "@/lib/connect/types";
@@ -156,83 +157,61 @@ export function CommunityFeed(ctx: DashboardCtx) {
   const s = summary.state.s === "ready" ? summary.state.data : null;
   const setView = (v: "feed" | "notifications") => router.replace(v === "feed" ? "/dashboard/community" : "/dashboard/community?view=notifications", { scroll: false });
 
+  const circleName = circle ? list.find((c) => c.id === circle)?.name ?? null : null;
+  void setView;
   return (
-    <ConnectFrame title="Community" description="Conversations across IELSco Circles: questions, wins, opportunities and cross-cultural exchange. Live calls happen on Discord; everything you want to keep lives here.">
-      <div role="tablist" aria-label="Community views" className="inline-flex gap-1 rounded-full border border-[#E3E7ED] bg-white p-1">
-        {([["feed", "Feed", MessageSquareText, 0], ["notifications", "Mentions & replies", AtSign, s?.notifications ?? 0]] as const).map(([k, label, Icon, n]) => (
-          <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => setView(k)} data-testid={`community-tab-${k}`}
-            className={cn("inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 text-sm font-semibold", focusRing, view === k ? "bg-[#2F4157] text-white" : "text-[#2F4157]/70 hover:bg-[#F1F4F7]")}>
-            <Icon size={16} aria-hidden="true" />{label}
-            {n > 0 && <span className={cn("rounded-full px-1.5 text-xs", view === k ? "bg-white text-[#2F4157]" : "bg-[#577E90] text-white")}>{n}<span className="sr-only"> unread</span></span>}
-          </button>
-        ))}
-      </div>
-
+    <CommunityShell supabase={supabase} testId="community-feed" aside={view === "feed" ? (
+      <>
+        <section className="space-y-2">
+          <h2 className="font-heading text-[15px] font-bold text-[#1A2534]">How Community works</h2>
+          <p className="text-sm text-[#2F4157]/70"><b>Spaces</b> are groups with a purpose. Each has <b>#channels</b> for topics. Post in a channel; the Feed collects discussions from every space you can read.</p>
+          <p className="text-sm text-[#2F4157]/70">Opportunity listings live in <Link href="/dashboard/discover/opportunities" className="font-semibold underline">Opportunities</Link>; talk about applying in <Link href="/dashboard/circles/opportunities" className="font-semibold underline">Applications &amp; Advice</Link>.</p>
+        </section>
+        <EcosystemRail supabase={supabase} />
+      </>
+    ) : undefined}>
+      <header className="mb-[18px] flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-heading text-2xl font-bold tracking-tight text-[#1A2534]">{view === "notifications" ? "Mentions & replies" : circleName ?? "Feed"}</h1>
+          <p className="text-sm text-[#2F4157]/65">{view === "notifications" ? "Replies to you, mentions and the opportunity alerts you chose." : circleName ? "Discussions from this space." : "Discussions from every space you can read."}</p>
+        </div>
+        {view === "feed" && (
+          <div className="flex items-center gap-2">
+            {circleName && <button type="button" onClick={() => setCircle(null)} className={chip(false)}>All spaces</button>}
+            <button type="button" aria-pressed={announcements} onClick={() => setAnnouncements((a) => !a)} className={chip(announcements)}><Megaphone size={14} aria-hidden="true" /> Announcements</button>
+            <label className="flex items-center gap-2 text-sm text-[#2F4157]/70"><span className="sr-only">Sort</span>
+              <select value={sort} onChange={(e) => setSort(e.target.value as "new" | "active")} className="rounded-lg border border-[#E3E7ED] bg-white px-2 py-1.5 text-sm" data-testid="feed-sort">
+                <option value="active">Active</option><option value="new">Newest</option>
+              </select>
+            </label>
+          </div>
+        )}
+      </header>
       {view === "notifications" ? <Notifications ctx={ctx} /> : (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-          <div className="min-w-0 space-y-4">
-            {s && !s.ready ? (
-              <Notice testId="feed-passport">Finish your Elco-Pass (display name, community guidelines and the 18+ confirmation) to post, reply and react. You can read everything already. <Link href="/dashboard/connect/passport" className="font-semibold underline">Open Elco-Pass</Link></Notice>
-            ) : readable.length > 0 && (
-              <section id="compose" className={cn(cardGloss, "scroll-mt-24 p-5")}>
-                <h2 className="mb-3 text-lg font-bold">Start a discussion</h2>
-                <Composer key={params?.get("compose") ? `${params.get("circle")}-${params.get("link")}` : "default"} supabase={supabase} circles={readable} canPin={isAdmin}
-                  initial={params?.get("compose") ? (params.get("text") ?? "").slice(0, 400) : ""}
-                  initialCircle={params?.get("compose") ? params.get("circle") ?? undefined : undefined}
-                  initialChannelSlug={params?.get("compose") ? params.get("channel") ?? undefined : undefined}
-                  initialLink={params?.get("compose") ? params.get("link") ?? undefined : undefined}
-                  onPosted={() => { setSort("new"); void feed.reload(); if (params?.get("compose")) router.replace("/dashboard/community", { scroll: false }); }} />
-              </section>
-            )}
-            <div className="flex flex-wrap items-center gap-2" aria-label="Filter the feed">
-              <button type="button" aria-pressed={circle === null} onClick={() => setCircle(null)} className={chip(circle === null)}>All Circles</button>
-              {readable.map((c) => <button key={c.id} type="button" aria-pressed={circle === c.id} onClick={() => setCircle(c.id)} className={chip(circle === c.id)} data-testid={`feed-filter-${c.id}`}>{c.name}</button>)}
-              <span className="mx-1 hidden h-6 w-px bg-[#E3E7ED] sm:block" aria-hidden="true" />
-              <button type="button" aria-pressed={announcements} onClick={() => setAnnouncements((a) => !a)} className={chip(announcements)}><Megaphone size={14} aria-hidden="true" /> Announcements</button>
-              <label className="ml-auto flex items-center gap-2 text-sm text-[#2F4157]/70">Sort
-                <select value={sort} onChange={(e) => setSort(e.target.value as "new" | "active")} className="rounded-lg border border-[#E3E7ED] bg-white px-2 py-1.5 text-sm" data-testid="feed-sort">
-                  <option value="active">Active discussions</option><option value="new">Newest</option>
-                </select>
-              </label>
-            </div>
-            <FeedList ctx={ctx} feed={feed} empty={
+        <div className="space-y-4">
+          {s && !s.ready ? (
+            <Notice testId="feed-passport">Finish your Elco-Pass (display name, community guidelines and the 18+ confirmation) to post, reply and react. You can read everything already. <Link href="/dashboard/connect/passport" className="font-semibold underline">Open Elco-Pass</Link></Notice>
+          ) : readable.length > 0 && (
+            <section id="compose" className={cn(cardGloss, "scroll-mt-24 p-5")}>
+              <h2 className="mb-3 text-lg font-bold">Start a discussion</h2>
+              <Composer key={params?.get("compose") ? `${params.get("circle")}-${params.get("link")}` : "default"} supabase={supabase} circles={readable} canPin={isAdmin}
+                initial={params?.get("compose") ? (params.get("text") ?? "").slice(0, 400) : ""}
+                initialCircle={params?.get("compose") ? params.get("circle") ?? undefined : undefined}
+                initialChannelSlug={params?.get("compose") ? params.get("channel") ?? undefined : undefined}
+                initialLink={params?.get("compose") ? params.get("link") ?? undefined : undefined}
+                onPosted={() => { setSort("new"); void feed.reload(); if (params?.get("compose")) router.replace("/dashboard/community", { scroll: false }); }} />
+            </section>
+          )}
+          <FeedList ctx={ctx} feed={feed} empty={
               <div className={cn(cardGloss, "flex flex-col items-center gap-3 p-8 text-center")} data-testid="feed-empty">
                 <ElcoMascot mood="wave" size={84} />
                 <h2 className="text-lg font-bold">{announcements ? "No announcements yet" : "Be the first to start a discussion"}</h2>
                 <p className="max-w-md text-base text-[#2F4157]/70">Ask a question, share a scholarship you found, or tell the community what you&apos;re working on this week.</p>
               </div>
             } />
-          </div>
-          <aside className="space-y-4">
-            <section className={cn(cardGloss, "space-y-3 p-5")} data-testid="feed-circles">
-              <h2 className="flex items-center gap-2 text-lg font-bold"><Users size={18} aria-hidden="true" /> Circles</h2>
-              <LoadGate state={circles.state} onRetry={circles.reload} />
-              <ul className="space-y-1">
-                {list.map((c) => {
-                  const a = ACCENTS[c.color] ?? ACCENTS.teal;
-                  return (
-                    <li key={c.id}>
-                      <Link href={`/dashboard/circles/${c.id}`} className={cn("flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-[#F7F9FB]", focusRing)}>
-                        <span className={cn("h-8 w-1.5 shrink-0 rounded-full", a.strong)} aria-hidden="true" />
-                        <span className="min-w-0 flex-1"><span className="block font-semibold">{c.name}</span><span className="block text-xs text-[#2F4157]/60">{c.members} member{c.members === 1 ? "" : "s"}{c.programme ? " · Programme" : c.is_member ? " · Joined" : c.visibility === "open" ? " · Open" : ""}</span></span>
-                        {!!c.unread && <span className="rounded-full bg-[#577E90] px-2 py-0.5 text-xs font-semibold text-white">{c.unread}<span className="sr-only"> unread</span></span>}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-              <Link href="/dashboard/circles" className={cn("text-sm font-semibold text-[#577E90] hover:underline", focusRing)}>Discover communities</Link>
-            </section>
-            <EcosystemRail supabase={supabase} />
-            <section className={cn(cardGloss, "space-y-2 p-5")}>
-              <h2 className="text-lg font-bold">Live on Discord</h2>
-              <p className="text-base text-[#2F4157]/70">Voice hangouts, study sessions and the IELS Circle speaking club happen in the IELS Discord. Discussions, opportunities and anything worth keeping stay here.</p>
-              <Link href="/dashboard/circle" className={cn(btnSecondary, "px-4 py-2 text-sm")}>IELS Circle & Discord</Link>
-            </section>
-          </aside>
         </div>
       )}
-    </ConnectFrame>
+    </CommunityShell>
   );
 }
 
@@ -241,11 +220,12 @@ export function CommunityThread(ctx: DashboardCtx & { id: string }) {
   const { supabase, id } = ctx;
   const data = useLoad(() => communityApi.thread(supabase, id), [supabase, id]);
   return (
-    <ConnectFrame title="Discussion" actions={<Link href="/dashboard/community" className={cn(btnSecondary, "px-4 py-2 text-sm")}><ArrowLeft size={16} aria-hidden="true" /> Community</Link>}>
+    <CommunityShell supabase={supabase} testId="community-thread">
+      <Link href="/dashboard/community" className={cn("mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-[#577E90] hover:underline", focusRing)}><ArrowLeft size={16} aria-hidden="true" /> Feed</Link>
       <LoadGate state={data.state} onRetry={data.reload} />
       {data.state.s === "ready" && (data.state.data ? (
-        <ul className="max-w-3xl"><PostCard supabase={supabase} post={{ ...data.state.data, reply_count: data.state.data.replies?.length ?? 0 }} onChange={data.reload} /></ul>
+        <ul><PostCard supabase={supabase} post={{ ...data.state.data, reply_count: data.state.data.replies?.length ?? 0 }} onChange={data.reload} /></ul>
       ) : <EmptyState title="This discussion isn't available" body="It may have been removed, or it's in a Circle you haven't joined." action={<Link href="/dashboard/community" className={btnPrimary}>Back to Community</Link>} />)}
-    </ConnectFrame>
+    </CommunityShell>
   );
 }

@@ -15,6 +15,11 @@ export const id: DeepPartial<Messages> = {
     optional: "opsional",
   },
   nav: {
+    learn: "Belajar",
+    programmes: "Program",
+    you: "Kamu",
+    collapseSidebar: "Ciutkan menu",
+    expandSidebar: "Lebarkan menu",
     profilePassport: "Profil & Elco-Pass",
     passport: "Elco-Pass",
     passportShort: "Passport",

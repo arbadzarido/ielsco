@@ -228,6 +228,21 @@ export interface CommunityIdentity {
   prefs?: IdentityPrefs;
 }
 
+/** member_preview(): the card behind a name or avatar. `card` (the Passport) only when the member is discoverable or
+ * connected to the viewer; everyone with an Elco-Pass has the basic part. Null for blocked pairs. */
+export interface MemberPreview {
+  id: string;
+  me: boolean;
+  display_name: string;
+  avatar_url: string | null;
+  member_since: string | null;
+  identity: CommunityIdentity | null;
+  posts: number;
+  full: boolean;
+  relation: Relation;
+  card: Person | null;
+}
+
 export interface Reaction { emoji: string; count: number; mine: boolean }
 export const REACTION_EMOJI = ["👍", "❤️", "😂", "🎉", "🙌", "💡"] as const;
 

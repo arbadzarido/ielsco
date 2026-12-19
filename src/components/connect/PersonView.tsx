@@ -82,17 +82,39 @@ function IntroForm({ ctx, person, onSent }: { ctx: DashboardCtx; person: Person;
 
 export function PersonView(ctx: DashboardCtx & { id: string }) {
   const router = useRouter();
-  const data = useLoad(() => connectApi.person(ctx.supabase, ctx.id), [ctx.supabase, ctx.id]);
+  // Full Passport when the member is discoverable or connected; otherwise the basic community profile (member_preview),
+  // so a name clicked in Community never leads to a dead end. Both apply the member's privacy choices server-side.
+  const data = useLoad(async () => {
+    const person = await connectApi.person(ctx.supabase, ctx.id);
+    return { person, preview: person ? null : await connectApi.preview(ctx.supabase, ctx.id).catch(() => null) };
+  }, [ctx.supabase, ctx.id]);
   const [sent, setSent] = useState(false);
 
   return (
-    <ConnectFrame title="Member Passport">
+    <ConnectFrame title="Member profile">
       <LoadGate state={data.state} onRetry={data.reload} />
-      {data.state.s === "ready" && !data.state.data && (
-        <EmptyState title="This member isn't available" body="They may have hidden their Passport, or this link is wrong." action={<Link href="/dashboard/connect/discover" className={btnPrimary}>Back to Discover</Link>} />
+      {data.state.s === "ready" && !data.state.data.person && !data.state.data.preview && (
+        <EmptyState title="This member isn't available" body="They may not have an Elco-Pass yet, or this link is wrong." action={<Link href="/dashboard/connect/discover" className={btnPrimary}>Back to Discover</Link>} />
       )}
-      {data.state.s === "ready" && data.state.data && (() => {
-        const p = data.state.data;
+      {data.state.s === "ready" && !data.state.data.person && data.state.data.preview && (() => {
+        const v = data.state.data.preview;
+        const since = v.member_since ? new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" }).format(new Date(v.member_since)) : null;
+        return (
+          <section className={cn(cardGloss, "max-w-2xl space-y-5 p-6")} data-testid="person-basic">
+            <div className="flex items-start gap-4">
+              <Avatar name={v.display_name} url={v.avatar_url} size={72} />
+              <div className="min-w-0 flex-1">
+                <h2 className="text-2xl font-bold">{v.display_name}</h2>
+                <p className="text-sm text-[#2F4157]/60">{[since && `Member since ${since}`, v.posts > 0 && `${v.posts} community post${v.posts === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}</p>
+              </div>
+            </div>
+            <IdentityPanel supabase={ctx.supabase} userId={v.id} />
+            <p className="rounded-xl bg-[#F6F8FA] p-4 text-base text-[#2F4157]/75">{v.display_name}&apos;s Elco-Pass details are private, and they aren&apos;t in Discover. You can reply to them or @mention them in Community.</p>
+          </section>
+        );
+      })()}
+      {data.state.s === "ready" && data.state.data.person && (() => {
+        const p = data.state.data.person;
         const relation = sent ? "request_sent" : p.relation;
         return (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">

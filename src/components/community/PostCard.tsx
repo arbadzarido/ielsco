@@ -15,26 +15,39 @@ import { cn } from "@/lib/utils";
 import { ReactionBar } from "./Reactions";
 import { IdentityChips } from "./Identity";
 import { LinkPreview } from "./LinkPreview";
+import { MemberLink } from "./MemberLink";
 import { MentionInput, activeMentions, type Mention } from "./MentionInput";
 
-// Bold the @Name of people who were mentioned (plain text otherwise; nothing is rendered as HTML).
-export function Body({ text }: { text: string }) {
+// Bold the @Name of people who were mentioned (plain text otherwise; nothing is rendered as HTML). A mention of someone
+// taking part in the thread (`people`: the author and repliers) opens their profile card.
+type Who = { id: string; display_name: string };
+export function Body({ text, people = [] }: { text: string; people?: Who[] }) {
   const parts = text.split(/(@[\p{L}\p{N}._-]+(?: [\p{Lu}][\p{L}\p{N}._-]*)?)/u);
-  return <p className="whitespace-pre-line break-words text-base leading-relaxed">{parts.map((p, i) => (p.startsWith("@") ? <span key={i} className="font-semibold text-[#2F6E8C]">{p}</span> : p))}</p>;
+  const find = (tag: string) => {
+    const t = tag.slice(1).toLowerCase();
+    return people.find((w) => w.display_name.toLowerCase() === t) ?? people.find((w) => w.display_name.toLowerCase().startsWith(t.split(" ")[0]) && t.split(" ").length === 1);
+  };
+  return (
+    <p className="whitespace-pre-line break-words text-base leading-relaxed">{parts.map((p, i) => {
+      if (!p.startsWith("@")) return p;
+      const who = find(p);
+      return who ? <MemberLink key={i} id={who.id} className="font-semibold text-[#2F6E8C] hover:underline">{p}</MemberLink> : <span key={i} className="font-semibold text-[#2F6E8C]">{p}</span>;
+    })}</p>
+  );
 }
 
-function Reply({ supabase, r, onRemoved, onError }: { supabase: SupabaseClient; r: CircleReply; onRemoved: () => void; onError: (m: string) => void }) {
+function Reply({ supabase, r, people, onRemoved, onError }: { supabase: SupabaseClient; r: CircleReply; people: Who[]; onRemoved: () => void; onError: (m: string) => void }) {
   const remove = async () => {
     if (!window.confirm("Remove this reply?")) return;
     try { await communityApi.remove(supabase, r.id); onRemoved(); } catch (e) { onError((e as Error).message); }
   };
   return (
     <li className="flex items-start gap-2.5" data-testid="feed-reply">
-      <Avatar name={r.author.display_name} url={r.author.avatar_url} size={28} />
+      <MemberLink id={r.author.id} label={r.author.display_name} className="shrink-0 rounded-full"><Avatar name={r.author.display_name} url={r.author.avatar_url} size={28} /></MemberLink>
       <div className="min-w-0 flex-1 space-y-1">
-        <p className="text-sm"><Link href={`/dashboard/connect/people/${r.author.id}`} className="font-semibold hover:underline">{r.author.display_name}</Link><IdentityChips roles={r.author.roles} tier={r.author.tier} max={1} /> <span className="text-[#2F4157]/55">· {when(r.created_at)}</span>
+        <p className="text-sm"><MemberLink id={r.author.id} className="font-semibold hover:underline" testId="reply-author">{r.author.display_name}</MemberLink><IdentityChips roles={r.author.roles} tier={r.author.tier} max={1} /> <span className="text-[#2F4157]/55">· {when(r.created_at)}</span>
           {r.mine && <> · <button type="button" onClick={remove} className={cn("text-[#2F4157]/55 hover:text-[#B4383A] hover:underline", focusRing)}>Remove</button></>}</p>
-        <Body text={r.body} />
+        <Body text={r.body} people={people} />
         <ReactionBar supabase={supabase} kind="post" target={r.id} reactions={r.reactions ?? []} onError={onError} compact />
       </div>
     </li>
@@ -77,6 +90,7 @@ export function PostCard({ supabase, post: initial, onChange, showCircle = true,
   const a = ACCENTS[post.circle.color] ?? ACCENTS.teal;
   const count = thread ? thread.length : post.reply_count ?? post.replies?.length ?? 0;
   const shown = thread ?? post.replies ?? post.latest_replies ?? [];
+  const people: Who[] = [post.author, ...shown.map((r) => r.author)];
 
   const loadThread = async () => {
     try { const t = await communityApi.thread(supabase, post.id); if (t) { setThread(t.replies ?? []); setPost({ ...post, ...t, reply_count: t.replies?.length ?? 0 }); } }
@@ -100,10 +114,10 @@ export function PostCard({ supabase, post: initial, onChange, showCircle = true,
         </div>
       )}
       <div className="flex items-start gap-3">
-        <Avatar name={post.author.display_name} url={post.author.avatar_url} size={40} />
+        <MemberLink id={post.author.id} label={post.author.display_name} className="shrink-0 rounded-full"><Avatar name={post.author.display_name} url={post.author.avatar_url} size={40} /></MemberLink>
         <div className="min-w-0 flex-1 space-y-2">
-          <p className="text-sm"><Link href={`/dashboard/connect/people/${post.author.id}`} className="font-semibold hover:underline">{post.author.display_name}</Link><IdentityChips roles={post.author.roles} tier={post.author.tier} /> <span className="text-[#2F4157]/55">· {when(post.created_at)}</span></p>
-          <Body text={post.body} />
+          <p className="text-sm"><MemberLink id={post.author.id} className="font-semibold hover:underline" testId="post-author">{post.author.display_name}</MemberLink><IdentityChips roles={post.author.roles} tier={post.author.tier} /> <span className="text-[#2F4157]/55">· {when(post.created_at)}</span></p>
+          <Body text={post.body} people={people} />
           {post.link_path && <LinkPreview supabase={supabase} path={post.link_path} />}
         </div>
         {post.mine ? (
@@ -123,7 +137,7 @@ export function PostCard({ supabase, post: initial, onChange, showCircle = true,
       {(shown.length > 0 || replying) && (
         <div className="space-y-3 border-l-2 border-[#E3E7ED] pl-4 sm:ml-[52px]">
           {!thread && count > shown.length && <button type="button" onClick={loadThread} className={cn("text-sm font-semibold text-[#577E90] hover:underline", focusRing)}>View all {count} replies</button>}
-          {shown.length > 0 && <ul className="space-y-3">{shown.map((r) => <Reply key={r.id} supabase={supabase} r={r} onError={setError} onRemoved={() => (thread ? loadThread() : onChange())} />)}</ul>}
+          {shown.length > 0 && <ul className="space-y-3">{shown.map((r) => <Reply key={r.id} supabase={supabase} r={r} people={people} onError={setError} onRemoved={() => (thread ? loadThread() : onChange())} />)}</ul>}
           {replying && <ReplyComposer supabase={supabase} post={post} onSent={() => { setReplying(false); void loadThread(); }} />}
         </div>
       )}
