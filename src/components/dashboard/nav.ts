@@ -3,11 +3,12 @@ import { CircleCIcon } from "@/components/brand/CircleCIcon";
 import { GifIcon } from "@/components/brand/GifIcon";
 import {
   BadgeCheck, BookOpenText, Bookmark, CalendarDays, ClipboardList, Compass, GraduationCap, HandHeart, HelpCircle, Home, IdCard,
-  Library, ListChecks, MessageCircle, Newspaper, BriefcaseBusiness, Settings, Users, UsersRound, Rocket } from "lucide-react";
+  Globe2, Library, ListChecks, MessageCircle, MessagesSquare, Newspaper, Sprout, Target, BriefcaseBusiness, Settings, Users, UsersRound, Rocket } from "lucide-react";
 
 // Dashboard navigation (2026-11-05, docs/IELSCO-PRODUCT-ARCHITECTURE.md §2), drawn by the Elco-style sidebar, phone
 // top bar and dock (sidebar/NavLinks.tsx, DashboardHeader.tsx, MobileTabBar.tsx). The visible structure is exactly:
 //   Home
+//   Community ▾  Feed, Global Growth, Opportunities, Cross-Cultural, Discover Communities (19 Dec 2026)
 //   Social ▾     People, Inbox
 //   Discover ▾   Programs, Opportunities, News & Stories, Learning Materials
 //   Events ▾     Circle, IELSco Events, Other Events
@@ -15,7 +16,7 @@ import {
 //                the official GIF mark; its GIF Singapore 2026 delegate pages stay under /dashboard/gif/*.
 // Pages that are no longer in the sidebar keep their routes. Each one is listed in a `match` below so the right group
 // stays highlighted on it: Connections, intro requests and Elco-Pass belong to People; IELSco Talks to IELSco Events;
-// Circle groups, Cultural exchange and Quick Match are hidden but routed (Social).
+// Cultural exchange and Quick Match are hidden but routed (Social). Circle groups moved to Community (19 Dec 2026).
 // Circle (2026-11-05 revision) is the ongoing IELS Circle community and speaking club, with its own destination and the
 // official Circle "C" mark; IELSco Events are official one-time events and IELSco Talks; Other Events are external.
 // Personal pages (Saved, Membership, settings…) are in the profile card menu (ACCOUNT_ITEMS).
@@ -31,9 +32,22 @@ const PEOPLE_PAGES = ["/dashboard/connect/discover", "/dashboard/connect/people"
 export const SECTIONS: Section[] = [
   { key: "nav.home", path: "/dashboard", icon: Home, id: "home" },
   {
+    // Community (19 Dec 2026, PRJ-0042 Community Ecosystem): the feed across every Circle, the three themed Circles and
+    // the Circle directory. Circle ids are fixed (migration 20261029000000_circles.sql); new Circles appear in Discover.
+    key: "nav.community", path: "/dashboard/community", icon: MessagesSquare, id: "community",
+    match: ["/dashboard/community", "/dashboard/circles"],
+    children: [
+      { label: "Feed", href: "/dashboard/community", icon: Newspaper, id: "community-feed" },
+      { label: "Global Growth", href: "/dashboard/circles/global-growth", icon: Sprout, id: "circle-global-growth" },
+      { label: "Opportunities", href: "/dashboard/circles/opportunities", icon: Target, id: "circle-opportunities" },
+      { label: "Cross-Cultural", href: "/dashboard/circles/cross-cultural", icon: Globe2, id: "circle-cross-cultural" },
+      { label: "Discover Communities", href: "/dashboard/circles", icon: Compass, id: "circles-directory", exact: true },
+    ],
+  },
+  {
     // `path` is where the phone dock's Social cell goes: the group's first page.
     key: "nav.social", path: "/dashboard/connect/discover", icon: UsersRound, id: "social",
-    match: [...PEOPLE_PAGES, "/dashboard/social", "/dashboard/connect/messages", "/dashboard/connect/safety", "/dashboard/circles",
+    match: [...PEOPLE_PAGES, "/dashboard/social", "/dashboard/connect/messages", "/dashboard/connect/safety",
       "/dashboard/sea-exchange", "/dashboard/connect/quick-match"],
     children: [
       { label: "People", href: "/dashboard/connect/discover", icon: Users, id: "people", match: PEOPLE_PAGES },

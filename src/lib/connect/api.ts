@@ -3,7 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isMissingRelation } from "@/lib/dashboard/profile";
 import type {
-  CallInfo, CallMode, CallStyle, Circle, CircleChatMessage, CirclePost, ConnectionRow, ConnectSummary, DiscoverFilters, DiscoverRow, IntroRequest, MeetingDetails,
+  CallInfo, CallMode, CallStyle, Circle, CircleChannel, CircleChatMessage, CirclePost, CommunityNotification, CommunityPrefs, CommunitySummary, FeedPost, Reaction, ConnectionRow, ConnectSummary, DiscoverFilters, DiscoverRow, IntroRequest, MeetingDetails,
   Message, Passport, Person, QuickMatchState, Room, RoomInput,
 } from "./types";
 
@@ -55,6 +55,10 @@ const MESSAGES: Record<string, string> = {
   circle_not_found: "This Circle isn't available.",
   post_not_found: "This post was removed or can't be replied to.",
   message_not_found: "This message was already removed.",
+  channel_not_found: "This channel isn't available.",
+  too_many_mentions: "You can mention up to 5 people at a time.",
+  bad_link: "Only links to IELSco pages (opportunities, programmes, events) can be attached.",
+  bad_emoji: "That reaction isn't available.",
 };
 
 function friendly(message: string) {
@@ -142,9 +146,33 @@ export const circlesApi = {
   post: (s: SupabaseClient, id: string, body: string, parent: string | null = null, prompt = false) => call<string>(s, "post_circle", { p_circle: id, p_body: body, p_parent: parent, p_prompt: prompt }),
   remove: (s: SupabaseClient, postId: string) => call<string>(s, "remove_circle_post", { p_id: postId }),
   // Circle chat: members and staff only (checked in the functions). Poll with `after` for newer messages.
-  chat: (s: SupabaseClient, id: string, after: string | null = null) => call<CircleChatMessage[]>(s, "list_circle_chat", { p_circle: id, p_after: after }),
-  sendChat: (s: SupabaseClient, id: string, body: string) => call<string>(s, "send_circle_chat", { p_circle: id, p_body: body }),
+  chat: (s: SupabaseClient, id: string, after: string | null = null, channel: string | null = null) =>
+    call<CircleChatMessage[]>(s, "list_circle_chat", { p_circle: id, p_after: after, p_channel: channel }),
+  sendChat: (s: SupabaseClient, id: string, body: string, channel: string | null = null, mentions: string[] = []) =>
+    call<string>(s, "send_circle_chat", { p_circle: id, p_body: body, p_channel: channel, p_mentions: mentions.length ? mentions : null }),
   removeChat: (s: SupabaseClient, messageId: string) => call<string>(s, "remove_circle_chat", { p_id: messageId }),
+};
+
+// Community layer (feed, channels, reactions, mentions, notifications). Every rule is in the database functions.
+export type FeedQuery = { circle?: string | null; channel?: string | null; before?: string | null; sort?: "new" | "active"; announcements?: boolean; limit?: number };
+export const communityApi = {
+  feed: (s: SupabaseClient, q: FeedQuery = {}) => call<FeedPost[]>(s, "community_feed", {
+    p_circle: q.circle ?? null, p_channel: q.channel ?? null, p_before: q.before ?? null, p_limit: q.limit ?? 20, p_sort: q.sort ?? "new", p_announcements: q.announcements ?? false }),
+  thread: async (s: SupabaseClient, post: string) => (await call<FeedPost[]>(s, "community_thread", { p_post: post }))[0] ?? null,
+  channels: (s: SupabaseClient, circle: string) => call<CircleChannel[]>(s, "list_circle_channels", { p_circle: circle }),
+  markRead: (s: SupabaseClient, channel: string) => call<null>(s, "mark_channel_read", { p_channel: channel }),
+  post: (s: SupabaseClient, p: { circle: string; body: string; parent?: string | null; channel?: string | null; mentions?: string[]; link?: string | null; pin?: boolean }) =>
+    call<string>(s, "post_circle", { p_circle: p.circle, p_body: p.body, p_parent: p.parent ?? null, p_prompt: p.pin ?? false, p_channel: p.channel ?? null,
+      p_mentions: p.mentions?.length ? p.mentions : null, p_link: p.link || null }),
+  remove: (s: SupabaseClient, postId: string) => call<string>(s, "remove_circle_post", { p_id: postId }),
+  follow: (s: SupabaseClient, post: string, on: boolean) => call<boolean>(s, "follow_post", { p_post: post, p_follow: on }),
+  react: (s: SupabaseClient, kind: "post" | "chat", target: string, emoji: string) => call<Reaction[]>(s, "toggle_reaction", { p_kind: kind, p_target: target, p_emoji: emoji }),
+  mentionSearch: (s: SupabaseClient, circle: string, q: string) => call<{ id: string; display_name: string; avatar_url: string | null }[]>(s, "community_mention_search", { p_circle: circle, p_q: q }),
+  notifications: (s: SupabaseClient, limit = 30) => call<CommunityNotification[]>(s, "community_notifications_list", { p_limit: limit }),
+  readNotifications: (s: SupabaseClient, id: string | null = null) => call<number>(s, "community_notifications_read", { p_id: id }),
+  summary: (s: SupabaseClient) => call<CommunitySummary | null>(s, "community_summary"),
+  prefs: (s: SupabaseClient) => call<CommunityPrefs>(s, "community_get_prefs"),
+  setPrefs: (s: SupabaseClient, p: CommunityPrefs) => call<CommunityPrefs>(s, "community_set_prefs", { p_mentions: p.notify_mentions, p_replies: p.notify_replies, p_following: p.notify_following }),
 };
 
 export const isUnavailable = (e: unknown) => e instanceof ConnectUnavailableError;

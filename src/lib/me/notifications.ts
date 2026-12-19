@@ -4,10 +4,11 @@
 
 import type { MyRecords } from "./records";
 
-export type NotificationCategory = "social" | "events" | "opportunities" | "learning";
+export type NotificationCategory = "social" | "community" | "events" | "opportunities" | "learning";
 
 export const NOTIFICATION_CATEGORIES: { id: NotificationCategory; label: string; description: string }[] = [
   { id: "social", label: "Social", description: "Intro requests and unread messages" },
+  { id: "community", label: "Community", description: "Mentions, replies to your posts and replies in discussions you follow" },
   { id: "events", label: "Events", description: "Events and Circle sessions you registered for, in the next 7 days" },
   { id: "opportunities", label: "Opportunities", description: "Deadlines of opportunities you track, in the next 14 days" },
   { id: "learning", label: "Learning", description: "Your Elco AI practice, when your account is linked" },
@@ -46,6 +47,12 @@ export function buildNotifications(r: MyRecords, now = new Date()): AppNotificat
   if (r.unread > 0) {
     out.push({ id: "unread", category: "social", title: plural(r.unread, "unread message"), body: "Open your inbox to reply.",
       href: "/dashboard/connect/messages", at: now, actionable: true });
+  }
+
+  const mentions = r.community?.notifications ?? 0;
+  if (mentions > 0) {
+    out.push({ id: "community", category: "community", title: plural(mentions, "new community update"), body: "Mentions and replies in your Circles.",
+      href: "/dashboard/community?view=notifications", at: now, actionable: true });
   }
 
   for (const a of r.activities) {

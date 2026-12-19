@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, BellOff, BookOpen, BriefcaseBusiness, CalendarDays, MessageCircle } from "lucide-react";
+import { ArrowRight, AtSign, BellOff, BookOpen, BriefcaseBusiness, CalendarDays, MessageCircle } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
 import { DashboardPage } from "@/components/dashboard/DashboardPage";
@@ -14,7 +14,7 @@ import { NOTIFICATION_CATEGORIES, buildNotifications, type NotificationCategory 
 import { cn } from "@/lib/utils";
 
 const STYLE: Record<NotificationCategory, { icon: LucideIcon; accent: Accent }> = {
-  social: { icon: MessageCircle, accent: "violet" }, events: { icon: CalendarDays, accent: "coral" },
+  social: { icon: MessageCircle, accent: "violet" }, community: { icon: AtSign, accent: "teal" }, events: { icon: CalendarDays, accent: "coral" },
   opportunities: { icon: BriefcaseBusiness, accent: "amber" }, learning: { icon: BookOpen, accent: "teal" },
 };
 
