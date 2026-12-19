@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { btnPrimary, fieldInput, fieldLabel } from "./ui";
 import { track } from "@/lib/analytics";
 
-type Kind = "partner" | "school" | "careers" | "membership_waitlist";
+type Kind = "partner" | "school" | "careers" | "membership_waitlist" | "step_up";
 type Field = "organization" | "role" | "phone" | "topic" | "message";
 export interface InquiryFormProps {
   kind: Kind;

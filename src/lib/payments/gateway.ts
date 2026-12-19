@@ -30,6 +30,13 @@ export function newCourseOrderId(now = new Date()) {
   return `IELS-C-${d}-${randomBytes(5).toString("hex").toUpperCase()}`;
 }
 
+// Step Up (English for Careers & Internship Readiness) uses the same gateway with its own order ids (docs/STEP-UP.md).
+export const STEPUP_ORDER_ID_RE = /^IELS-S-\d{6}-[0-9A-F]{10}$/;
+export function newStepUpOrderId(now = new Date()) {
+  const d = now.toISOString().slice(2, 10).replace(/-/g, "");
+  return `IELS-S-${d}-${randomBytes(5).toString("hex").toUpperCase()}`;
+}
+
 function fakeBase(e: Env): string | null {
   const raw = clean(e.IELSCOURSE_FAKE_MIDTRANS_BASE).replace(/\/+$/, "");
   if (!raw || e.VERCEL || e.VERCEL_ENV) return null;
@@ -87,6 +94,7 @@ async function call(g: Gateway, method: string, url: string, body?: unknown, hea
 export interface CourseSnapRequest {
   orderId: string; amount: number; itemId: string; itemName: string; product: string;
   customer: { firstName: string; email: string }; finishUrl: string; notificationUrl: string; ttlMin?: number;
+  customField?: string; // defaults to product:ielscourse_<product>
 }
 
 export function snapBody(r: CourseSnapRequest) {
@@ -94,7 +102,7 @@ export function snapBody(r: CourseSnapRequest) {
     transaction_details: { order_id: r.orderId, gross_amount: r.amount },
     item_details: [{ id: r.itemId.slice(0, 50), price: r.amount, quantity: 1, name: r.itemName.slice(0, 50) }],
     customer_details: { first_name: (r.customer.firstName || "IELScourse student").slice(0, 50), email: r.customer.email },
-    custom_field1: `product:ielscourse_${r.product}`,
+    custom_field1: r.customField ?? `product:ielscourse_${r.product}`,
     custom_field2: `order:${r.orderId}`,
     credit_card: { secure: true },
     expiry: { unit: "minutes", duration: r.ttlMin ?? COURSE_ORDER_TTL_MIN },

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   GraduationCap,
   ArrowLeft, BarChart3, Gauge, LifeBuoy, Sprout, BookOpen, Bot, Clapperboard, ClipboardCheck, Briefcase, CalendarDays, CalendarRange, CheckSquare, ChevronsLeft, ChevronsRight, ChevronDown, FileText, Handshake,
-  FolderKanban, Hash, History, Home, IdCard, LayoutDashboard, Lock, Mic, Sparkles, Flag, CircleDot, Inbox, KeyRound, Layers, LineChart, LogOut, Mail, Megaphone, Menu, PenLine, PiggyBank, Plane, ScrollText, Settings, Shield, Target, UserPlus, Users, Wallet, X,
+  FolderKanban, Hash, History, Home, IdCard, LayoutDashboard, Lock, Mic, Sparkles, Flag, CircleDot, Inbox, KeyRound, Layers, LineChart, LogOut, Mail, Megaphone, Menu, PenLine, PiggyBank, Plane, ScrollText, Settings, Shield, Target, UserPlus, Users, Wallet, X, Rocket,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useEnterOnChange } from "@/lib/motion";
@@ -75,6 +75,7 @@ const NAV: { group?: string; items: NavItem[] }[] = [
   ] },
   { group: "Programmes", items: [
     { href: "/os/speakers", label: "Speakers", icon: Mic, match: /^\/os\/speakers/ },
+    { href: "/os/step-up", label: "Step Up", icon: Rocket, match: /^\/os\/step-up/ },
     { href: "/os/circle", label: "IELS Circle", icon: CircleDot, match: /^\/os\/circle/ },
     { href: "/os/stories", label: "Stories & opportunities", icon: Sparkles, match: /^\/os\/stories/ },
   ] },

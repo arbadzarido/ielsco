@@ -3,8 +3,7 @@ import { CircleCIcon } from "@/components/brand/CircleCIcon";
 import { GifIcon } from "@/components/brand/GifIcon";
 import {
   BadgeCheck, BookOpenText, Bookmark, CalendarDays, ClipboardList, Compass, GraduationCap, HandHeart, HelpCircle, Home, IdCard,
-  Library, ListChecks, MessageCircle, Newspaper, BriefcaseBusiness, Settings, Users, UsersRound,
-} from "lucide-react";
+  Library, ListChecks, MessageCircle, Newspaper, BriefcaseBusiness, Settings, Users, UsersRound, Rocket } from "lucide-react";
 
 // Dashboard navigation (2026-11-05, docs/IELSCO-PRODUCT-ARCHITECTURE.md §2), drawn by the Elco-style sidebar, phone
 // top bar and dock (sidebar/NavLinks.tsx, DashboardHeader.tsx, MobileTabBar.tsx). The visible structure is exactly:
@@ -43,11 +42,13 @@ export const SECTIONS: Section[] = [
   },
   {
     key: "nav.discover", path: "/dashboard/programs", icon: Compass, id: "discover",
-    match: ["/dashboard/discover", "/dashboard/opportunities", "/dashboard/explore", "/dashboard/pulse", "/dashboard/programs", "/dashboard/tutoring", "/dashboard/courses", "/dashboard/search"],
+    match: ["/dashboard/discover", "/dashboard/opportunities", "/dashboard/explore", "/dashboard/pulse", "/dashboard/programs", "/dashboard/tutoring", "/dashboard/courses", "/dashboard/search", "/dashboard/step-up"],
     children: [
       { label: "Programs", href: "/dashboard/programs", icon: GraduationCap, id: "programs" },
       // IELScourse (22 Nov 2026): Collective, Studio and One in one hub; One's tutoring workspace stays under it.
       { label: "My Courses", href: "/dashboard/courses", icon: BookOpenText, id: "tutoring", match: ["/dashboard/courses", "/dashboard/tutoring"] },
+      // Step Up (PRJ-0043): English for Careers & Internship Readiness, registration, programme and application tracker.
+      { label: "Step Up", href: "/dashboard/step-up", icon: Rocket, id: "step-up" },
       { label: "Opportunities", href: "/dashboard/discover/opportunities", icon: BriefcaseBusiness, id: "opportunities", match: ["/dashboard/opportunities"] },
       { label: "News & Stories", href: "/dashboard/discover/stories", icon: Newspaper, id: "stories" },
       { label: "Learning Materials", href: "/dashboard/explore", icon: Library, id: "materials", match: ["/dashboard/pulse"] },

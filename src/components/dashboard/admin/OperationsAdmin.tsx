@@ -32,7 +32,7 @@ function Inquiries({ supabase }: { supabase: SupabaseClient }) {
   const setStatus = async (id: string, status: string) => { await supabase.from("inquiries").update({ status }).eq("id", id); reload(); };
   return (
     <div>
-      <div className="mb-4 flex flex-wrap gap-2">{["all", "partner", "school", "careers", "membership_waitlist"].map((k) => (
+      <div className="mb-4 flex flex-wrap gap-2">{["all", "partner", "school", "careers", "membership_waitlist", "step_up"].map((k) => (
         <button key={k} type="button" onClick={() => setKind(k)} className={cn(tag, "cursor-pointer", kind === k && "bg-[#2F4157] text-white")}>{k.replace("_", " ")}</button>))}</div>
       {error && <p className="text-[#A23B3D]">{error}</p>}
       {rows?.length === 0 && <p className="text-[#2F4157]/70">No inquiries yet.</p>}

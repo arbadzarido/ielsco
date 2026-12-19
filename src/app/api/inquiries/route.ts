@@ -9,7 +9,7 @@ const opt = (max: number) => z.string().trim().max(max).optional().default("");
 // Partnership, school, careers-interest and membership-waitlist forms. Stored through public.submit_inquiry() (validated
 // and rate-limited in the database) with the visitor's own session, so no service key is needed. `website` is a honeypot.
 const Body = z.object({
-  kind: z.enum(["partner", "school", "careers", "membership_waitlist"]),
+  kind: z.enum(["partner", "school", "careers", "membership_waitlist", "step_up"]),
   name: z.string().trim().min(2).max(120),
   email: z.string().trim().email().max(200),
   organization: opt(200),
