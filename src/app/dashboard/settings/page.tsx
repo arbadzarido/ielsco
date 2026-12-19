@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
-import { ArrowRight, CheckCircle2, Eye, EyeOff, GraduationCap, IdCard, Languages, LogOut, Mail, Shield, UserRound } from "lucide-react";
+import { ArrowRight, CheckCircle2, Eye, EyeOff, GraduationCap, IdCard, Languages, LogOut, Mail, Shield, UserRound, Volume2 } from "lucide-react";
+import { setMotionPref, setSoundEnabled, useFeedbackPrefs } from "@/lib/feedback/preferences";
+import { play } from "@/lib/feedback/sound";
 import { DashboardPage } from "@/components/dashboard/DashboardPage";
 import { PageHeader } from "@/components/dashboard/PageStates";
 import { btnPrimary, btnSecondary, cardGloss, focusRing, inputClass, labelClass } from "@/components/dashboard/ui";
@@ -209,6 +211,8 @@ function SettingsView({ user, supabase }: { user: User; supabase: SupabaseClient
           <div className="mt-4"><StatusLine status={tzStatus} testId="settings-timezone-status" /></div>
         </Section>
 
+        <FeedbackSection />
+
         {mkt !== null && <Section id="email" icon={<Mail size={22} />} title="Email preferences">
           <label className="flex cursor-pointer items-start gap-3" data-testid="settings-marketing">
             <input type="checkbox" checked={mkt} disabled={mktSaving} onChange={(e) => saveMarketing(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-[#2F4157]" data-testid="settings-marketing-checkbox" />
@@ -251,6 +255,31 @@ function SettingsView({ user, supabase }: { user: User; supabase: SupabaseClient
         </section>
       </div>
     </div>
+  );
+}
+
+// Sound and motion for this device (lib/feedback/preferences.ts). Sound starts off; calm mode stops decorative animation.
+function FeedbackSection() {
+  const prefs = useFeedbackPrefs();
+  return (
+    <Section id="feedback" icon={<Volume2 size={22} />} title="Sound & motion" description="Saved on this device.">
+      <div className="space-y-4">
+        <label className="flex cursor-pointer items-start gap-3" data-testid="settings-sound">
+          <input type="checkbox" checked={prefs.sound} onChange={(e) => { setSoundEnabled(e.target.checked); if (e.target.checked) play("achievement", true); }} className="mt-1 h-5 w-5 shrink-0 accent-[#2F4157]" />
+          <span>
+            <span className="block font-semibold">Play sounds for achievements and streaks</span>
+            <span className="block text-base text-[#2F4157]/60">Short, quiet sounds. Off by default.</span>
+          </span>
+        </label>
+        <label className="flex cursor-pointer items-start gap-3" data-testid="settings-motion">
+          <input type="checkbox" checked={prefs.motion === "reduced"} onChange={(e) => setMotionPref(e.target.checked ? "reduced" : "system")} className="mt-1 h-5 w-5 shrink-0 accent-[#2F4157]" />
+          <span>
+            <span className="block font-semibold">Reduce motion</span>
+            <span className="block text-base text-[#2F4157]/60">Turns off decorative animation, including Elco&apos;s celebrations.{prefs.reduced && prefs.motion === "system" ? " Your device already asks for reduced motion, so it is on." : ""}</span>
+          </span>
+        </label>
+      </div>
+    </Section>
   );
 }
 

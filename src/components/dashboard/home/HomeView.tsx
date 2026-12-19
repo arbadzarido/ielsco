@@ -11,6 +11,7 @@ import { EmptyState, LoadingState, Notice, ProfilePendingNotice } from "../PageS
 import { ONBOARDING_LATER_KEY } from "../useMemberProfile";
 import { useMyRecords } from "../useMyRecords";
 import { ElcoProgressCard } from "../me/ElcoProgressCard";
+import { ProgressCard } from "@/components/progress/ProgressCard";
 import { GifFeatureCard } from "../gif/GifFeatureCard";
 import { DashboardTour } from "./DashboardTour";
 import { btnLink, btnPrimary, cardGloss, focusRing, tag } from "../ui";
@@ -228,6 +229,7 @@ export function HomeView({ user, profile, storage, supabase }: DashboardCtx) {
           <Link href="/dashboard/profile#about" data-testid="origin-prompt-link" className={btnLink}>{t("home.originPromptLink")}</Link>
         </Notice>
       )}
+      <ProgressCard supabase={supabase} />
       <Highlights supabase={supabase} />
       <UpcomingIelsco userId={user.id} />
       <ExplorePrograms />

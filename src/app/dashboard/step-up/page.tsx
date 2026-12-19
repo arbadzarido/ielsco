@@ -9,6 +9,7 @@ import { ErrorState, LoadingState, Notice, PageHeader } from "@/components/dashb
 import { btnPrimary, btnSecondary, card, inputClass, tag } from "@/components/dashboard/ui";
 import { useLocalFormat } from "@/components/time/TimeZoneProvider";
 import { loadSnap } from "@/components/dashboard/membership/useMembership";
+import { play } from "@/lib/feedback/sound";
 import { cn } from "@/lib/utils";
 import { elcoHref } from "@/lib/elco";
 import {
@@ -256,7 +257,7 @@ function Tasks({ assignments, subs, supabase, onDone, fmt }: { assignments: Assi
     setMsg("");
     const { error } = await supabase.rpc("stepup_submit_assignment", { p_assignment: id, p_link: link.trim() || null, p_text: text.trim() || null });
     if (error) { setMsg(error.message.includes("link") ? "Links must start with https://" : "Couldn't submit. Add a link or an answer and try again."); return; }
-    setOpen(null); setLink(""); setText(""); onDone();
+    play("xp"); setOpen(null); setLink(""); setText(""); onDone();
   }
   return (
     <section className={cn(card, "p-5")} aria-labelledby="task-h">
