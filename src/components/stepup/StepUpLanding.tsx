@@ -57,16 +57,16 @@ export function StepUpLanding({ offer, mode, wrap = (n) => n }: { offer: StepUpO
           <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
             <div>
               <p className={eyebrow}>Step Up · English for Careers &amp; Internship Readiness</p>
-              <h1 id="su-hero" className="mt-4 text-[36px] font-extrabold leading-[1.08] tracking-[-0.02em] text-[#1A2534] sm:text-[46px] lg:text-[54px]">
+              <h1 id="su-hero" className={cn("mt-4 font-extrabold leading-[1.08] tracking-[-0.02em] text-[#1A2534]", dense ? "text-[32px] sm:text-[40px] xl:text-[46px]" : "text-[36px] sm:text-[46px] lg:text-[54px]")}>
                 Build your career confidence. Prepare for real opportunities.
               </h1>
               <p className={cn(lead, "mt-5 max-w-[620px]")}>
                 A one-month career readiness programme that combines practical English, professional development and guided
                 preparation for internship applications.
               </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Link href={register.href} className={btnPrimary} data-testid="stepup-hero-cta">{register.label} <ArrowRight size={18} aria-hidden="true" /></Link>
-                <a href="#journey" className={btnSecondary}>Explore the programme</a>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                <Link href={register.href} className={cn(btnPrimary, "whitespace-nowrap")} data-testid="stepup-hero-cta">{register.label} <ArrowRight size={18} aria-hidden="true" /></Link>
+                <a href="#journey" className={cn(btnSecondary, "whitespace-nowrap")}>Explore the programme</a>
               </div>
               <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-[15px] text-[#2F4157]/75">
                 <li className="flex items-center gap-2"><CalendarDays size={16} className="text-[#577E90]" aria-hidden="true" />
@@ -81,8 +81,8 @@ export function StepUpLanding({ offer, mode, wrap = (n) => n }: { offer: StepUpO
                   sizes="(min-width: 1024px) 560px, 100vw" className="object-cover" />
               </div>
               <div className="absolute -bottom-6 left-4 right-4 flex items-center gap-3 rounded-[20px] border border-[#E6E9EE] bg-white/95 p-3 pr-5 shadow-[0_16px_40px_rgba(26,37,52,0.12)] backdrop-blur sm:left-6 sm:right-auto sm:max-w-[360px]">
-                <div className="flex h-[72px] w-[64px] shrink-0 items-end justify-center overflow-hidden rounded-[14px] bg-[#F1F5F8]">
-                  <ElcoActorLazy pose="professional" alt="Elco in a suit and glasses, your career companion" style={{ height: 66 }} />
+                <div className="flex h-[96px] w-[88px] shrink-0 items-end justify-center overflow-hidden rounded-[16px] bg-[#EEF3F6]">
+                  <ElcoActorLazy pose="professional" alt="Elco in a suit and glasses, your career companion" style={{ height: 92 }} />
                 </div>
                 <p className="text-[14px] leading-snug text-[#2F4157]"><span className="block font-bold text-[#1A2534]">Practise with Elco AI</span>
                   Interview and workplace English practice between live sessions.</p>
@@ -95,13 +95,13 @@ export function StepUpLanding({ offer, mode, wrap = (n) => n }: { offer: StepUpO
       {/* Overview */}
       <Block label="What Step Up is" tone="tint" dense={dense}>
         {W(
-          <div className="grid gap-10 lg:grid-cols-[1fr_1.15fr]">
-            <div>
+          <div className="grid gap-8">
+            <div className="max-w-[760px]">
               <p className={eyebrow}>Programme overview</p>
               <h2 className={cn(h2, "mt-3")}>A structured path from practice to applications</h2>
               <p className={cn(body, "mt-4")}>Step Up is IELSco&apos;s career programme for students and fresh graduates. English stays at the centre, and every week ends with a task that moves you closer to an application you can actually send.</p>
             </div>
-            <ul className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+            <ul className="grid gap-4 md:grid-cols-3">
               {[
                 { icon: Languages, t: "Interviews happen in English", d: "Regional and international employers interview, write and meet in English." },
                 { icon: FileText, t: "Your CV is read in seconds", d: "A clear CV and LinkedIn profile decide whether you're invited at all." },
@@ -225,20 +225,20 @@ export function StepUpLanding({ offer, mode, wrap = (n) => n }: { offer: StepUpO
               </ul>
             ) : (<>
               <p className={cn(body, "mt-3 max-w-[720px]")}>Three levels of support are planned. The structure below is the current proposal; final benefits and prices are confirmed when registration opens.</p>
-              <div className="mt-8 grid gap-5 lg:grid-cols-[1.3fr_1fr]" data-testid="stepup-packages-pending">
-                <ul className="grid gap-4 sm:grid-cols-3">
+              <div className="mt-8 grid gap-5" data-testid="stepup-packages-pending">
+                <ul className="grid gap-4 md:grid-cols-3">
                   {[
                     ["Starter", "Live core sessions, materials, community, templates and the opportunity board."],
                     ["Professional", "Adds workshops, CV and LinkedIn review, a group mock interview and a matched shortlist."],
                     ["Elite", "Adds one-to-one consultation and mock interview, personalised matching and support after the programme."],
                   ].map(([n, d]) => (
-                    <li key={n} className={cn(card, "p-5")}><h3 className="text-[18px] font-bold text-[#1A2534]">{n}</h3><p className="mt-2 text-[15px] leading-relaxed text-[#2F4157]/75">{d}</p></li>
+                    <li key={n} className={cn(card, "p-6")}><h3 className="text-[20px] font-bold text-[#1A2534]">{n}</h3><p className="mt-2 text-[15px] leading-relaxed text-[#2F4157]/75">{d}</p></li>
                   ))}
                 </ul>
-                <div className={cn(card, "self-start p-6")}>
-                  <p className="font-semibold text-[#1A2534]">Prices are being confirmed</p>
-                  <p className={cn(body, "mt-2")}>Final prices and package details are published when registration opens, together with an early-bird price for the first registrants.</p>
-                  <a href="#notify" className={cn(btnSecondary, "mt-5")}>Notify me when prices are out</a>
+                <div className={cn(card, "flex flex-col gap-4 p-6 md:flex-row md:items-center md:justify-between")}>
+                  <div><p className="font-semibold text-[#1A2534]">Prices are being confirmed</p>
+                  <p className={cn(body, "mt-1")}>Final prices and package details are published when registration opens, together with an early-bird price for the first registrants.</p></div>
+                  <a href="#notify" className={cn(btnSecondary, "shrink-0 whitespace-nowrap")}>Notify me when prices are out</a>
                 </div>
               </div>
             </>)}
