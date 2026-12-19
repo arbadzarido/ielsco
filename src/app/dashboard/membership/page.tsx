@@ -63,7 +63,7 @@ function MembershipView({ supabase, user }: DashboardCtx) {
   const legacyActive = status.active; // an earlier IELS Member period that is still running (not sold any more)
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8 px-4 py-10 md:px-6 md:py-14" data-testid="dashboard-membership">
+    <div className="iels-page iels-page--narrow space-y-8" data-testid="dashboard-membership">
       <PageHeader title="Membership" description="IELSco membership comes with your Elco AI plan. There is no separate IELSco subscription." />
       {error && <p className="rounded-xl bg-[#FDF1F1] px-4 py-3 text-base text-[#A23B3D]" role="alert">{error}</p>}
 

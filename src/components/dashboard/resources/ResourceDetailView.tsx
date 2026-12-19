@@ -25,7 +25,7 @@ export function ResourceDetailView({ user, id }: DashboardCtx & { id: string }) 
 
   if (!resource) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-14">
+      <div className="iels-page iels-page--form">
         <EmptyState title="Resource not found" body="It may have been removed from the library." action={<Link href="/dashboard/explore" className={btnPrimary}>Back to Explore</Link>} />
       </div>
     );
@@ -44,7 +44,7 @@ export function ResourceDetailView({ user, id }: DashboardCtx & { id: string }) 
   ];
 
   return (
-    <article data-testid="resource-detail" className="mx-auto max-w-4xl px-4 py-10 md:px-6 md:py-14">
+    <article data-testid="resource-detail" className="iels-page iels-page--narrow">
       <Link href="/dashboard/explore" className={btnLink}><ArrowLeft size={16} /> Explore</Link>
       <ResourceThumb resource={resource} variant="band" className="mt-6 h-40 rounded-3xl" />
       <div className="mt-8 grid gap-10 md:grid-cols-[1fr_260px]">

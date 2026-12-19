@@ -49,7 +49,7 @@ export function DiscoverOverview({ supabase, profile }: DashboardCtx) {
   const materials = DEMO_RESOURCES.filter((r) => r.origin === "curated" && r.url && r.linkCheckedOn).slice(0, 4);
 
   return (
-    <div className="mx-auto max-w-[110rem] space-y-12 px-4 py-8 md:px-6 md:py-10 lg:px-10">
+    <div className="iels-page iels-page--wide space-y-12">
       <PageHeader title="Discover" description="Opportunities to go for, stories to learn from and materials to prepare with." />
       <form role="search" onSubmit={(e) => { e.preventDefault(); if (q.trim()) router.push(`/dashboard/search?q=${encodeURIComponent(q.trim())}`); }} className="relative max-w-[640px]">
         <label htmlFor="discover-search" className="sr-only">Search opportunities, stories, materials, events and people</label>

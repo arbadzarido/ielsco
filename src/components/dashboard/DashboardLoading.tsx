@@ -37,7 +37,7 @@ export function DashboardSkeleton({ variant = "page" }: { variant?: DashboardVar
       </div>
     ),
   }[variant];
-  return <div className="mx-auto max-w-5xl px-4 py-8 md:px-6 md:py-10"><SkeletonPage>{body}</SkeletonPage></div>;
+  return <div className="iels-page iels-page--narrow"><SkeletonPage>{body}</SkeletonPage></div>;
 }
 
 export function DashboardContentLoading({ variant = "page", label = "Loading" }: { variant?: DashboardVariant; label?: string }) {

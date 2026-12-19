@@ -131,7 +131,7 @@ function Register({ ctx }: { ctx: DashboardCtx }) {
   if (state === "error") return <ErrorState message={error} onRetry={() => window.location.reload()} />;
   if (state === "closed") {
     return (
-      <div className="max-w-2xl">
+      <div className="iels-page iels-page--form">
         <PageHeader title="Step Up registration" />
         <Notice testId="stepup-reg-closed">Registration isn&apos;t open yet. <Link href={`${STEPUP_PATH}#notify`} className="font-semibold underline">Get notified</Link> when it opens.</Notice>
       </div>
@@ -140,7 +140,7 @@ function Register({ ctx }: { ctx: DashboardCtx }) {
   const eb = earlyBirdActive(cohort);
 
   return (
-    <div className="max-w-3xl" data-testid="stepup-register">
+    <div className="iels-page iels-page--form" data-testid="stepup-register">
       <PageHeader title="Register for Step Up" description={cohort ? `${cohort.name} · your answers save after every step` : undefined} />
       <ol className="mb-6 grid grid-cols-6 gap-1.5" aria-label="Registration steps">
         {STEPS.map((s, i) => (

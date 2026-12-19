@@ -24,7 +24,7 @@ export function MilestoneHall({ user }: DashboardCtx) {
   const states = badgeStates(state.data);
   const earned = states.filter((s) => s.earned).length;
   return (
-    <div className="mx-auto max-w-[110rem] space-y-8 px-4 py-8 md:px-6 md:py-10 lg:px-10">
+    <div className="iels-page iels-page--wide space-y-8">
       <PageHeader title="Milestone Hall" description={`${earned} of ${states.length} badges earned. Badges come from what you actually do on IELSco and Elco AI, and are only visible to you.`} />
       {GROUPS.map((g) => {
         const list = states.filter((s) => s.def.group === g.id);

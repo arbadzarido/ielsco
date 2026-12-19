@@ -63,7 +63,7 @@ export function MyLearningView({ user, supabase }: DashboardCtx) {
   const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(locale === "id" ? "id-ID" : "en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—");
 
   return (
-    <div className="mx-auto max-w-5xl space-y-12 px-4 py-10 md:px-6 md:py-14" data-testid="my-learning-page">
+    <div className="iels-page iels-page--narrow space-y-12" data-testid="my-learning-page">
       <PageHeader title={t("nav.myLearning")} description="Your IELS courses and purchases. Courses are one-time purchases: nothing renews automatically.">
         <Link href="/dashboard/programs" data-testid="my-learning-browse" className={btnSecondary}>Browse courses <ArrowRight size={16} /></Link>
       </PageHeader>

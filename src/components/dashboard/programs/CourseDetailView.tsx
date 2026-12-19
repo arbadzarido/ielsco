@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 export function CourseDetailView({ user, track }: DashboardCtx & { track: string }) {
   if (!isCourseTrack(track)) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-14">
+      <div className="iels-page iels-page--form">
         <EmptyState title="Course not found" body="See all private tutoring focus areas on the Programs page." action={<Link href="/dashboard/programs" className={btnPrimary}>Programs</Link>} />
       </div>
     );
@@ -25,7 +25,7 @@ export function CourseDetailView({ user, track }: DashboardCtx & { track: string
   const freeMaterials = DEMO_RESOURCES.filter((r) => CATEGORY_TO_TRACK[r.category] === track && r.url).slice(0, 4);
 
   return (
-    <article data-testid={`course-detail-${track}`} className="mx-auto max-w-5xl px-4 py-10 md:px-6 md:py-14">
+    <article data-testid={`course-detail-${track}`} className="iels-page iels-page--narrow">
       <Link href="/dashboard/programs" className={btnLink}><ArrowLeft size={16} /> Programs</Link>
       <header className="mt-6 grid gap-8 md:grid-cols-[1fr_auto] md:items-end">
         <div>

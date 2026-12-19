@@ -166,7 +166,7 @@ function SettingsView({ user, supabase }: { user: User; supabase: SupabaseClient
   };
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 md:px-6 md:py-14" data-testid="settings-page">
+    <div className="iels-page iels-page--form" data-testid="settings-page">
       <PageHeader title={t("nav.settings")} description="Your account, language and security." />
       <div className="space-y-6">
         <Section id="account" icon={<UserRound size={22} />} title="Account" description={`Signed in as ${user.email ?? "your IELS account"}.`}>

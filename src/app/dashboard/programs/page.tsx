@@ -19,7 +19,7 @@ export default function ProgramsPage() {
   return (
     <DashboardPage>
       {() => (
-        <div className="mx-auto max-w-[110rem] space-y-16 px-4 py-10 md:px-6 md:py-14 lg:px-12">
+        <div className="iels-page iels-page--wide space-y-16">
           <PageHeader title={t("pages.programsTitle")} description={t("pages.programsBody")}>
             <Link href="/dashboard/search" className={btnLink}>Search everything</Link>
           </PageHeader>

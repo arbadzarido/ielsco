@@ -14,7 +14,7 @@ import { classifyError } from "@/lib/errorKind";
 // our side with a retry; empty states with Elco and a next step. The exports keep their old names and props.
 export function LoadingState({ label = "Loading…" }: { label?: string }) {
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 md:px-6 md:py-10">
+    <div className="iels-page iels-page--narrow">
       <ElcoLoader testid="loading-state" message={label === "Loading…" ? undefined : label} label={label}
         skeleton={<SkeletonPage><SkeletonList rows={4} /></SkeletonPage>} />
     </div>
@@ -30,15 +30,16 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   );
 }
 
-export function EmptyState({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
+/** Empty state: says what goes here and what to do next. `pose` picks Elco's look (professional for career pages). */
+export function EmptyState({ title, body, action, secondary, pose = "thinking" }: { title: string; body: string; action?: ReactNode; secondary?: ReactNode; pose?: string }) {
   return (
     <div data-testid="empty-state" className="motion-enter rounded-2xl border border-dashed border-[#E3E7ED] bg-white/60 px-6 py-10 text-center">
       <span className="mx-auto mb-3 flex h-[84px] w-[84px] items-end justify-center rounded-full bg-[#EEF2F6]">
-        <ElcoActor pose="thinking" act="think" style={{ height: 76 }} testid="empty-elco" />
+        <ElcoActor pose={pose} act={pose === "thinking" ? "think" : null} style={{ height: 76 }} testid="empty-elco" />
       </span>
       <h3 className="mb-2 text-xl font-bold">{title}</h3>
       <p className="mx-auto mb-5 max-w-md text-lg text-[#2F4157]/70">{body}</p>
-      {action}
+      {(action || secondary) && <div className="flex flex-wrap items-center justify-center gap-3">{action}{secondary}</div>}
     </div>
   );
 }

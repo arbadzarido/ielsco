@@ -119,7 +119,7 @@ function AccountForm({ user, supabase }: { user: User; supabase: SupabaseClient 
   };
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 md:px-6 md:py-14" data-testid="account-details-page">
+    <div className="iels-page iels-page--form" data-testid="account-details-page">
       <Link href="/dashboard/profile" className={cn(btnLink, "mb-6")}>
         <ArrowLeft size={16} aria-hidden="true" /> {t("pages.profileTitle")}
       </Link>

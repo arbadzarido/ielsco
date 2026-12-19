@@ -214,7 +214,7 @@ export function HomeView({ user, profile, storage, supabase }: DashboardCtx) {
   const first = (profile.display_name || "").split(" ")[0];
 
   return (
-    <div className="mx-auto max-w-[110rem] space-y-14 px-4 py-10 md:px-6 md:py-14 lg:px-12">
+    <div className="iels-page iels-page--wide space-y-14">
       {storage === "unavailable" && <ProfilePendingNotice />}
       <div data-tour="ielsco-home">
         <p className="text-base font-semibold text-[#577E90]">{first ? t("home.hi", { name: first }) : t("home.hiNoName")}</p>

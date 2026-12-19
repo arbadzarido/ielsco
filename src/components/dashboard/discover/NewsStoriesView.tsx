@@ -55,7 +55,7 @@ export function NewsStoriesView({ supabase }: DashboardCtx) {
   const [featured, ...rest] = shown;
 
   return (
-    <div className="mx-auto max-w-[110rem] space-y-8 px-4 py-8 md:px-6 md:py-10 lg:px-10">
+    <div className="iels-page iels-page--wide space-y-8">
       <PageHeader title="News & Stories" description="IELSco news, partnerships and events, and stories from members across Southeast Asia.">
         <Link href="/circle/stories/submit" className={btnSecondary}><PenLine size={16} aria-hidden="true" /> Share your story</Link>
       </PageHeader>

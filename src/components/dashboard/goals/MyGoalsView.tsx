@@ -97,7 +97,7 @@ export function MyGoalsView({ profile: initial, storage, save }: DashboardCtx) {
   };
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 md:px-6 md:py-12">
+    <div className="iels-page iels-page--narrow">
       <PageHeader title={t("myGoals.title")} description={t("myGoals.body")} />
       <PlanSummary profile={profile} dirty={dirty} />
       {storage === "unavailable" && <div className="mb-6"><ProfilePendingNotice /></div>}

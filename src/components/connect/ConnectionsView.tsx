@@ -14,7 +14,10 @@ import { ConnectFrame, LoadGate, PersonCard, SafetyMenu, useLoad, when } from ".
 import { ThreadView } from "./ThreadView";
 import { PeopleTabs } from "./PeopleTabs";
 
-const NONE = <EmptyState title="No connections yet" body="Send a Letter Intro to someone in People. Once they accept, you can message each other in your inbox." action={<Link href="/dashboard/connect/discover" className={btnPrimary}>Discover people</Link>} />;
+const NONE = <EmptyState title="No connections yet" body="Find members who share your goals and send a connection request, with a note if you like. Once they accept, you can message each other."
+  action={<Link href="/dashboard/connect/discover" className={btnPrimary}>Discover people</Link>} secondary={<Link href="/dashboard/connect/passport" className={btnSecondary}>Complete your Passport</Link>} />;
+const NO_CHATS = <EmptyState title="No conversations yet" body="Messages open when someone accepts your connection request, or you accept theirs. Conversations are private to the two of you."
+  action={<Link href="/dashboard/connect/discover" className={btnPrimary}>Discover people</Link>} secondary={<Link href="/dashboard/connect/requests" className={btnSecondary}>See requests</Link>} />;
 
 export function ConnectionsView(ctx: DashboardCtx) {
   const data = useLoad(() => connectApi.connections(ctx.supabase), [ctx.supabase]);
@@ -56,7 +59,7 @@ export function ConversationList({ supabase, activeId }: { supabase: DashboardCt
   }, [reload]);
   if (data.state.s !== "ready") return <LoadGate state={data.state} onRetry={data.reload} />;
   const rows = [...data.state.data].sort((a, b) => (b.last_at ?? b.connected_at).localeCompare(a.last_at ?? a.connected_at));
-  if (rows.length === 0) return NONE;
+  if (rows.length === 0) return NO_CHATS;
   const term = q.trim().toLowerCase();
   const shown = term ? rows.filter((c) => `${c.person.display_name} ${c.last_body ?? ""}`.toLowerCase().includes(term)) : rows;
   return (

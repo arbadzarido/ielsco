@@ -51,7 +51,7 @@ export function PassportView({ user, profile }: DashboardCtx) {
   ];
 
   return (
-    <div className="mx-auto max-w-[80rem] space-y-8 px-4 py-8 md:px-6 md:py-10 lg:px-10">
+    <div className="iels-page space-y-8">
       <PeopleTabs />
       {RECRUITMENT_JOURNEY_VISIBLE && <RecruitmentJourney />}
       <PassportCover name={profile.display_name || "Member"} />

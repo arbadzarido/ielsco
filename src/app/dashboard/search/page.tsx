@@ -95,7 +95,7 @@ function SearchView({ supabase }: DashboardCtx) {
   const loading = term.length >= 2 && (!corpus || people === null);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 px-4 py-8 md:px-6 md:py-10">
+    <div className="iels-page iels-page--narrow space-y-8">
       <PageHeader title="Search" description="Opportunities, events, stories, learning materials, people and help, in one place." />
       <form role="search" onSubmit={(e) => { e.preventDefault(); router.replace(`/dashboard/search?q=${encodeURIComponent(q.trim())}`); }} className="relative">
         <label htmlFor="global-search" className="sr-only">Search IELSco</label>
@@ -142,5 +142,5 @@ function SearchView({ supabase }: DashboardCtx) {
 }
 
 export default function SearchPage() {
-  return <DashboardPage>{(ctx) => <Suspense fallback={<SkeletonRegion label="Loading search"><SkeletonList rows={3} className="mx-auto max-w-5xl px-4 py-8 md:px-6" /></SkeletonRegion>}><SearchView {...ctx} /></Suspense>}</DashboardPage>;
+  return <DashboardPage>{(ctx) => <Suspense fallback={<SkeletonRegion label="Loading search"><SkeletonList rows={3} className="iels-page iels-page--narrow" /></SkeletonRegion>}><SearchView {...ctx} /></Suspense>}</DashboardPage>;
 }

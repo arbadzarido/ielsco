@@ -43,7 +43,7 @@ function NotificationsView({ user }: { user: User }) {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 px-4 py-8 md:px-6 md:py-10" data-testid="notifications-page">
+    <div className="iels-page iels-page--narrow space-y-8" data-testid="notifications-page">
       <PageHeader title="Notifications" description="What needs your attention: intros and messages, events coming up, deadlines you track and your Elco practice." />
       <div className="flex flex-wrap gap-2" role="group" aria-label="Filter notifications">
         {[["all", "All"] as const, ...NOTIFICATION_CATEGORIES.map((c) => [c.id, c.label] as const)].map(([v, l]) => (
@@ -52,7 +52,7 @@ function NotificationsView({ user }: { user: User }) {
         ))}
       </div>
       {shown.length === 0 ? (
-        <EmptyState title="You're all caught up" body="New intro requests, messages, events within a week and deadlines within two weeks show up here."
+        <EmptyState title="You're all caught up" body="New connection requests, messages, events within a week and deadlines within two weeks show up here."
           action={<Link href="/dashboard/events" className={cn("inline-flex items-center gap-2 font-semibold text-[#577E90] hover:underline", focusRing)}>See upcoming events <ArrowRight size={16} aria-hidden="true" /></Link>} />
       ) : (
         <ul className="space-y-2" data-testid="notification-list">

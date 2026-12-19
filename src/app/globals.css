@@ -337,3 +337,19 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-
   transition-duration: 0.001ms !important;
   scroll-behavior: auto !important;
 }
+
+/* ── Dashboard page container (docs/DESIGN-TOKENS.md "Page layout") ─────────────────────────────────────────────────
+   One container for every /dashboard page so top spacing, side margins and width match across the product.
+   Widths: wide = feeds, grids and hubs; default = dashboards with a side column; narrow = detail pages and tables;
+   form = forms, settings and single-column reading. Spacing: 32/40/48 px top, 16/24/40 px sides by breakpoint. */
+.iels-page { margin-inline: auto; width: 100%; max-width: 80rem; padding: 2rem 1rem 3rem; }
+.iels-page--wide { max-width: 110rem; }
+.iels-page--narrow { max-width: 64rem; }
+.iels-page--form { max-width: 48rem; }
+@media (min-width: 768px) { .iels-page { padding: 2.5rem 1.5rem 3.5rem; } }
+@media (min-width: 1024px) { .iels-page { padding: 3rem 2.5rem 4rem; } }
+/* Fallback: a dashboard page whose root isn't an .iels-page (or a page with its own full-screen frame, marked
+   data-own-frame) still gets the standard container, so no page can start flush against the top or the sidebar. */
+.iels-frame:not(:has(> .iels-page, > .iels-frame, > [data-own-frame])) { margin-inline: auto; width: 100%; max-width: 80rem; padding: 2rem 1rem 3rem; }
+@media (min-width: 768px) { .iels-frame:not(:has(> .iels-page, > .iels-frame, > [data-own-frame])) { padding: 2.5rem 1.5rem 3.5rem; } }
+@media (min-width: 1024px) { .iels-frame:not(:has(> .iels-page, > .iels-frame, > [data-own-frame])) { padding: 3rem 2.5rem 4rem; } }

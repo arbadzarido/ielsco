@@ -151,7 +151,7 @@ export function CircleView({ supabase }: { supabase: SupabaseClient }) {
   };
 
   return (
-    <div className="mx-auto max-w-[110rem] space-y-12 px-4 py-10 md:px-6 md:py-12 lg:px-10">
+    <div className="iels-page iels-page--wide space-y-12">
       <div className="space-y-4">
         <Image src="/images/logos/circle/circle-c-blue.svg" alt="IELS Circle logo" width={212} height={243} priority className="h-auto w-[52px]" data-testid="circle-logo" />
         <PageHeader title={t("pages.circleTitle")} description="IELSco's ongoing English speaking community. Meet members twice a week to practise speaking, swap opportunities and share where you're heading.">

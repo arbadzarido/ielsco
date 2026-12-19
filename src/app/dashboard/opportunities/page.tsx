@@ -72,7 +72,7 @@ function Tracker({ supabase, user }: DashboardCtx) {
   const active = rows.find((r) => r.status === "preparing") ?? rows.find((r) => r.status === "saved");
   const practice = active && opps[active.opportunity_id] ? OPPORTUNITY_ELCO_CONTEXT[opps[active.opportunity_id].category] : undefined;
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 md:px-6 md:py-14" data-testid="opportunity-tracker">
+    <div className="iels-page iels-page--narrow" data-testid="opportunity-tracker">
       <PageHeader title="My opportunity tracker" description="What you're interested in, what you're applying to and what you've sent, with your own deadlines.">
         <Link href="/dashboard/discover/opportunities" className={btnSecondary}>Browse opportunities <ArrowRight size={16} aria-hidden="true" /></Link>
       </PageHeader>
@@ -97,7 +97,7 @@ function Tracker({ supabase, user }: DashboardCtx) {
         </div>
       )}
       {rows.length === 0 ? (
-        <EmptyState title="Nothing saved yet" body="Save opportunities from the board to track your applications and deadlines here."
+        <EmptyState pose="professional" title="Nothing saved yet" body="Save opportunities from the board to track your applications and deadlines here."
           action={<Link href="/dashboard/discover/opportunities" className={btnPrimary}>Browse opportunities</Link>} />
       ) : (
         <ul className="space-y-4">

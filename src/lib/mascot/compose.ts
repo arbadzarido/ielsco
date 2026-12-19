@@ -19,6 +19,7 @@
 type Rig = { eyes?: number[]; armL?: [number[], [number, number]]; armR?: [number[], [number, number]]; feet?: number[]; bubble?: number[]; up?: [number, number]; head?: [number, number, number]; eye?: [number, number]; wave?: "R" | "L" | "both"; wb?: number; wa?: number; wbl?: number; wears?: string[] };
 export const RIG: Record<string, Rig> = {
   neutral: { eyes: [11, 12], armL: [[0, 3], [728, 992]], armR: [[6, 13], [824, 990]], feet: [1, 2, 7, 8], up: [778, 1040], head: [723, 832, 899], eye: [776.5, 945.5], wave: "R", wb: -60, wa: 14 },
+  professional: { eyes: [11, 12], armL: [[0, 3], [728, 992]], armR: [[6, 13], [824, 990]], feet: [1, 2, 7, 8], up: [778, 1040], head: [723, 832, 899], eye: [776.5, 945.5], wave: "R", wb: -60, wa: 14 },
   companion: { eyes: [11, 12, 18, 19], armL: [[0, 3], [918, 992]], armR: [[6, 13], [1014, 990]], feet: [1, 2, 7, 8], up: [968, 1040], eye: [967, 945.5], wave: "R", wb: -60, wa: 14, wears: ["bow"] },
   talking: { eyes: [16, 17], armL: [[9, 10, 15], [1098, 180]], armR: [[1, 4], [1182, 186]], feet: [0, 5, 6, 11, 12], bubble: [2, 3], up: [1138, 214], wave: "R", wb: -4, wa: 16 },
   explaining: { eyes: [10, 11], armL: [[15, 16], [876, 626]], armR: [[9, 12], [955, 640]], feet: [0, 1, 2, 5, 6], bubble: [13, 14], up: [908, 664], head: [852, 961, 527], eye: [917.5, 573], wave: "R", wb: 0, wa: 14 },

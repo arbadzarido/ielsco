@@ -138,7 +138,7 @@ export function ShelfView({ user, supabase }: DashboardCtx) {
   };
 
   return (
-    <div className="mx-auto max-w-[110rem] px-4 py-10 md:px-6 md:py-12 lg:px-10" data-testid="shelf-page">
+    <div className="iels-page iels-page--wide" data-testid="shelf-page">
       <PageHeader title="Saved" description="Opportunities, stories, learning materials and events you saved, on any device you sign in to.">
         <Link href="/dashboard/explore?tab=recent" className={btnLink}>Recently viewed</Link>
       </PageHeader>

@@ -38,7 +38,7 @@ export default function DashboardLayout({ children, userName = "Learner", userAv
       <div className="flex min-h-screen flex-col md:pl-[352px]">
         <DashboardHeader userName={userName} userAvatar={userAvatar} />
         <div id="dashboard-main" ref={main} className="relative z-0 w-full flex-1 pb-[calc(env(safe-area-inset-bottom)+96px)] md:pb-[64px]">
-          {children}
+          <div className="iels-frame">{children}</div>
         </div>
         <footer className="hidden border-t border-[#E3E7ED]/60 py-6 text-center text-sm text-[#2F4157]/50 md:block">
           © {new Date().getFullYear()} IELS. All rights reserved.

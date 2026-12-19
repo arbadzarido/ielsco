@@ -153,7 +153,7 @@ function GifWorkspace() {
 
   return (
     <DashboardLayout userName={profile.name} userAvatar={profile.avatar}>
-      <div className="mx-auto w-full max-w-[1120px] space-y-6 px-4 pb-16 pt-4 md:px-6 md:pt-8 lg:px-10">
+      <div className="iels-page space-y-6">
         <Hero ws={ws} />
 
         {!ws && !error && (
