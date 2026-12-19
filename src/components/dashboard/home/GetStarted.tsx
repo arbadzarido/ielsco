@@ -54,9 +54,9 @@ export function GetStarted({ supabase, records }: { supabase: SupabaseClient; re
         {steps.map((s) => (
           <li key={s.id}>
             <Link href={s.href} onClick={() => track("cta_click", { cta: `home_getstarted_${s.id}` })} aria-label={`${s.title}${s.done ? " (done)" : ""}`}
-              className={cn("flex h-full flex-col gap-2 rounded-2xl border p-4 transition-colors", focusRing,
+              className={cn("flex h-full gap-2 rounded-2xl border p-4 transition-colors", s.done ? "flex-row items-center py-2.5 md:flex-col md:items-start md:py-4" : "flex-col", focusRing,
                 s.done ? "border-transparent bg-[#F6F8FA] text-[#6B7A8F]" : s.id === next.id ? "border-[#577E90] bg-white" : "border-[#E3E7ED] bg-white hover:border-[#577E90]")}>
-              <span className={cn("flex h-9 w-9 items-center justify-center rounded-xl", s.done ? "bg-[#DFF1EC] text-[#0B6E64]" : "bg-[#EEF3F6] text-[#2F4157]")}>
+              <span className={cn("flex shrink-0 items-center justify-center rounded-xl", s.done ? "h-7 w-7 md:h-9 md:w-9" : "h-9 w-9", s.done ? "bg-[#DFF1EC] text-[#0B6E64]" : "bg-[#EEF3F6] text-[#2F4157]")}>
                 {s.done ? <Check size={18} aria-hidden="true" /> : <s.icon size={18} aria-hidden="true" />}
               </span>
               <span className={cn("text-[15px] font-semibold", s.done ? "line-through decoration-[#9AA6B5]" : "text-[#1A2534]")}>{s.title}</span>
