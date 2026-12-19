@@ -27,11 +27,13 @@ await db.exec(`
   insert into auth.users (id, email, email_confirmed_at) values
     ('${ADMIN}', 'admin@example.test', now()), ('${A}', 'a@example.test', now()), ('${B}', 'b@example.test', now()),
     ('${C}', 'c@example.test', now()), ('${D}', 'd@example.test', now()), ('${NEW}', 'new@example.test', now());
-  insert into public.staff_roles (user_id, role) values ('${ADMIN}', 'admin');`);
+  insert into public.staff_roles (user_id, role) values ('${ADMIN}', 'admin');
+  create table public.test_founders (user_id uuid primary key);
+  create function public.os_is_founder() returns boolean language sql stable security definer set search_path = '' as $$ select exists (select 1 from public.test_founders where user_id = (select auth.uid())) $$;`); // Company OS stub
 
 const all = readdirSync(dir).filter((f) => f.endsWith(".sql")).sort();
 const base = all.filter((f) => /^(20261013|20261016000000|20261017000000|20261026000000)/.test(f));
-const connect = all.filter((f) => f >= "20261028" && /_(connect_core|connect_rooms|connect_quick_match|circles|connect_optional_intro)\.sql$/.test(f)); // Connect migrations only; later product migrations need bases this test does not load
+const connect = all.filter((f) => f >= "20261028" && /_(connect_core|connect_rooms|connect_quick_match|circles|connect_optional_intro|circle_chat_moderation)\.sql$/.test(f)); // Connect migrations only; later product migrations need bases this test does not load
 for (const f of [...base, ...connect]) await db.exec(readFileSync(join(dir, f), "utf8"));
 for (const f of connect) await db.exec(readFileSync(join(dir, f), "utf8"));
 ok(`migrations apply and re-run cleanly (${connect.join(", ")})`);
@@ -296,6 +298,49 @@ await t("a Circle post can be reported", () => one(A, `select public.report_memb
 await sql(`insert into public.circle_posts (circle_id, author_id, body, created_at) select 'opportunities', '${D}', 'filler', now() from generate_series(1, 10)`);
 await as(D, `select public.join_circle('opportunities')`);
 await te("10 posts per hour", () => as(D, `select public.post_circle('opportunities', 'one more')`), /rate_limited/);
+
+// ── Circle chat + moderation queue ──────────────────────────────────────────────────────────────────────────────────
+await te("non-members cannot read Circle chat", () => as(D, `select * from public.list_circle_chat('cross-cultural')`), /not_a_member/);
+await te("non-members cannot send Circle chat", () => as(D, `select public.send_circle_chat('cross-cultural', 'hi')`), /not_a_member/);
+await te("anon cannot read Circle chat", () => as(null, `select * from public.list_circle_chat('cross-cultural')`), /permission denied/);
+await te("the chat table is closed to direct reads", () => as(A, `select * from public.circle_chat_messages`), /permission denied/);
+await te("the chat table is closed to direct writes", () => as(A, `insert into public.circle_chat_messages (circle_id, author_id, body) values ('cross-cultural', '${A}', 'x')`), /permission denied/);
+await te("empty messages are rejected", () => as(A, `select public.send_circle_chat('cross-cultural', '   ')`), /empty_message/);
+const chat1 = await one(B, `select public.send_circle_chat('cross-cultural', 'Anyone up for a practice call tonight?')`);
+await t("long messages are cut to 500 characters", async () => { await as(A, `select public.send_circle_chat('cross-cultural', $1)`, ["x".repeat(800)]); return db.query(`select max(char_length(body)) n from public.circle_chat_messages`); }, (r) => (r.rows[0].n === 500 ? null : r.rows[0].n));
+await t("members read chat oldest first with author names", () => as(A, `select body, author, mine from public.list_circle_chat('cross-cultural')`),
+  (r) => (r.rows[0].body.startsWith("Anyone up") && r.rows[0].author.display_name === "Ben" && r.rows[0].mine === false && r.rows[1].mine === true ? null : JSON.stringify(r.rows)));
+await t("polling with p_after returns only newer messages", async () => {
+  const last = (await as(A, `select created_at from public.list_circle_chat('cross-cultural')`)).rows.at(-1).created_at;
+  await sql(`select pg_sleep(0.01)`);
+  await as(B, `select public.send_circle_chat('cross-cultural', 'Newest')`);
+  return as(A, `select body from public.list_circle_chat('cross-cultural', $1)`, [last]); }, (r) => (r.rows.length === 1 && r.rows[0].body === "Newest" ? null : JSON.stringify(r.rows)));
+await t("blocked pairs don't see each other's chat", async () => { await as(C, `select public.send_circle_chat('cross-cultural', 'Sawasdee from Chai')`);
+  return [(await as(A, `select body from public.list_circle_chat('cross-cultural')`)).rows, (await as(B, `select body from public.list_circle_chat('cross-cultural')`)).rows]; },
+  ([a, b]) => (!a.some((x) => x.body === "Sawasdee from Chai") && b.some((x) => x.body === "Sawasdee from Chai") ? null : JSON.stringify([a, b])));
+await te("others cannot remove my chat message", () => as(A, `select public.remove_circle_chat($1)`, [chat1]), /message_not_found/);
+await t("staff can read chat without joining", () => as(ADMIN, `select count(*)::int n from public.list_circle_chat('cross-cultural')`), (r) => (r.rows[0].n >= 3 ? null : r.rows[0].n));
+await t("20 chat messages per 10 minutes", async () => {
+  await sql(`insert into public.circle_chat_messages (circle_id, author_id, body) select 'cross-cultural', '${B}', 'filler' from generate_series(1, 18)`);
+  try { await as(B, `select public.send_circle_chat('cross-cultural', 'one too many')`); return "not limited"; } catch (e) { return /rate_limited/.test(e.message) ? null : e.message; } });
+await t("a chat message can be reported", () => one(A, `select public.report_member($1, 'circle_chat', $2, 'harassment', 'rude', false)`, [B, chat1]), (r) => (r === "reported" ? null : r));
+await te("members cannot open the moderation queue", () => as(A, `select * from public.os_community_reports()`), /not_allowed/);
+await te("members cannot review reports", async () => { const id = (await db.query(`select id from public.connect_reports limit 1`)).rows[0].id; await as(A, `select public.os_review_community_report($1, 'dismissed')`, [id]); }, /not_allowed/);
+await t("site admin sees open reports; group content text is shown", () => as(ADMIN, `select context, content, reported, reported_open_reports from public.os_community_reports()`),
+  (r) => { const c = r.rows.find((x) => x.context === "circle_chat"); return c && c.content.startsWith("Anyone up") && c.reported.display_name === "Ben" && c.reported_open_reports >= 2 ? null : JSON.stringify(r.rows); });
+await sql(`insert into public.connect_reports (reporter_id, reported_id, context, context_id, reason) values ('${A}', '${B}', 'message', 'secret-thread', 'spam')`);
+await t("private message reports never show message text", () => as(ADMIN, `select content from public.os_community_reports() where context = 'message'`), (r) => (r.rows.every((x) => x.content === null) ? null : JSON.stringify(r.rows)));
+await sql(`insert into public.test_founders values ('${NEW}')`);
+await t("the Founder (Company OS) can open the queue", () => as(NEW, `select count(*)::int n from public.os_community_reports('all')`), (r) => (r.rows[0].n >= 3 ? null : r.rows[0].n));
+await t("actioning a chat report removes the message for everyone", async () => {
+  const id = await one(NEW, `select id from public.os_community_reports() where context = 'circle_chat'`);
+  await as(NEW, `select public.os_review_community_report($1, 'actioned', 'Removed: harassment', true)`, [id]);
+  return [await db.query(`select status, reviewed_by, review_note from public.connect_reports where id = $1`, [id]), await as(A, `select body from public.list_circle_chat('cross-cultural')`)]; },
+  ([r, chat]) => (r.rows[0].status === "actioned" && r.rows[0].reviewed_by === NEW && !chat.rows.some((x) => x.body.startsWith("Anyone up")) ? null : JSON.stringify([r.rows, chat.rows.length])));
+await te("private content cannot be removed from the queue", async () => { const id = await one(NEW, `select id from public.os_community_reports() where context = 'message'`); await as(NEW, `select public.os_review_community_report($1, 'actioned', null, true)`, [id]); }, /cannot_remove_private_content/);
+await t("dismissed reports leave the open list", async () => { const id = await one(NEW, `select id from public.os_community_reports() where context = 'message'`); await as(NEW, `select public.os_review_community_report($1, 'dismissed', 'Not a violation')`, [id]); return as(NEW, `select context from public.os_community_reports()`); },
+  (r) => (r.rows.some((x) => x.context === "message") ? JSON.stringify(r.rows) : null));
+await te("unknown status is rejected", async () => { const id = (await db.query(`select id from public.connect_reports limit 1`)).rows[0].id; await as(NEW, `select public.os_review_community_report($1, 'deleted')`, [id]); }, /bad_status/);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

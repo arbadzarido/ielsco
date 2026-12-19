@@ -65,7 +65,7 @@ export function StepUpLanding({ offer, mode, wrap = (n) => n }: { offer: StepUpO
                 preparation for internship applications.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                <Link href={register.href} className={cn(btnPrimary, "whitespace-nowrap")} data-testid="stepup-hero-cta">{register.label} <ArrowRight size={18} aria-hidden="true" /></Link>
+                <Link href={register.href} className={cn(btnPrimary, "sm:whitespace-nowrap")} data-testid="stepup-hero-cta">{register.label} <ArrowRight size={18} aria-hidden="true" /></Link>
                 <a href="#journey" className={cn(btnSecondary, "whitespace-nowrap")}>Explore the programme</a>
               </div>
               <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-[15px] text-[#2F4157]/75">
@@ -101,7 +101,7 @@ export function StepUpLanding({ offer, mode, wrap = (n) => n }: { offer: StepUpO
               <h2 className={cn(h2, "mt-3")}>A structured path from practice to applications</h2>
               <p className={cn(body, "mt-4")}>Step Up is IELSco&apos;s career programme for students and fresh graduates. English stays at the centre, and every week ends with a task that moves you closer to an application you can actually send.</p>
             </div>
-            <ul className="grid gap-4 md:grid-cols-3">
+            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {[
                 { icon: Languages, t: "Interviews happen in English", d: "Regional and international employers interview, write and meet in English." },
                 { icon: FileText, t: "Your CV is read in seconds", d: "A clear CV and LinkedIn profile decide whether you're invited at all." },
@@ -225,8 +225,8 @@ export function StepUpLanding({ offer, mode, wrap = (n) => n }: { offer: StepUpO
               </ul>
             ) : (<>
               <p className={cn(body, "mt-3 max-w-[720px]")}>Three levels of support are planned. The structure below is the current proposal; final benefits and prices are confirmed when registration opens.</p>
-              <div className="mt-8 grid gap-5" data-testid="stepup-packages-pending">
-                <ul className="grid gap-4 md:grid-cols-3">
+              <div className="mt-8 grid min-w-0 gap-5" data-testid="stepup-packages-pending">
+                <ul className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                   {[
                     ["Starter", "Live core sessions, materials, community, templates and the opportunity board."],
                     ["Professional", "Adds workshops, CV and LinkedIn review, a group mock interview and a matched shortlist."],
@@ -235,10 +235,10 @@ export function StepUpLanding({ offer, mode, wrap = (n) => n }: { offer: StepUpO
                     <li key={n} className={cn(card, "p-6")}><h3 className="text-[20px] font-bold text-[#1A2534]">{n}</h3><p className="mt-2 text-[15px] leading-relaxed text-[#2F4157]/75">{d}</p></li>
                   ))}
                 </ul>
-                <div className={cn(card, "flex flex-col gap-4 p-6 md:flex-row md:items-center md:justify-between")}>
+                <div className={cn(card, "flex min-w-0 flex-col gap-4 p-6 xl:flex-row xl:items-center xl:justify-between")}>
                   <div><p className="font-semibold text-[#1A2534]">Prices are being confirmed</p>
                   <p className={cn(body, "mt-1")}>Final prices and package details are published when registration opens, together with an early-bird price for the first registrants.</p></div>
-                  <a href="#notify" className={cn(btnSecondary, "shrink-0 whitespace-nowrap")}>Notify me when prices are out</a>
+                  <a href="#notify" className={cn(btnSecondary, "self-start xl:shrink-0 xl:self-auto")}>Notify me when prices are out</a>
                 </div>
               </div>
             </>)}

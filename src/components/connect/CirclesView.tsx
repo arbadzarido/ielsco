@@ -1,15 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
-import { ArrowRight, Users } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { ArrowRight, MessageCircle, Newspaper, Send, Users } from "lucide-react";
 import type { DashboardCtx } from "@/components/dashboard/DashboardPage";
 import { Avatar } from "@/components/dashboard/Avatar";
 import { EmptyState, Notice } from "@/components/dashboard/PageStates";
 import { ACCENTS, btnPrimary, btnSecondary, cardGloss, focusRing, inputClass } from "@/components/dashboard/ui";
 import { ElcoMascot } from "@/components/elco/ElcoMascot";
 import { circlesApi, connectApi } from "@/lib/connect/api";
-import type { Circle, CirclePost } from "@/lib/connect/types";
+import type { Circle, CircleChatMessage, CirclePost } from "@/lib/connect/types";
 import { track } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { RoomCard } from "./RoomsView";
@@ -41,7 +41,7 @@ export function CircleCard({ circle, footer }: { circle: Circle; footer?: React.
 export function CirclesView({ supabase }: DashboardCtx) {
   const data = useLoad(() => circlesApi.list(supabase), [supabase]);
   return (
-    <ConnectFrame title="Circles" description="Small groups around shared goals, managed by the IELS team. Join one to read and post in its discussion.">
+    <ConnectFrame title="Circles" description="Small groups around shared goals, managed by the IELS team. Join one to read and post in its discussion and chat with other members.">
       <LoadGate state={data.state} onRetry={data.reload} label="Loading Circles…" />
       {data.state.s === "ready" && (data.state.data.length === 0 ? (
         <EmptyState title="No Circles yet" body="The IELS team will open the first Circles soon." />
@@ -131,6 +131,97 @@ function PostCard({ ctx, circle, post, onChange }: { ctx: DashboardCtx; circle: 
   );
 }
 
+// Lightweight group chat for a Circle: short messages, newest at the bottom. Polls every 8 s while the tab is visible
+// (no realtime channel: the database functions decide who may read, so polling keeps one access path).
+function CircleChat({ ctx, circle }: { ctx: DashboardCtx; circle: Circle }) {
+  const { supabase } = ctx;
+  const [msgs, setMsgs] = useState<CircleChatMessage[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+  const list = useRef<HTMLOListElement>(null);
+  const last = useRef<string | null>(null);
+  const stick = useRef(true);
+
+  const merge = useCallback((incoming: CircleChatMessage[], replace = false) => {
+    setMsgs((cur) => {
+      const base = replace || !cur ? [] : cur;
+      const seen = new Set(base.map((m) => m.id));
+      const next = [...base, ...incoming.filter((m) => !seen.has(m.id))].slice(-200);
+      last.current = next.at(-1)?.created_at ?? last.current;
+      return next;
+    });
+  }, []);
+  const refresh = useCallback(async (full = false) => {
+    try { merge(await circlesApi.chat(supabase, circle.id, full ? null : last.current), full); setError(null); }
+    catch (e) { setError((e as Error).message); }
+  }, [supabase, circle.id, merge]);
+
+  useEffect(() => {
+    last.current = null; setMsgs(null);
+    void refresh(true);
+    const t = setInterval(() => { if (document.visibilityState === "visible") void refresh(); }, 8000);
+    return () => clearInterval(t);
+  }, [refresh]);
+  useEffect(() => {
+    const el = list.current;
+    if (el && stick.current) el.scrollTop = el.scrollHeight;
+  }, [msgs]);
+
+  const send = async (e: FormEvent) => {
+    e.preventDefault();
+    const body = text.trim();
+    if (!body || sending) return;
+    setSending(true); setError(null);
+    try { await circlesApi.sendChat(supabase, circle.id, body); setText(""); stick.current = true; track("circle_chat_sent", { circle: circle.id }); await refresh(); }
+    catch (err) { setError((err as Error).message); } finally { setSending(false); }
+  };
+  const remove = async (id: string) => {
+    if (!window.confirm("Remove this message?")) return;
+    try { await circlesApi.removeChat(supabase, id); setMsgs((cur) => cur?.filter((m) => m.id !== id) ?? cur); } catch (e) { setError((e as Error).message); }
+  };
+
+  return (
+    <section className={cn(cardGloss, "flex flex-col overflow-hidden p-0")} data-testid="circle-chat">
+      <header className="flex items-center justify-between gap-3 border-b border-[#E3E7ED] px-5 py-3">
+        <div>
+          <h2 className="text-lg font-bold">Circle chat</h2>
+          <p className="text-sm text-[#2F4157]/60">Quick messages for members of {circle.name}. Be kind; the IELS team reviews reports.</p>
+        </div>
+      </header>
+      <ol ref={list} aria-live="polite" aria-label={`${circle.name} chat messages`} className="h-[min(56vh,520px)] space-y-3 overflow-y-auto px-5 py-4"
+        onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60; }}>
+        {msgs === null ? (
+          <li className="text-base text-[#2F4157]/60">Loading messages…</li>
+        ) : msgs.length === 0 ? (
+          <li className="flex flex-col items-center gap-3 py-10 text-center" data-testid="circle-chat-empty">
+            <ElcoMascot mood="wave" size={72} />
+            <p className="max-w-sm text-base text-[#2F4157]/70">No messages yet. Say hi, share what you&apos;re practising this week, or ask who&apos;s free for a call.</p>
+          </li>
+        ) : msgs.map((m) => (
+          <li key={m.id} data-testid="circle-chat-message" className={cn("group flex items-start gap-2.5", m.mine && "flex-row-reverse")}>
+            {!m.mine && <Avatar name={m.author.display_name} url={m.author.avatar_url} size={30} />}
+            <div className={cn("max-w-[78%] min-w-0", m.mine && "text-right")}>
+              {!m.mine && <p className="text-xs"><Link href={`/dashboard/connect/people/${m.author.id}`} className="font-semibold hover:underline">{m.author.display_name}</Link> <span className="text-[#2F4157]/50">· {when(m.created_at)}</span></p>}
+              <p className={cn("inline-block whitespace-pre-line break-words rounded-2xl px-3.5 py-2 text-left text-base", m.mine ? "rounded-tr-md bg-[#2F4157] text-white" : "rounded-tl-md bg-[#F1F4F7]")}>{m.body}</p>
+              {m.mine && <p className="mt-0.5 text-xs text-[#2F4157]/50">{when(m.created_at)} · <button type="button" onClick={() => remove(m.id)} className={cn("hover:text-[#B4383A] hover:underline", focusRing)}>Remove</button></p>}
+            </div>
+            {!m.mine && <SafetyMenu supabase={supabase} person={m.author} context="circle_chat" contextId={m.id} onBlocked={() => void refresh(true)} />}
+          </li>
+        ))}
+      </ol>
+      {error && <div className="px-5 pb-2"><Notice testId="circle-chat-error">{error}</Notice></div>}
+      <form onSubmit={send} className="flex items-end gap-2 border-t border-[#E3E7ED] p-3">
+        <label htmlFor="circle-chat-input" className="sr-only">Message {circle.name}</label>
+        <textarea id="circle-chat-input" rows={1} maxLength={500} value={text} onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }}
+          placeholder="Write a message" className={cn(inputClass, "max-h-32 min-h-[46px] flex-1 resize-none")} data-testid="circle-chat-input" />
+        <button type="submit" disabled={sending || !text.trim()} className={cn(btnPrimary, "shrink-0 px-4")} aria-label="Send message" data-testid="circle-chat-send"><Send size={18} aria-hidden="true" /></button>
+      </form>
+    </section>
+  );
+}
+
 export function CircleDetail(ctx: DashboardCtx & { id: string; draft?: string }) {
   const { supabase, id } = ctx;
   const data = useLoad(async () => {
@@ -145,6 +236,7 @@ export function CircleDetail(ctx: DashboardCtx & { id: string; draft?: string })
   const { isAdmin } = useStoryAdmin();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [view, setView] = useState<"discussion" | "chat">("discussion");
 
   const membership = async (join: boolean) => {
     setBusy(true); setError(null);
@@ -167,6 +259,15 @@ export function CircleDetail(ctx: DashboardCtx & { id: string; draft?: string })
             <div className="space-y-4">
               {circle.is_member || isAdmin ? (
                 <>
+                  <div role="tablist" aria-label="Circle views" className="inline-flex gap-1 rounded-full border border-[#E3E7ED] bg-white p-1">
+                    {([["discussion", "Discussion", Newspaper], ["chat", "Chat", MessageCircle]] as const).map(([k, label, Icon]) => (
+                      <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => setView(k)} data-testid={`circle-tab-${k}`}
+                        className={cn("inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 text-sm font-semibold", focusRing, view === k ? "bg-[#2F4157] text-white" : "text-[#2F4157]/70 hover:bg-[#F1F4F7]")}>
+                        <Icon size={16} aria-hidden="true" />{label}
+                      </button>
+                    ))}
+                  </div>
+                  {view === "chat" ? <CircleChat ctx={ctx} circle={circle} /> : <>
                   <section className={cn(cardGloss, "p-5")}>
                     <h2 className="mb-3 text-lg font-bold">Start a conversation</h2>
                     <Composer initial={ctx.draft} canPin={isAdmin} placeholder="Share a question, tip or experience with the Circle" onSubmit={async (b, pin) => { await circlesApi.post(supabase, id, b, null, pin); track("circle_posted", { reply: false, prompt: pin }); await data.reload(); }} />
@@ -179,13 +280,14 @@ export function CircleDetail(ctx: DashboardCtx & { id: string; draft?: string })
                   ) : (
                     <ul className="space-y-3" data-testid="circle-posts">{posts.map((p) => <PostCard key={p.id} ctx={ctx} circle={circle} post={p} onChange={data.reload} />)}</ul>
                   )}
+                  </>}
                 </>
               ) : (
                 <section className={cn(cardGloss, "flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center")} data-testid="circle-join-panel">
                   <ElcoMascot mood="wave" size={88} />
                   <div className="flex-1">
-                    <h2 className="text-xl font-bold">Join to read and post</h2>
-                    <p className="text-base text-[#2F4157]/70">Discussions are visible to members of this Circle only. You can leave anytime.</p>
+                    <h2 className="text-xl font-bold">Join to read, post and chat</h2>
+                    <p className="text-base text-[#2F4157]/70">The discussion and chat are visible to members of this Circle only. You can leave anytime.</p>
                   </div>
                   <button type="button" disabled={busy} onClick={() => membership(true)} className={btnPrimary} data-testid="circle-join">Join Circle</button>
                 </section>

@@ -10,7 +10,7 @@ export type EventName =
   | "membership_checkout_started" | "membership_payment_returned" | "member_session_registered" | "feedback_requested"
   | "buddy_requested" | "connect_passport_saved" | "connect_intro_sent" | "connect_intro_answered" | "connect_message_sent"
   | "connect_room_saved" | "connect_room_registered" | "connect_quick_match_matched" | "connect_call_feedback" | "connect_report_sent"
-  | "circle_joined" | "circle_posted" | "pulse_item_opened" | "sea_prompt_used" | "tour_started" | "tour_completed" | "copilot_opened"
+  | "circle_joined" | "circle_posted" | "circle_chat_sent" | "pulse_item_opened" | "sea_prompt_used" | "tour_started" | "tour_completed" | "copilot_opened"
   | "copilot_help_opened" | "career_application_submitted" | "opportunity_track" | "opportunity_interest_submitted"
   | "recruitment_popup_shown" | "recruitment_popup_closed" | "recruitment_popup_apply"
   | "gif_feature_click" | "gif_popup_shown" | "gif_popup_closed" | "gif_popup_explore" | "gif_popup_apply";
