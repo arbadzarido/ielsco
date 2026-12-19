@@ -15,17 +15,19 @@ import { toIelscoPath } from "@/lib/community/links";
 
 // New discussion. With `circles` the member picks the Circle and channel (feed); with a fixed circle/channel it posts
 // there (Circle page). Posting in an open Circle joins it; the database checks the Passport, rate limit and link.
-export function Composer({ supabase, circles, circle: fixedCircle, channel: fixedChannel, channels: fixedChannels, initial = "", canPin, onPosted, autoJoinNote }: {
+export function Composer({ supabase, circles, circle: fixedCircle, channel: fixedChannel, channels: fixedChannels, initial = "", initialCircle, initialChannelSlug, initialLink, canPin, onPosted, autoJoinNote }: {
   supabase: SupabaseClient; circles?: Circle[]; circle?: string; channel?: string | null; channels?: CircleChannel[]; initial?: string; canPin?: boolean;
+  /** Deep-link presets (feed only): which Circle and channel to start in, and an IELSco link to attach. */
+  initialCircle?: string; initialChannelSlug?: string; initialLink?: string;
   onPosted: () => void; autoJoinNote?: boolean;
 }) {
-  const [circle, setCircle] = useState(fixedCircle ?? circles?.[0]?.id ?? "");
+  const [circle, setCircle] = useState(fixedCircle ?? (initialCircle && circles?.some((c) => c.id === initialCircle) ? initialCircle : circles?.[0]?.id) ?? "");
   const [channels, setChannels] = useState<CircleChannel[]>(fixedChannels ?? []);
   const [channel, setChannel] = useState<string | null>(fixedChannel ?? null);
   const [body, setBody] = useState(initial);
   const [picked, setPicked] = useState<Mention[]>([]);
-  const [link, setLink] = useState("");
-  const [showLink, setShowLink] = useState(false);
+  const [link, setLink] = useState(initialLink ?? "");
+  const [showLink, setShowLink] = useState(!!initialLink);
   const [pin, setPin] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,9 +36,13 @@ export function Composer({ supabase, circles, circle: fixedCircle, channel: fixe
   useEffect(() => {
     if (fixedChannels || !circle) return;
     let live = true;
-    communityApi.channels(supabase, circle).then((c) => { if (live) { setChannels(c); setChannel(c[0]?.id ?? null); } }).catch(() => live && setChannels([]));
+    communityApi.channels(supabase, circle).then((c) => {
+      if (!live) return;
+      setChannels(c);
+      setChannel((c.find((x) => x.slug === initialChannelSlug && circle === initialCircle) ?? c[0])?.id ?? null);
+    }).catch(() => live && setChannels([]));
     return () => { live = false; };
-  }, [supabase, circle, fixedChannels]);
+  }, [supabase, circle, fixedChannels, initialChannelSlug, initialCircle]);
 
   const linkPath = toIelscoPath(link);
   const submit = async (e: FormEvent) => {

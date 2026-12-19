@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useLocalFormat } from "@/components/time/TimeZoneProvider";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowRight, ExternalLink, Trash2 } from "lucide-react";
+import { ArrowRight, ExternalLink, MessagesSquare, Trash2 } from "lucide-react";
+import { discussOpportunityHref } from "@/lib/community/compose";
 import { DashboardPage, type DashboardCtx } from "@/components/dashboard/DashboardPage";
 import { EmptyState, LoadingState, PageHeader } from "@/components/dashboard/PageStates";
 import { btnPrimary, btnSecondary, cardGloss, focusRing, inputClass, tag } from "@/components/dashboard/ui";
@@ -23,6 +24,13 @@ type Opp = { id: string; slug: string; title: string; organizer: string; categor
 const STATUSES: [string, string][] = [
   ["saved", "Interested"], ["preparing", "Applying"], ["applied", "Applied"], ["accepted", "Accepted"], ["not_selected", "Not selected"], ["withdrawn", "Withdrawn"],
 ];
+
+// Optional wording when a member chooses to share progress (they see and edit it before posting; nothing is automatic).
+const SHARE_TEXT: Record<string, (t: string) => string> = {
+  preparing: (t) => `I'm preparing my application for ${t}. Anyone else applying? Happy to share notes.`,
+  applied: (t) => `I just applied to ${t}! Happy to share what the process was like.`,
+  accepted: (t) => `I got accepted to ${t}! Ask me anything about applying.`,
+};
 
 function Tracker({ supabase, user }: DashboardCtx) {
   const fmt = useLocalFormat();
@@ -114,6 +122,8 @@ function Tracker({ supabase, user }: DashboardCtx) {
                     {d && <span className={cn(tag, "mt-2", deadlineState(d) === "soon" && "bg-[#FFF3E0] text-[#8A5A00]")}>{r.personal_deadline ? "My deadline" : "Deadline"}: {fmt.date(d)}</span>}
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
+                    {o && <Link href={discussOpportunityHref(o.slug, o.category, SHARE_TEXT[r.status]?.(o.title))} className={cn(btnSecondary, "px-3 py-2 text-sm")}
+                      aria-label={r.status in SHARE_TEXT ? `Share your progress on ${o.title} with the community` : `Discuss ${o.title} with the community`} title="You review the post before anything is shared" data-testid="tracker-share"><MessagesSquare size={16} aria-hidden="true" /></Link>}
                     {o && <a href={o.official_url} target="_blank" rel="noopener noreferrer" className={cn(btnSecondary, "px-3 py-2 text-sm")} aria-label={`Official page for ${o.title}`}><ExternalLink size={16} aria-hidden="true" /></a>}
                     <button type="button" onClick={() => remove(r.opportunity_id)} className={cn(btnSecondary, "px-3 py-2 text-sm")} aria-label="Remove from tracker"><Trash2 size={16} aria-hidden="true" /></button>
                   </div>

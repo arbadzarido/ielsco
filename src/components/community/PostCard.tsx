@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ArrowUpRight, Bell, BellOff, Hash, MessageSquare, Pin } from "lucide-react";
+import { Bell, BellOff, Hash, MessageSquare, Pin } from "lucide-react";
 import { Avatar } from "@/components/dashboard/Avatar";
 import { ACCENTS, btnPrimary, cardGloss, focusRing } from "@/components/dashboard/ui";
 import { SafetyMenu, when } from "@/components/connect/shared";
@@ -14,7 +14,7 @@ import { track } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { ReactionBar } from "./Reactions";
 import { IdentityChips } from "./Identity";
-import { linkLabel } from "@/lib/community/links";
+import { LinkPreview } from "./LinkPreview";
 import { MentionInput, activeMentions, type Mention } from "./MentionInput";
 
 // Bold the @Name of people who were mentioned (plain text otherwise; nothing is rendered as HTML).
@@ -104,12 +104,7 @@ export function PostCard({ supabase, post: initial, onChange, showCircle = true,
         <div className="min-w-0 flex-1 space-y-2">
           <p className="text-sm"><Link href={`/dashboard/connect/people/${post.author.id}`} className="font-semibold hover:underline">{post.author.display_name}</Link><IdentityChips roles={post.author.roles} tier={post.author.tier} /> <span className="text-[#2F4157]/55">· {when(post.created_at)}</span></p>
           <Body text={post.body} />
-          {post.link_path && (
-            <Link href={post.link_path} className={cn("flex items-center justify-between gap-3 rounded-xl border border-[#E3E7ED] bg-[#F8FAFB] px-4 py-3 hover:border-[#577E90]", focusRing)} data-testid="post-link">
-              <span className="min-w-0"><span className="block text-xs font-semibold uppercase tracking-wide text-[#577E90]">{linkLabel(post.link_path)}</span><span className="block truncate text-sm text-[#2F4157]/75">ielsco.com{post.link_path}</span></span>
-              <ArrowUpRight size={18} className="shrink-0 text-[#2F4157]/50" aria-hidden="true" />
-            </Link>
-          )}
+          {post.link_path && <LinkPreview supabase={supabase} path={post.link_path} />}
         </div>
         {post.mine ? (
           <button type="button" onClick={remove} className={cn("text-sm text-[#2F4157]/55 hover:text-[#B4383A]", focusRing)}>Remove</button>

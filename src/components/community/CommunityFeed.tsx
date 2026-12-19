@@ -1,9 +1,10 @@
 "use client";
 
+import { EcosystemRail } from "./EcosystemRail";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, AtSign, Bell, CornerDownRight, Megaphone, MessageSquareText, Users } from "lucide-react";
+import { ArrowLeft, AtSign, Bell, Briefcase, CornerDownRight, Megaphone, MessageSquareText, Users } from "lucide-react";
 import type { DashboardCtx } from "@/components/dashboard/DashboardPage";
 import { Avatar } from "@/components/dashboard/Avatar";
 import { EmptyState, Notice } from "@/components/dashboard/PageStates";
@@ -55,6 +56,11 @@ export function FeedList({ ctx, feed, showCircle = true, empty }: { ctx: Dashboa
   );
 }
 
+const ALERT_CATEGORIES: [string, string][] = [
+  ["scholarship", "Scholarships"], ["fellowship", "Fellowships"], ["internship", "Internships"], ["exchange", "Exchange programmes"],
+  ["competition", "Competitions"], ["conference", "Conferences"], ["volunteering", "Volunteering"], ["program", "Programmes"],
+];
+
 function Notifications({ ctx }: { ctx: DashboardCtx }) {
   const { supabase } = ctx;
   const router = useRouter();
@@ -63,13 +69,14 @@ function Notifications({ ctx }: { ctx: DashboardCtx }) {
   useEffect(() => { communityApi.prefs(supabase).then(setPrefs).catch(() => setPrefs(null)); }, [supabase]);
   const open = async (n: CommunityNotification) => {
     if (!n.read_at) await communityApi.readNotifications(supabase, n.id).catch(() => null);
-    router.push(n.post_id ? `/dashboard/community/post/${n.post_id}` : `/dashboard/circles/${n.circle.id}?view=chat${n.channel ? `&channelId=${n.channel.id}` : ""}`);
+    router.push(n.opportunity ? `/opportunities/${n.opportunity.slug}` : n.post_id ? `/dashboard/community/post/${n.post_id}` : `/dashboard/circles/${n.circle.id}?view=chat${n.channel ? `&channelId=${n.channel.id}` : ""}`);
   };
   const what = (n: CommunityNotification) => {
     const who = n.actor?.display_name ?? "Someone";
     const more = n.count > 1 ? ` (${n.count})` : "";
     if (n.reason === "mention") return `${who} mentioned you${more}`;
     if (n.reason === "reply") return `${who} replied to your post${more}`;
+    if (n.reason === "opportunity") return n.count > 1 ? `${n.count} new opportunities for you` : "New opportunity for you";
     return `${who} replied in a discussion you follow${more}`;
   };
   const savePrefs = async (next: CommunityPrefs) => { setPrefs(next); try { setPrefs(await communityApi.setPrefs(supabase, next)); } catch { /* keep the optimistic value */ } };
@@ -88,10 +95,11 @@ function Notifications({ ctx }: { ctx: DashboardCtx }) {
             {data.state.data.map((n) => (
               <li key={n.id}>
                 <button type="button" onClick={() => open(n)} className={cn(cardGloss, "flex w-full items-start gap-3 p-4 text-left hover:border-[#577E90]", focusRing, !n.read_at && "border-[#577E90]/50 bg-[#F4F8FA]")}>
-                  {n.actor ? <Avatar name={n.actor.display_name} url={n.actor.avatar_url} size={36} /> : <span className="h-9 w-9 rounded-full bg-[#F1F4F7]" />}
+                  {n.reason === "opportunity" ? <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E8F0F6] text-[#2F5D7C]"><Briefcase size={18} aria-hidden="true" /></span> : n.actor ? <Avatar name={n.actor.display_name} url={n.actor.avatar_url} size={36} /> : <span className="h-9 w-9 rounded-full bg-[#F1F4F7]" />}
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-1.5 text-sm font-semibold">{n.reason === "mention" ? <AtSign size={14} aria-hidden="true" /> : <CornerDownRight size={14} aria-hidden="true" />}{what(n)}{!n.read_at && <span className="sr-only">(unread)</span>}</span>
-                    {n.snippet && <span className="mt-0.5 block truncate text-sm text-[#2F4157]/70">“{n.snippet}”</span>}
+                    <span className="flex items-center gap-1.5 text-sm font-semibold">{n.reason === "opportunity" ? <Briefcase size={14} aria-hidden="true" /> : n.reason === "mention" ? <AtSign size={14} aria-hidden="true" /> : <CornerDownRight size={14} aria-hidden="true" />}{what(n)}{!n.read_at && <span className="sr-only">(unread)</span>}</span>
+                    {n.opportunity ? <span className="mt-0.5 block truncate text-sm text-[#2F4157]/70">{n.count > 1 ? "Latest: " : ""}{n.opportunity.title} · {n.opportunity.organizer}</span>
+                      : n.snippet && <span className="mt-0.5 block truncate text-sm text-[#2F4157]/70">“{n.snippet}”</span>}
                     <span className="mt-0.5 block text-xs text-[#2F4157]/55">{n.circle.name}{n.channel ? ` · #${n.channel.name}` : ""} · {when(n.created_at)}</span>
                   </span>
                   {!n.read_at && <span className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-[#577E90]" aria-hidden="true" />}
@@ -109,6 +117,22 @@ function Notifications({ ctx }: { ctx: DashboardCtx }) {
           </label>
         )) : <p className="text-sm text-[#2F4157]/60">Loading…</p>}
         <p className="text-sm text-[#2F4157]/60">Reactions never send notifications. People you block can&apos;t notify you.</p>
+        {prefs && (
+          <fieldset className="space-y-2 border-t border-[#E3E7ED] pt-3" data-testid="opportunity-alerts">
+            <legend className="text-base font-bold">New opportunities</legend>
+            <p className="text-sm text-[#2F4157]/60">Get one alert when IELSco publishes these. Off by default.</p>
+            {ALERT_CATEGORIES.map(([k, label]) => (
+              <label key={k} className="flex items-center justify-between gap-3 text-base">{label}
+                <input type="checkbox" className="h-5 w-5" checked={(prefs.opportunity_alerts ?? []).includes(k)} onChange={async (e) => {
+                  const cur = prefs.opportunity_alerts ?? [];
+                  const next = e.target.checked ? [...cur, k] : cur.filter((c) => c !== k);
+                  setPrefs({ ...prefs, opportunity_alerts: next });
+                  try { setPrefs(await communityApi.setOpportunityAlerts(supabase, next)); } catch { /* keep the optimistic value */ }
+                }} />
+              </label>
+            ))}
+          </fieldset>
+        )}
       </aside>
     </div>
   );
@@ -150,9 +174,14 @@ export function CommunityFeed(ctx: DashboardCtx) {
             {s && !s.ready ? (
               <Notice testId="feed-passport">Finish your Elco-Pass (display name, community guidelines and the 18+ confirmation) to post, reply and react. You can read everything already. <Link href="/dashboard/connect/passport" className="font-semibold underline">Open Elco-Pass</Link></Notice>
             ) : readable.length > 0 && (
-              <section className={cn(cardGloss, "p-5")}>
+              <section id="compose" className={cn(cardGloss, "scroll-mt-24 p-5")}>
                 <h2 className="mb-3 text-lg font-bold">Start a discussion</h2>
-                <Composer supabase={supabase} circles={readable} canPin={isAdmin} onPosted={() => { setSort("new"); void feed.reload(); }} />
+                <Composer key={params?.get("compose") ? `${params.get("circle")}-${params.get("link")}` : "default"} supabase={supabase} circles={readable} canPin={isAdmin}
+                  initial={params?.get("compose") ? (params.get("text") ?? "").slice(0, 400) : ""}
+                  initialCircle={params?.get("compose") ? params.get("circle") ?? undefined : undefined}
+                  initialChannelSlug={params?.get("compose") ? params.get("channel") ?? undefined : undefined}
+                  initialLink={params?.get("compose") ? params.get("link") ?? undefined : undefined}
+                  onPosted={() => { setSort("new"); void feed.reload(); if (params?.get("compose")) router.replace("/dashboard/community", { scroll: false }); }} />
               </section>
             )}
             <div className="flex flex-wrap items-center gap-2" aria-label="Filter the feed">
@@ -185,7 +214,7 @@ export function CommunityFeed(ctx: DashboardCtx) {
                     <li key={c.id}>
                       <Link href={`/dashboard/circles/${c.id}`} className={cn("flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-[#F7F9FB]", focusRing)}>
                         <span className={cn("h-8 w-1.5 shrink-0 rounded-full", a.strong)} aria-hidden="true" />
-                        <span className="min-w-0 flex-1"><span className="block font-semibold">{c.name}</span><span className="block text-xs text-[#2F4157]/60">{c.members} member{c.members === 1 ? "" : "s"}{c.is_member ? " · Joined" : c.visibility === "open" ? " · Open" : ""}</span></span>
+                        <span className="min-w-0 flex-1"><span className="block font-semibold">{c.name}</span><span className="block text-xs text-[#2F4157]/60">{c.members} member{c.members === 1 ? "" : "s"}{c.programme ? " · Programme" : c.is_member ? " · Joined" : c.visibility === "open" ? " · Open" : ""}</span></span>
                         {!!c.unread && <span className="rounded-full bg-[#577E90] px-2 py-0.5 text-xs font-semibold text-white">{c.unread}<span className="sr-only"> unread</span></span>}
                       </Link>
                     </li>
@@ -194,6 +223,7 @@ export function CommunityFeed(ctx: DashboardCtx) {
               </ul>
               <Link href="/dashboard/circles" className={cn("text-sm font-semibold text-[#577E90] hover:underline", focusRing)}>Discover communities</Link>
             </section>
+            <EcosystemRail supabase={supabase} />
             <section className={cn(cardGloss, "space-y-2 p-5")}>
               <h2 className="text-lg font-bold">Live on Discord</h2>
               <p className="text-base text-[#2F4157]/70">Voice hangouts, study sessions and the IELS Circle speaking club happen in the IELS Discord. Discussions, opportunities and anything worth keeping stay here.</p>

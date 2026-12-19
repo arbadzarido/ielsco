@@ -490,5 +490,81 @@ await t("only earned badges can be featured", async () => (await as(D, `select p
   (r) => { const v = Object.values(r)[0]; return JSON.stringify(v.prefs.featured_badges) === '["community_sharer"]' && v.badges[0].code === "community_sharer" ? null : JSON.stringify(v.prefs); });
 await te("members cannot read community settings", () => as(A, `select * from public.community_settings`), /permission denied/);
 
+// ── Community ecosystem: programme Circles, opportunity discussions and alerts (20270118000000) ──────────────────
+await sql(`create schema if not exists gif;
+  create table if not exists gif.accounts (id uuid primary key default gen_random_uuid(), email text, ielsco_user_id uuid);
+  create table if not exists gif.participants (id uuid primary key default gen_random_uuid(), account_id uuid, cohort_id text, seat_status text default 'none', withdrawn_at timestamptz);
+  create table if not exists public.stepup_registrations (id uuid primary key default gen_random_uuid(), user_id uuid, status text);
+  create table if not exists public.course_memberships (id uuid primary key default gen_random_uuid(), student_id uuid, status text, period_start timestamptz, period_end timestamptz);
+  create table if not exists public.opportunities (id uuid primary key default gen_random_uuid(), slug text unique, title text, organizer text, category text, deadline date, status text default 'draft');
+  insert into public.opportunities (slug, title, organizer, category, status, summary, official_url) values ('old-scholarship', 'Old Scholarship', 'Uni', 'scholarship', 'published', 'A test scholarship summary', 'https://x.test');`);
+const ecoMig = readFileSync(join(dir, "20270118000000_community_ecosystem.sql"), "utf8");
+await db.exec(ecoMig); await db.exec(ecoMig);
+ok("ecosystem migration applies twice");
+const circleIds = async (u) => (await as(u, `select id from public.list_circles()`)).rows.map((r) => r.id);
+await t("programme Circles start switched off (nobody sees them)", async () => [await circleIds(B), await circleIds(ADMIN)],
+  ([b, a]) => (!b.includes("gif-delegates") && !a.includes("gif-delegates") ? null : JSON.stringify([b, a])));
+await te("site admins cannot switch a programme Circle on", () => as(ADMIN, `select public.os_set_programme_circle('gif-delegates', true)`), /founder_only/);
+await te("members cannot open the OS programme list", () => as(A, `select public.os_programme_circles()`), /not_allowed/);
+await as(NEW, `select public.os_set_programme_circle('gif-delegates', true)`);
+await as(NEW, `select public.os_set_programme_circle('step-up', true)`);
+const acct = (await db.query(`insert into gif.accounts (email, ielsco_user_id) values ('b@x.test', '${B}') returning id`)).rows[0].id;
+const part = (await db.query(`insert into gif.participants (account_id, cohort_id, seat_status) values ('${acct}', 'summer-2027', 'none') returning id`)).rows[0].id;
+await t("a GIF applicant without a confirmed seat can't see the delegates Circle", () => circleIds(B), (ids) => (!ids.includes("gif-delegates") ? null : "visible"));
+await db.query(`update gif.participants set seat_status = 'confirmed' where id = '${part}'`);
+await t("a confirmed delegate sees it and counts as a member", async () => (await as(B, `select is_member, members, programme from public.list_circles() where id = 'gif-delegates'`)).rows[0],
+  (r) => (r?.is_member && r.members === 1 && r.programme === "gif" ? null : JSON.stringify(r)));
+await t("a confirmed delegate can post there", () => as(B, `select public.post_circle('gif-delegates', 'Hello fellow delegates, excited to meet you all!')`), () => null);
+await te("other members can't read or post", () => as(A, `select public.post_circle('gif-delegates', 'Can I join this space please?')`), /not_a_member/);
+await te("other members can't read its feed", () => as(A, `select count(*)::int n from public.community_feed('gif-delegates')`), /not_a_member|circle_not_found/);
+await t("staff can read it for moderation", () => as(ADMIN, `select count(*)::int n from public.community_feed('gif-delegates')`), (r) => (r.rows[0].n === 1 ? null : JSON.stringify(r.rows)));
+await db.query(`update gif.participants set withdrawn_at = now() where id = '${part}'`);
+await t("withdrawing removes access at once", () => circleIds(B), (ids) => (!ids.includes("gif-delegates") ? null : "still visible"));
+await db.query(`insert into public.stepup_registrations (user_id, status) values ('${D}', 'submitted')`);
+await t("Step Up: submitted (unpaid) isn't enough", () => circleIds(D), (ids) => (!ids.includes("step-up") ? null : "visible"));
+await db.query(`update public.stepup_registrations set status = 'paid' where user_id = '${D}'`);
+await t("Step Up: paid participants are in", () => circleIds(D), (ids) => (ids.includes("step-up") ? null : JSON.stringify(ids)));
+await db.query(`insert into public.course_memberships (student_id, status, period_start, period_end) values ('${A}', 'active', now() - interval '40 days', now() - interval '10 days')`);
+await t("Elcourse: an expired membership gives no access (and the Circle is still off)", () => as(A, `select public.circle_member('elcourse', '${A}') m`).catch(() => ({ rows: [{ m: "denied" }] })),
+  (r) => (r.rows[0].m === "denied" ? null : JSON.stringify(r.rows)));
+await t("Elcourse eligibility follows period dates", async () => {
+  const e1 = (await db.query(`select public.programme_eligible('elcourse', '${A}') e`)).rows[0].e;
+  await db.query(`insert into public.course_memberships (student_id, status, period_start, period_end) values ('${A}', 'active', now() - interval '1 day', now() + interval '29 days')`);
+  const e2 = (await db.query(`select public.programme_eligible('elcourse', '${A}') e`)).rows[0].e;
+  return [e1, e2]; }, ([e1, e2]) => (e1 === false && e2 === true ? null : JSON.stringify([e1, e2])));
+// Opportunity discussions
+const oppPost = await one(B, `select public.post_circle('opportunities', 'Anyone applying to this scholarship? Let us prepare together.', null, false, null, null, '/opportunities/old-scholarship')`);
+await t("discussions linking an opportunity are listed for it", () => one(A, `select public.community_link_discussions('/opportunities/old-scholarship')`),
+  (r) => (r.count === 1 && r.posts[0].id === oppPost && r.posts[0].author.id === B ? null : JSON.stringify(r)));
+await t("blocked authors are hidden from those discussions", () => one(C, `select public.community_link_discussions('/opportunities/old-scholarship')`),
+  (r) => (r.count === 1 ? null : JSON.stringify(r)));
+await t("non-IELSco paths return nothing", () => one(A, `select public.community_link_discussions('https://evil.test/x')`), (r) => (r === null ? null : JSON.stringify(r)));
+// Opportunity alerts
+await te("unknown alert categories are refused", () => as(A, `select public.community_set_opportunity_alerts(array['crypto'])`), /bad_category/);
+await as(A, `select public.community_set_opportunity_alerts(array['scholarship','internship'])`);
+await as(D, `select public.community_set_opportunity_alerts(array['competition'])`);
+await t("existing published opportunities never alert", () => one(A, `select count(*)::int from public.community_notifications_list() where reason = 'opportunity'`), (n) => (n === 0 ? null : String(n)));
+await sql(`insert into public.opportunities (slug, title, organizer, category, status, summary, official_url) values ('new-scholarship', 'New Scholarship', 'Uni', 'scholarship', 'draft', 'A test scholarship summary', 'https://x.test'), ('new-internship', 'New Internship', 'Co', 'internship', 'draft', 'A test internship summary', 'https://x.test'), ('expired-sch', 'Expired', 'Uni', 'scholarship', 'draft', 'A test expired summary', 'https://x.test')`);
+await sql(`update public.opportunities set deadline = current_date - 1 where slug = 'expired-sch'`);
+await sql(`update public.opportunities set status = 'published' where slug in ('new-scholarship', 'new-internship', 'expired-sch')`);
+await t("opted-in members get one alert per channel; others none; past deadlines skipped", async () => [
+  (await as(A, `select reason, count, opportunity, channel from public.community_notifications_list() where reason = 'opportunity' order by channel->>'name'`)).rows,
+  await one(D, `select count(*)::int from public.community_notifications_list() where reason = 'opportunity'`),
+  await one(B, `select count(*)::int from public.community_notifications_list() where reason = 'opportunity'`)],
+  ([a, d, b]) => (a.length === 2 && a.every((r) => r.count === 1) && a.some((r) => r.opportunity.slug === "new-internship") && d === 0 && b === 0 ? null : JSON.stringify([a, d, b])));
+await t("re-publishing doesn't alert twice", async () => {
+  await sql(`update public.opportunities set status = 'archived' where slug = 'new-scholarship'`);
+  await sql(`update public.opportunities set status = 'published' where slug = 'new-scholarship'`);
+  return one(A, `select sum(count)::int from public.community_notifications_list() where reason = 'opportunity'`); }, (n) => (n === 2 ? null : String(n)));
+await t("a second scholarship groups into the same unread alert", async () => {
+  await sql(`insert into public.opportunities (slug, title, organizer, category, status, summary, official_url) values ('another-sch', 'Another', 'Uni', 'scholarship', 'published', 'A test scholarship summary', 'https://x.test')`);
+  return (await as(A, `select count, opportunity->>'slug' s from public.community_notifications_list() where reason = 'opportunity' and channel->>'name' like 'Scholarships%'`)).rows; },
+  (r) => (r.length === 1 && r[0].count === 2 && r[0].s === "another-sch" ? null : JSON.stringify(r)));
+await t("alerts for unpublished opportunities disappear from list and count", async () => {
+  await sql(`update public.opportunities set status = 'archived' where slug = 'new-internship'`);
+  return [await one(A, `select count(*)::int from public.community_notifications_list() where reason = 'opportunity'`), (await one(A, `select public.community_summary()`)).notifications]; },
+  ([n, s]) => (n === 1 && s >= 1 ? null : JSON.stringify([n, s])));
+await te("members cannot read the alert log", () => as(A, `select * from public.community_opportunity_alerts`), /permission denied/);
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
