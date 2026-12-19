@@ -65,7 +65,7 @@ export interface MyRecords {
   incomingIntros: number;
   unread: number;
   /** Community: unread mentions/replies and unread channel posts in joined Circles (community_summary). */
-  community?: { notifications: number; unread: number };
+  community?: { notifications: number; unread: number; sound?: "on" | "off" | null };
   roomsHosted: number;
   bookmarks: number;
   gaps: string[];
@@ -189,7 +189,7 @@ export async function loadMyRecords(supabase: SupabaseClient, userId: string, no
     connections: summary?.connections ?? 0,
     incomingIntros: summary?.incoming ?? 0,
     unread: summary?.unread ?? 0,
-    community: { notifications: community?.notifications ?? 0, unread: community?.unread ?? 0 },
+    community: { notifications: community?.notifications ?? 0, unread: community?.unread ?? 0, sound: community?.sound ?? null },
     roomsHosted: hostedRooms.filter((r) => r.status !== "cancelled").length,
     bookmarks,
     gaps,

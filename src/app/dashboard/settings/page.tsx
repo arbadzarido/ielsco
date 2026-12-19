@@ -5,8 +5,9 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { ArrowRight, CheckCircle2, Eye, EyeOff, GraduationCap, IdCard, Languages, LogOut, Mail, Shield, UserRound, Volume2 } from "lucide-react";
-import { setMotionPref, setSoundEnabled, useFeedbackPrefs } from "@/lib/feedback/preferences";
+import { setMotionPref, useFeedbackPrefs } from "@/lib/feedback/preferences";
 import { play } from "@/lib/feedback/sound";
+import { CommunityIdentitySettings, saveSoundChoice } from "@/components/community/Identity";
 import { DashboardPage } from "@/components/dashboard/DashboardPage";
 import { PageHeader } from "@/components/dashboard/PageStates";
 import { btnPrimary, btnSecondary, cardGloss, focusRing, inputClass, labelClass } from "@/components/dashboard/ui";
@@ -211,7 +212,11 @@ function SettingsView({ user, supabase }: { user: User; supabase: SupabaseClient
           <div className="mt-4"><StatusLine status={tzStatus} testId="settings-timezone-status" /></div>
         </Section>
 
-        <FeedbackSection />
+        <FeedbackSection supabase={supabase} />
+
+        <Section id="community-profile" icon={<IdCard size={22} />} title="Community profile" description="Your roles, membership and badges, and what other members can see.">
+          <CommunityIdentitySettings supabase={supabase} />
+        </Section>
 
         {mkt !== null && <Section id="email" icon={<Mail size={22} />} title="Email preferences">
           <label className="flex cursor-pointer items-start gap-3" data-testid="settings-marketing">
@@ -259,16 +264,16 @@ function SettingsView({ user, supabase }: { user: User; supabase: SupabaseClient
 }
 
 // Sound and motion for this device (lib/feedback/preferences.ts). Sound starts off; calm mode stops decorative animation.
-function FeedbackSection() {
+function FeedbackSection({ supabase }: { supabase: SupabaseClient }) {
   const prefs = useFeedbackPrefs();
   return (
-    <Section id="feedback" icon={<Volume2 size={22} />} title="Sound & motion" description="Saved on this device.">
+    <Section id="feedback" icon={<Volume2 size={22} />} title="Sound & motion" description="Sound is saved to your account; motion on this device.">
       <div className="space-y-4">
         <label className="flex cursor-pointer items-start gap-3" data-testid="settings-sound">
-          <input type="checkbox" checked={prefs.sound} onChange={(e) => { setSoundEnabled(e.target.checked); if (e.target.checked) play("achievement", true); }} className="mt-1 h-5 w-5 shrink-0 accent-[#2F4157]" />
+          <input type="checkbox" checked={prefs.sound} onChange={(e) => { void saveSoundChoice(supabase, e.target.checked); if (e.target.checked) play("achievement", true); }} className="mt-1 h-5 w-5 shrink-0 accent-[#2F4157]" />
           <span>
-            <span className="block font-semibold">Play sounds for achievements and streaks</span>
-            <span className="block text-base text-[#2F4157]/60">Short, quiet sounds. Off by default.</span>
+            <span className="block font-semibold">Play sounds</span>
+            <span className="block text-base text-[#2F4157]/60">Short, quiet sounds for achievements, streaks, new mentions and sent messages. Every sound also has a visual sign. Off by default; saved to your account.</span>
           </span>
         </label>
         <label className="flex cursor-pointer items-start gap-3" data-testid="settings-motion">

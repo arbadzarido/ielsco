@@ -46,7 +46,7 @@ export function Composer({ supabase, circles, circle: fixedCircle, channel: fixe
     setBusy(true); setError(null);
     try {
       await communityApi.post(supabase, { circle, body, channel, mentions: activeMentions(body, picked), link: linkPath, pin });
-      play("tap"); track("circle_posted", { reply: false, prompt: pin, circle, link: !!linkPath });
+      play("message"); track("circle_posted", { reply: false, prompt: pin, circle, link: !!linkPath });
       setBody(""); setPicked([]); setLink(""); setShowLink(false); setPin(false);
       onPosted();
     } catch (err) { setError((err as Error).message); } finally { setBusy(false); }

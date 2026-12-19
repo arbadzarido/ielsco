@@ -1,5 +1,6 @@
 "use client";
 
+import { IdentityPanel } from "@/components/community/Identity";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -106,6 +107,7 @@ export function PersonView(ctx: DashboardCtx & { id: string }) {
                 <SafetyMenu supabase={ctx.supabase} person={p} context="profile" onBlocked={() => router.push("/dashboard/connect/discover")} />
               </div>
               {p.bio && <p className="text-base text-[#2F4157]/80">{p.bio}</p>}
+              <IdentityPanel supabase={ctx.supabase} userId={p.id} />
               <Row title="Speaks" items={labels("language", p.languages_spoken)} />
               <Row title="Practising" items={labels("language", p.languages_learning)} />
               {p.english_level && <p className="text-base"><span className="font-semibold">English level:</span> {p.english_level} <span className="text-[#2F4157]/50">(self-reported)</span></p>}

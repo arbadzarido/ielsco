@@ -4,11 +4,13 @@
 // (lib/feedback/preferences.ts), only after a user gesture has unlocked audio, and quietly (peak gain 0.08).
 import { soundEnabled } from "./preferences";
 
-export type Cue = "tap" | "xp" | "achievement" | "level" | "streak";
+export type Cue = "tap" | "xp" | "achievement" | "level" | "streak" | "mention" | "message";
 
 // Notes as [frequency Hz, start s, length s]. Bright, short and in one key (C major) so cues sit together.
 const CUES: Record<Cue, [number, number, number][]> = {
   tap: [[880, 0, 0.05]],
+  message: [[659, 0, 0.05], [988, 0.04, 0.07]],
+  mention: [[1047, 0, 0.07], [784, 0.08, 0.1]],
   xp: [[784, 0, 0.08], [1047, 0.07, 0.12]],
   streak: [[659, 0, 0.09], [784, 0.08, 0.09], [988, 0.16, 0.16]],
   achievement: [[523, 0, 0.1], [659, 0.09, 0.1], [784, 0.18, 0.1], [1047, 0.27, 0.28]],

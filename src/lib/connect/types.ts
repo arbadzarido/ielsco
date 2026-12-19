@@ -210,7 +210,21 @@ export interface Circle {
   unread?: number;
 }
 
-export interface CircleAuthor { id: string; display_name: string; avatar_url: string | null }
+export interface CircleAuthor { id: string; display_name: string; avatar_url: string | null; roles?: string[]; tier?: string | null }
+
+export interface IdentityRole { code: string; title: string; authority: boolean; scope: string | null }
+export interface IdentityBadge { code: string; title: string; description: string; icon: string; earned_at: string; featured: boolean }
+export interface IdentityPrefs { show_roles: boolean; show_tier: boolean; show_badges: boolean; featured_badges: string[]; sound: "on" | "off" | null }
+/** community_identity(): what a viewer may see. Self also gets prefs, benefits and whether tiers are switched on. */
+export interface CommunityIdentity {
+  me: boolean;
+  roles: IdentityRole[];
+  tier: string | null;
+  badges: IdentityBadge[];
+  tier_feature_on?: boolean;
+  benefits?: { speaking_club_per_month: number | null; mentoring_per_month: number | null; ends_at: string } | null;
+  prefs?: IdentityPrefs;
+}
 
 export interface Reaction { emoji: string; count: number; mine: boolean }
 export const REACTION_EMOJI = ["👍", "❤️", "😂", "🎉", "🙌", "💡"] as const;
@@ -261,7 +275,7 @@ export interface CommunityNotification {
   chat_id: string | null;
   snippet: string | null;
 }
-export interface CommunitySummary { ready: boolean; notifications: number; unread: number }
+export interface CommunitySummary { ready: boolean; notifications: number; unread: number; sound?: "on" | "off" | null }
 export interface CommunityPrefs { notify_mentions: boolean; notify_replies: boolean; notify_following: boolean }
 
 export interface CirclePost {

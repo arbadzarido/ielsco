@@ -104,7 +104,9 @@ Plain and short, one message per channel, spread over several days so the server
 **D. #polls** (only after D2 is approved)
 > Planning a weekly voice hangout. Which time works best for you (WIB)? 🅰️ Fri 19:00 · 🅱️ Sat 10:00 · 🅲 Sun 19:00. Nothing is scheduled yet; I'll confirm once we know who's in.
 
-## 6. Identity, membership tiers and badges (Phase 2 design)
+## 6. Identity, membership tiers and badges (Phase 2: built 19 Dec 2026, migration 20270117000000)
+
+Status: roles, the role history, badges, profile display choices and sounds are live. Membership identity is built but **off** until the Founder approves the names in Company OS → Community safety (D5).
 
 Three separate concepts, never merged:
 
@@ -119,7 +121,7 @@ Three separate concepts, never merged:
    - Shown on profiles only if the member opts in. Billing details are never shown.
 3. **Badges** (earned from verifiable activity).
    - Reuse the #127 achievements engine (server-side XP and achievements).
-   - Planned community badges: First Post, Helpful (10 reactions received across 5+ posts), Connector (5 accepted connections), Opportunity Sharer (3 posts linking IELSco opportunities), Programme Alumni (completion records).
+   - Community badges built: Conversation starter (first discussion), Helpful (reactions from 5 different members across 5 posts or replies; own reactions don't count), Opportunity sharer (3 discussions linking IELSco opportunities). Connector already existed. A Programme Alumni badge is not built: there is no reliable programme-completion record yet, so use the Alumni role instead.
    - Each badge has published criteria and a stored award date. There are no leaderboards.
 
 **Sounds** (Phase 2): extend `src/lib/feedback/sound.ts`. It already has a global mute and plays only after a user gesture. Planned additions:

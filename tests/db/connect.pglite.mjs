@@ -421,5 +421,74 @@ await t("feed sorts by newest post or by latest activity", async () => { await a
   return [await as(NEW, `select id from public.community_feed(null, null, null, 5, 'new')`), await as(NEW, `select id from public.community_feed(null, null, null, 5, 'active')`)]; },
   ([n, a]) => (n.rows[0]?.id !== p1 && a.rows[0]?.id === p1 ? null : JSON.stringify([n.rows, a.rows])));
 
+// ── Community identity: roles, membership identity, badges, privacy (20270117000000) ────────────────────────────────
+await sql(`alter table public.users add column if not exists timezone text;
+  create table if not exists public.elco_benefit_grants (id uuid primary key default gen_random_uuid(), ielsco_user_id uuid, elco_user_id uuid, tier text, status text,
+    starts_at timestamptz, ends_at timestamptz, speaking_club_per_month int, mentoring_per_month int);
+  create or replace function public.elco_benefit_now(p_user uuid) returns table (tier text, speaking_club_per_month int, mentoring_per_month int, ends_at timestamptz, unlimited_speaking boolean)
+  language sql stable security definer set search_path = '' as $f$
+    select g.tier, g.speaking_club_per_month, g.mentoring_per_month, g.ends_at, g.speaking_club_per_month is null from public.elco_benefit_grants g
+     where g.ielsco_user_id = p_user and g.status = 'active' and g.starts_at <= now() and g.ends_at > now() order by (g.tier = 'pro') desc, g.ends_at desc limit 1 $f$;`); // stub of 20261105000000
+await db.exec(readFileSync(join(dir, "20270112000000_progress_xp_streaks.sql"), "utf8"));
+const idMig = readFileSync(join(dir, "20270117000000_community_identity.sql"), "utf8");
+await db.exec(idMig); await db.exec(idMig);
+ok("identity migration applies twice");
+const ident = (viewer, target) => one(viewer, `select public.community_identity(${target ? `'${target}'` : "null"})`);
+await t("existing posts earn Conversation starter on migration", () => ident(A), (r) => (r.badges.some((b) => b.code === "community_first") ? null : JSON.stringify(r.badges)));
+const chOpp = (await db.query(`select id from public.circle_channels where circle_id = 'opportunities' and slug = 'general'`)).rows[0].id;
+const bPosts = [];
+for (let i = 0; i < 5; i++) bPosts.push((await db.query(`insert into public.circle_posts (circle_id, author_id, body, channel_id) values ('opportunities', '${B}', 'Helpful tip number ${i} for everyone here', '${chOpp}') returning id`)).rows[0].id);
+const react = (u, target) => db.query(`insert into public.community_reactions (kind, target_id, user_id, emoji) values ('post', $1, $2, '👍') on conflict do nothing`, [target, u]);
+for (const [i, u] of [A, D, NEW, ADMIN].entries()) await react(u, bPosts[i]);
+await react(B, bPosts[4]); // own reaction never counts
+await t("Helpful needs 5 different members (own reactions don't count)", () => ident(B), (r) => (!r.badges.some((b) => b.code === "community_helpful") ? null : "awarded early"));
+await db.query(`insert into auth.users (id, email) values ('77777777-7777-7777-7777-777777777777', 'e@x.test') on conflict do nothing`);
+await react("77777777-7777-7777-7777-777777777777", bPosts[4]);
+await t("Helpful is earned from 5 members across 5 posts", () => ident(B), (r) => (r.badges.some((b) => b.code === "community_helpful" && b.earned_at) ? null : JSON.stringify(r.badges)));
+for (let i = 0; i < 3; i++) await db.query(`insert into public.circle_posts (circle_id, author_id, body, channel_id, link_path) values ('opportunities', '${D}', 'Look at this one ${i}', '${chOpp}', '/opportunities/x${i}')`);
+await t("Opportunity sharer after 3 posts linking opportunities", () => ident(D), (r) => (r.badges.some((b) => b.code === "community_sharer") ? null : JSON.stringify(r.badges)));
+await te("members cannot award badges themselves", () => as(D, `insert into public.progress_achievements (user_id, code) values ('${D}', 'community_helpful')`), /permission denied/);
+// Roles
+await te("members cannot grant roles", () => as(A, `select public.os_grant_community_role('${A}', 'mentor', null, 'self promotion')`), /not_allowed/);
+await te("a note is required", () => as(ADMIN, `select public.os_grant_community_role('${B}', 'circle_moderator', 'opportunities', '')`), /note_required/);
+const roleId = await one(ADMIN, `select public.os_grant_community_role('${B}', 'circle_moderator', 'opportunities', 'Team decision 19 Dec')`);
+await te("the same active role can't be granted twice", () => as(ADMIN, `select public.os_grant_community_role('${B}', 'circle_moderator', 'opportunities', 'again please')`), /already_has_role/);
+await te("site admins cannot grant Founder-only roles", () => as(ADMIN, `select public.os_grant_community_role('${B}', 'community_leader', null, 'promote')`), /founder_only/);
+await t("the Founder can grant Founder-only roles", () => one(NEW, `select public.os_grant_community_role('${D}', 'community_leader', null, 'Leads the community team')`), (v) => (v ? null : "no id"));
+await t("roles show on the author chip in the feed", () => as(A, `select author from public.community_feed('opportunities') where (author->>'id') = '${B}' limit 1`),
+  (r) => (JSON.stringify(r.rows[0]?.author.roles) === '["Circle Moderator"]' ? null : JSON.stringify(r.rows)));
+await t("a member can hide roles from others but still sees them", async () => {
+  await as(B, `select public.community_set_identity_prefs(false, false, true, '{}')`);
+  return [await ident(A, B), await ident(B)]; }, ([other, self]) => (other.roles.length === 0 && self.roles.length === 1 ? null : JSON.stringify([other.roles, self.roles])));
+await as(B, `select public.community_set_identity_prefs(true, false, true, '{}')`);
+await t("revoking needs a note and is recorded", async () => {
+  await as(ADMIN, `select public.os_revoke_community_role('${roleId}', 'Stepped back')`);
+  return [await ident(A, B), await one(ADMIN, `select public.os_community_roles()`)]; },
+  ([other, os]) => (other.roles.length === 0 && os.history.filter((h) => h.role_code === "circle_moderator").map((h) => h.action).join() === "revoke,grant" ? null : JSON.stringify([other.roles, os.history])));
+await te("members cannot read the role tables", () => as(A, `select * from public.member_community_roles`), /permission denied/);
+await te("members cannot read the role history", () => as(A, `select * from public.community_role_events`), /permission denied/);
+await te("members cannot open the OS role page", () => as(A, `select public.os_community_roles()`), /not_allowed/);
+// Membership identity (from Elco grants, never the Elco plan name)
+await sql(`insert into public.elco_benefit_grants (ielsco_user_id, tier, status, starts_at, ends_at, speaking_club_per_month, mentoring_per_month) values
+  ('${B}', 'pro', 'active', now() - interval '1 day', now() + interval '20 days', 4, 1),
+  ('${D}', 'starter', 'refunded', now() - interval '1 day', now() + interval '20 days', 2, 0),
+  ('${A}', 'starter', 'active', now() - interval '40 days', now() - interval '1 day', 2, 0)`);
+await t("hidden until the Founder switches it on (self sees benefits only)", () => ident(B), (r) => (r.tier === null && r.tier_feature_on === false && r.benefits.speaking_club_per_month === 4 ? null : JSON.stringify(r)));
+await te("site admins cannot switch membership identity on", () => as(ADMIN, `select public.os_set_membership_identity(true, 'Pathfinder', 'Trailblazer')`), /founder_only/);
+await te("Elco plan names are refused", () => as(NEW, `select public.os_set_membership_identity(true, 'Starter', 'Trailblazer')`), /use_ielsco_names/);
+await as(NEW, `select public.os_set_membership_identity(true, 'Pathfinder', 'Trailblazer')`);
+await t("switched on: the member sees their IELSco tier", () => ident(B), (r) => (r.tier === "Trailblazer" ? null : JSON.stringify(r)));
+await t("others don't see it until the member opts in", () => ident(A, B), (r) => (r.tier === null ? null : JSON.stringify(r)));
+await t("after opting in others see the IELSco name, never the Elco plan", async () => {
+  await as(B, `select public.community_set_identity_prefs(true, true, true, '{}')`);
+  return [await ident(A, B), (await as(A, `select author from public.community_feed('opportunities') where (author->>'id') = '${B}' limit 1`)).rows[0].author]; },
+  ([r, chip]) => (r.tier === "Trailblazer" && chip.tier === "Trailblazer" && !/"(pro|starter)"/i.test(JSON.stringify([r, chip])) ? null : JSON.stringify([r, chip])));
+await t("refunded and expired grants give no tier", async () => [await ident(D), await ident(A)], ([d, a]) => (d.tier === null && a.tier === null && d.benefits === null ? null : JSON.stringify([d.tier, a.tier, d.benefits])));
+await t("other members never see benefit details", () => ident(A, B), (r) => (r.benefits === undefined && r.prefs === undefined ? null : JSON.stringify(r)));
+await t("blocked members see nothing", () => ident(C, A), (r) => (r === null ? null : JSON.stringify(r)));
+await t("only earned badges can be featured", async () => (await as(D, `select public.community_set_identity_prefs(true, false, true, array['community_sharer','level_10'])`)).rows[0],
+  (r) => { const v = Object.values(r)[0]; return JSON.stringify(v.prefs.featured_badges) === '["community_sharer"]' && v.badges[0].code === "community_sharer" ? null : JSON.stringify(v.prefs); });
+await te("members cannot read community settings", () => as(A, `select * from public.community_settings`), /permission denied/);
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
