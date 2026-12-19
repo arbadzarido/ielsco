@@ -1,7 +1,9 @@
-import { redirect } from "next/navigation";
+"use client";
 
-// The separate community dashboard was retired: Circle is IELSco's community (sessions, check-ins, member stories).
-// Kept as a redirect so old links and bookmarks keep working. No community data was removed.
-export default function LegacyCommunityRedirect() {
-  redirect("/dashboard/circle");
+import { Suspense } from "react";
+import { DashboardPage } from "@/components/dashboard/DashboardPage";
+import { CommunityFeed } from "@/components/community/CommunityFeed";
+
+export default function Page() {
+  return <Suspense><DashboardPage>{(ctx) => <CommunityFeed {...ctx} />}</DashboardPage></Suspense>;
 }

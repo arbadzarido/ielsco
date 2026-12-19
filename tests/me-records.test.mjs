@@ -118,3 +118,12 @@ test("stamps exist only for real, past records and carry the same rules as the b
   assert.equal(stamps.find((s) => s.id === "room-hosted").label, "Hosted");
   assert.equal(buildStamps({ ...r, elco: { ...r.elco, linked_at: null } }).some((s) => s.group === "elco"), false);
 });
+
+test("community mentions and replies become one Community notification", () => {
+  assert.equal(buildNotifications({ ...empty(), community: { notifications: 0, unread: 4 } }, NOW).length, 0);
+  const items = buildNotifications({ ...empty(), community: { notifications: 3, unread: 4 } }, NOW);
+  assert.equal(items.length, 1);
+  assert.equal(items[0].category, "community");
+  assert.equal(items[0].href, "/dashboard/community?view=notifications");
+  assert.match(items[0].title, /^3 new community updates$/);
+});

@@ -102,23 +102,23 @@ export function PrimaryItem({ section, onClick, testPrefix = "nav" }: { section:
   );
 }
 
-// A group's pages as rows; the Inbox row carries the unread count.
-export function sectionLeaves(section: Section, unread = 0): Leaf[] {
-  return (section.children ?? []).map((c) => ({ ...c, count: c.id === "inbox" ? unread : undefined }));
+// A group's pages as rows; the Inbox row carries the unread count, the Feed row the community count.
+export function sectionLeaves(section: Section, unread = 0, community = 0): Leaf[] {
+  return (section.children ?? []).map((c) => ({ ...c, count: c.id === "inbox" ? unread : c.id === "community-feed" ? community : undefined }));
 }
 
 export function NavLinks({ onNavigate, testPrefix = "nav" }: { onNavigate?: () => void; testPrefix?: string }) {
   const path = usePathname();
   const { t } = useI18n();
   const { isAdmin } = useStoryAdmin();
-  const { unread } = useHeaderCounts();
+  const { unread, community } = useHeaderCounts();
   const [home, ...groups] = SECTIONS;
   return (
     <>
       <PrimaryItem section={home} onClick={onNavigate} testPrefix={testPrefix} />
       <Divider />
       {groups.map((s) => s.children?.length
-        ? <NavGroup key={s.id} id={s.id} label={t(s.key)} icon={s.icon} items={sectionLeaves(s, unread)} inside={isItemActive(s, path)} onClick={onNavigate} testPrefix={testPrefix} />
+        ? <NavGroup key={s.id} id={s.id} label={t(s.key)} icon={s.icon} items={sectionLeaves(s, unread, community)} inside={isItemActive(s, path)} onClick={onNavigate} testPrefix={testPrefix} />
         : <PrimaryItem key={s.id} section={s} onClick={onNavigate} testPrefix={testPrefix} />)}
       {isAdmin && (
         <>

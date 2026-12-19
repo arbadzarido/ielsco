@@ -6,7 +6,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { eventsData } from "@/data/events";
 import { CIRCLE_ACTIVITIES, CIRCLE_COHORT } from "@/data/dashboard/circle";
-import { connectApi, circlesApi, isUnavailable } from "@/lib/connect/api";
+import { connectApi, circlesApi, communityApi, isUnavailable } from "@/lib/connect/api";
 import { isMissingRelation } from "@/lib/dashboard/profile";
 import { generateSlug } from "@/utils/slug";
 
@@ -64,6 +64,8 @@ export interface MyRecords {
   connections: number;
   incomingIntros: number;
   unread: number;
+  /** Community: unread mentions/replies and unread channel posts in joined Circles (community_summary). */
+  community?: { notifications: number; unread: number };
   roomsHosted: number;
   bookmarks: number;
   gaps: string[];
@@ -97,7 +99,7 @@ export async function loadMyRecords(supabase: SupabaseClient, userId: string, no
   const gaps: string[] = [];
   const today = parseEventDay(now.toISOString().slice(0, 10));
 
-  const [regs, checkins, joinedRooms, hostedRooms, sessions, tracked, elco, circles, summary, bookmarks] = await Promise.all([
+  const [regs, checkins, joinedRooms, hostedRooms, sessions, tracked, elco, circles, summary, bookmarks, community] = await Promise.all([
     settle("Event registrations", gaps, async () =>
       rows("event_registrations", await supabase.from("event_registrations").select("event_id, attended, created_at").eq("user_id", userId)), [] as { event_id: string; attended: boolean; created_at: string }[]),
     settle("Circle check-ins", gaps, async () =>
@@ -143,6 +145,7 @@ export async function loadMyRecords(supabase: SupabaseClient, userId: string, no
       if (error) throw new Error(error.message);
       return count ?? 0;
     }, 0),
+    settle("Community", gaps, () => communityApi.summary(supabase), null),
   ]);
 
   const activities: MyActivity[] = [];
@@ -186,6 +189,7 @@ export async function loadMyRecords(supabase: SupabaseClient, userId: string, no
     connections: summary?.connections ?? 0,
     incomingIntros: summary?.incoming ?? 0,
     unread: summary?.unread ?? 0,
+    community: { notifications: community?.notifications ?? 0, unread: community?.unread ?? 0 },
     roomsHosted: hostedRooms.filter((r) => r.status !== "cancelled").length,
     bookmarks,
     gaps,

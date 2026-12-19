@@ -206,11 +206,16 @@ export interface Circle {
   posts_7d: number;
   last_post_at: string | null;
   is_member: boolean;
+  visibility?: "open" | "members";
+  unread?: number;
 }
 
 export interface CircleAuthor { id: string; display_name: string; avatar_url: string | null }
 
-export interface CircleReply { id: string; body: string; created_at: string; mine: boolean; author: CircleAuthor }
+export interface Reaction { emoji: string; count: number; mine: boolean }
+export const REACTION_EMOJI = ["👍", "❤️", "😂", "🎉", "🙌", "💡"] as const;
+
+export interface CircleReply { id: string; body: string; created_at: string; mine: boolean; author: CircleAuthor; reactions?: Reaction[] }
 
 export interface CircleChatMessage {
   id: string;
@@ -218,7 +223,46 @@ export interface CircleChatMessage {
   body: string;
   created_at: string;
   mine: boolean;
+  channel_id?: string;
+  reactions?: Reaction[];
 }
+
+export interface CircleChannel { id: string; slug: string; name: string; topic: string | null; sort: number; unread: number }
+
+/** One discussion in the community feed (community_feed / community_thread). */
+export interface FeedPost {
+  id: string;
+  circle: { id: string; name: string; color: CircleColor };
+  channel: { id: string; slug: string; name: string } | null;
+  author: CircleAuthor;
+  body: string;
+  link_path: string | null;
+  is_prompt: boolean;
+  created_at: string;
+  last_activity_at?: string;
+  reply_count?: number;
+  mine: boolean;
+  following: boolean;
+  reactions: Reaction[];
+  latest_replies?: CircleReply[];
+  replies?: CircleReply[];
+}
+
+export interface CommunityNotification {
+  id: string;
+  reason: "mention" | "reply" | "thread";
+  count: number;
+  created_at: string;
+  read_at: string | null;
+  actor: CircleAuthor | null;
+  circle: { id: string; name: string };
+  channel: { id: string; name: string } | null;
+  post_id: string | null;
+  chat_id: string | null;
+  snippet: string | null;
+}
+export interface CommunitySummary { ready: boolean; notifications: number; unread: number }
+export interface CommunityPrefs { notify_mentions: boolean; notify_replies: boolean; notify_following: boolean }
 
 export interface CirclePost {
   id: string;

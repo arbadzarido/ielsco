@@ -83,6 +83,66 @@ export default function CommunitySafetyPage() {
           ))}
         </ul>
       )}
+      {!denied && <Channels />}
     </div>
+  );
+}
+
+type Channel = { id: string; circle_id: string; circle_name: string; slug: string; name: string; topic: string | null; sort: number; status: "active" | "archived"; posts: number; chats: number };
+
+// Circle channels (19 Dec 2026, PRJ-0042). Archiving hides a channel from members but keeps every post and message;
+// nothing here deletes content. Each Circle's General channel can't be archived.
+function Channels() {
+  const { supabase } = useOsMe();
+  const q = useQuery<Channel[]>((s) => s.rpc("os_circle_channels"), []);
+  const [draft, setDraft] = useState<Record<string, Partial<Channel>>>({});
+  const [adding, setAdding] = useState({ circle: "", name: "", topic: "" });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const circles = [...new Map((q.data ?? []).map((c) => [c.circle_id, c.circle_name])).entries()];
+
+  const save = async (id: string | null, circle: string, name: string, topic: string | null, sort: number, status: string) => {
+    setBusy(true); setErr(null);
+    const { error } = await supabase.rpc("os_save_circle_channel", { p_id: id, p_circle: circle, p_name: name, p_topic: topic || null, p_sort: sort, p_status: status });
+    if (error) setErr(friendlyError(error.message)); else { setDraft({}); q.reload(); }
+    setBusy(false);
+  };
+
+  if (q.loading && !q.data) return <Loading />;
+  if (q.error) return null;
+  return (
+    <section className="mt-10 space-y-3" data-testid="os-channels">
+      <h2 className="text-lg font-semibold">Circle channels</h2>
+      <p className={cn("text-sm", muted)}>Channels organise each Circle&apos;s discussion and chat. Archive a channel to hide it from members; its posts and messages are kept.</p>
+      <ErrorLine message={err} />
+      {circles.map(([cid, cname]) => (
+        <div key={cid} className={cn(panel, "p-4")}>
+          <h3 className="mb-2 font-semibold">{cname}</h3>
+          <ul className="divide-y divide-[#EEF1F5]">
+            {(q.data ?? []).filter((c) => c.circle_id === cid).map((c) => {
+              const d = { ...c, ...draft[c.id] };
+              const dirty = !!draft[c.id];
+              return (
+                <li key={c.id} className="flex flex-wrap items-center gap-2 py-2">
+                  <input aria-label="Channel name" className={cn(input, "w-48")} value={d.name} maxLength={40} onChange={(e) => setDraft({ ...draft, [c.id]: { ...draft[c.id], name: e.target.value } })} />
+                  <input aria-label="Topic" className={cn(input, "min-w-[200px] flex-1")} value={d.topic ?? ""} maxLength={200} placeholder="Topic" onChange={(e) => setDraft({ ...draft, [c.id]: { ...draft[c.id], topic: e.target.value } })} />
+                  <input aria-label="Order" type="number" className={cn(input, "w-20")} value={d.sort} onChange={(e) => setDraft({ ...draft, [c.id]: { ...draft[c.id], sort: Number(e.target.value) } })} />
+                  <span className={cn("text-xs", muted)}>{c.posts} posts · {c.chats} messages</span>
+                  {c.status === "archived" && <Badge tone="neutral">Archived</Badge>}
+                  {dirty && <button type="button" className={btnPrimary} disabled={busy || (d.name ?? "").trim().length < 2} onClick={() => save(c.id, cid, d.name!, d.topic ?? null, d.sort!, c.status)}>Save</button>}
+                  {c.slug !== "general" && <button type="button" className={btn} disabled={busy} onClick={() => save(c.id, cid, c.name, c.topic, c.sort, c.status === "active" ? "archived" : "active")}>{c.status === "active" ? "Archive" : "Restore"}</button>}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+      <form className={cn(panel, "flex flex-wrap items-end gap-2 p-4")} onSubmit={(e) => { e.preventDefault(); void save(null, adding.circle, adding.name, adding.topic, 10, "active").then(() => setAdding({ circle: "", name: "", topic: "" })); }}>
+        <Select ariaLabel="Circle" value={adding.circle} onChange={(v) => setAdding({ ...adding, circle: v })} placeholder="Circle" options={circles.map(([value, label]) => ({ value, label }))} />
+        <input aria-label="New channel name" className={cn(input, "w-48")} maxLength={40} placeholder="New channel name" value={adding.name} onChange={(e) => setAdding({ ...adding, name: e.target.value })} />
+        <input aria-label="New channel topic" className={cn(input, "min-w-[200px] flex-1")} maxLength={200} placeholder="Topic (optional)" value={adding.topic} onChange={(e) => setAdding({ ...adding, topic: e.target.value })} />
+        <button type="submit" className={btnPrimary} disabled={busy || !adding.circle || adding.name.trim().length < 2}>Add channel</button>
+      </form>
+    </section>
   );
 }

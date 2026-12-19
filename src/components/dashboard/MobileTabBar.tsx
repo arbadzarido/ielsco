@@ -27,12 +27,12 @@ export function MobileTabBar() {
   const router = useRouter();
   const { t } = useI18n();
   const { isAdmin } = useStoryAdmin();
-  const { unread } = useHeaderCounts();
+  const { unread, community } = useHeaderCounts();
   const [open, setOpen] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => setOpen(false), []);
   const byId = (id: string) => SECTIONS.find((s) => s.id === id)!;
-  const moreActive = ACCOUNT_ITEMS.some((i) => isItemActive(i, path));
+  const moreActive = ACCOUNT_ITEMS.some((i) => isItemActive(i, path)) || isItemActive(byId("social"), path);
 
   const plain = (active: boolean) => cn("flex min-h-[46px] flex-col items-center justify-center gap-[2px] rounded-[16px] text-[11px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70",
     active ? "text-white" : "text-white/65");
@@ -62,7 +62,7 @@ export function MobileTabBar() {
       <nav aria-label={t("nav.mainNav")} data-testid="mobile-tab-bar"
         className={cn(GLASS_NAVY, "fixed bottom-[calc(env(safe-area-inset-bottom)+8px)] left-[calc(env(safe-area-inset-left)+10px)] right-[calc(env(safe-area-inset-right)+10px)] z-50 mx-auto grid max-w-[512px] grid-cols-[1fr_1fr_1.3fr_1fr_1fr] items-center rounded-[24px] px-[4px] py-[4px] font-heading md:hidden")}>
         {cell("home")}
-        {cell("social")}
+        {cell("community")}
         <Link href={discover.path} data-testid="mobile-nav-discover" aria-current={discoverActive ? "page" : undefined} className={cn(plain(discoverActive), "font-semibold")}>
           <span className={cn("flex h-[28px] w-[48px] items-center justify-center rounded-full transition-colors", discoverActive ? "bg-white text-[#2F4157]" : "bg-white/[0.12] text-white")}>
             <discover.icon className="h-[21px] w-[21px]" strokeWidth={1.9} aria-hidden="true" />
@@ -76,9 +76,9 @@ export function MobileTabBar() {
       </nav>
       <BottomSheet open={open} onClose={close} title={t("nav.more")} returnFocusTo={opener} testId="mobile-more-sheet">
         <div className="mt-[4px] space-y-[16px] font-heading">
-          {["social", "discover", "events"].map((id) => {
+          {["community", "social", "discover", "events"].map((id) => {
             const s = byId(id);
-            return <NavGroup key={id} id={id} label={t(s.key)} icon={s.icon} items={sectionLeaves(s, unread)} inside={isItemActive(s, path)} onClick={close} testPrefix="drawer" />;
+            return <NavGroup key={id} id={id} label={t(s.key)} icon={s.icon} items={sectionLeaves(s, unread, community)} inside={isItemActive(s, path)} onClick={close} testPrefix="drawer" />;
           })}
           <PrimaryItem section={byId("gif")} onClick={close} testPrefix="drawer" />
           <Divider />

@@ -45,6 +45,7 @@ export function useHeaderCounts() {
     return () => window.clearInterval(id);
   }, [reload]);
 
-  if (state.s !== "ready") return { unread: 0, notifications: 0 };
-  return { unread: state.data.unread, notifications: badgeCount(buildNotifications(state.data), muted) };
+  if (state.s !== "ready") return { unread: 0, notifications: 0, community: 0 };
+  const c = state.data.community;
+  return { unread: state.data.unread, notifications: badgeCount(buildNotifications(state.data), muted), community: (c?.notifications ?? 0) + (c?.unread ?? 0) };
 }

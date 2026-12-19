@@ -33,10 +33,14 @@ await db.exec(`
 
 const all = readdirSync(dir).filter((f) => f.endsWith(".sql")).sort();
 const base = all.filter((f) => /^(20261013|20261016000000|20261017000000|20261026000000)/.test(f));
-const connect = all.filter((f) => f >= "20261028" && /_(connect_core|connect_rooms|connect_quick_match|circles|connect_optional_intro|circle_chat_moderation)\.sql$/.test(f)); // Connect migrations only; later product migrations need bases this test does not load
+const connect = all.filter((f) => f >= "20261028" && /_(connect_core|connect_rooms|connect_quick_match|circles|connect_optional_intro|circle_chat_moderation|community_feed)\.sql$/.test(f)); // Connect migrations only; later product migrations need bases this test does not load
 for (const f of [...base, ...connect]) await db.exec(readFileSync(join(dir, f), "utf8"));
 for (const f of connect) await db.exec(readFileSync(join(dir, f), "utf8"));
 ok(`migrations apply and re-run cleanly (${connect.join(", ")})`);
+{ const r = await db.query(`select string_agg(id || ':' || visibility, ',' order by sort) v from public.circles`);
+  r.rows[0].v === "global-growth:open,opportunities:open,cross-cultural:open" ? ok("the three starting Circles are open after the migration") : bad("starting Circles open", r.rows[0].v); }
+// The older checks below were written for members-only Circles; the community section switches visibility explicitly.
+await db.exec(`update public.circles set visibility = 'members'`);
 
 async function as(uid, sql, params = []) {
   await db.exec("begin");
@@ -341,6 +345,81 @@ await te("private content cannot be removed from the queue", async () => { const
 await t("dismissed reports leave the open list", async () => { const id = await one(NEW, `select id from public.os_community_reports() where context = 'message'`); await as(NEW, `select public.os_review_community_report($1, 'dismissed', 'Not a violation')`, [id]); return as(NEW, `select context from public.os_community_reports()`); },
   (r) => (r.rows.some((x) => x.context === "message") ? JSON.stringify(r.rows) : null));
 await te("unknown status is rejected", async () => { const id = (await db.query(`select id from public.connect_reports limit 1`)).rows[0].id; await as(NEW, `select public.os_review_community_report($1, 'deleted')`, [id]); }, /bad_status/);
+
+// ── Community feed, channels, reactions, mentions, notifications ────────────────────────────────────────────────────
+await t("each Circle has a general channel plus topic channels", () => db.query(`select circle_id, count(*)::int n, bool_or(slug = 'general') g from public.circle_channels group by 1 order by 1`),
+  (r) => (r.rows.length === 3 && r.rows.every((x) => x.g && x.n >= 3) ? null : JSON.stringify(r.rows)));
+await t("re-running moves posts without a channel to general and keeps staff visibility", async () => {
+  await sql(`insert into public.circle_posts (circle_id, author_id, body) values ('cross-cultural', '${B}', 'legacy post without channel')`);
+  await db.exec(readFileSync(join(dir, connect.find((f) => f.endsWith("_community_feed.sql"))), "utf8"));
+  return db.query(`select ch.slug, (select visibility from public.circles where id = 'cross-cultural') vis from public.circle_posts p join public.circle_channels ch on ch.id = p.channel_id where p.body = 'legacy post without channel'`); },
+  (r) => (r.rows[0]?.slug === "general" && r.rows[0].vis === "members" ? null : JSON.stringify(r.rows)));
+await sql(`delete from public.circle_posts where body = 'filler'; delete from public.circle_chat_messages where body = 'filler'`); // reset the rate-limit fixtures
+await sql(`update public.circles set visibility = 'open' where id = 'opportunities'`);
+const ch = Object.fromEntries((await db.query(`select circle_id || '/' || slug k, id from public.circle_channels`)).rows.map((x) => [x.k, x.id]));
+await t("anyone signed in can read an open Circle's channels", () => as(NEW, `select slug from public.list_circle_channels('opportunities')`), (r) => (r.rows.some((x) => x.slug === "internships-jobs") ? null : JSON.stringify(r.rows)));
+await te("members-only Circles stay closed to non-members", () => as(NEW, `select * from public.list_circle_channels('cross-cultural')`), /not_a_member/);
+await te("anon cannot read the feed", () => as(null, `select * from public.community_feed()`), /permission denied/);
+const p1 = await one(NEW, `select public.post_circle('opportunities', 'Anyone applying to the ASEAN internship? Happy to swap notes.', null, false, $1, null, '/opportunities/asean-internship')`, [ch["opportunities/internships-jobs"]]);
+await t("posting in an open Circle joins it", () => one(NEW, `select is_member from public.list_circles() where id = 'opportunities'`), (v) => (v === true ? null : v));
+await t("the feed shows posts from readable Circles with Circle, channel and link", () => as(NEW, `select circle, channel, link_path, mine, following from public.community_feed()`),
+  (r) => { const x = r.rows.find((y) => y.link_path === "/opportunities/asean-internship"); return x && x.circle.id === "opportunities" && x.channel.slug === "internships-jobs" && x.mine && x.following && !r.rows.some((y) => y.circle.id === "cross-cultural") ? null : JSON.stringify(r.rows); });
+await t("feed filters by channel", () => as(D, `select count(*)::int n from public.community_feed(null, $1)`, [ch["opportunities/scholarships-fellowships"]]), (r) => (r.rows[0].n === 0 ? null : r.rows[0].n));
+await te("non-members cannot post in members-only Circles", () => as(NEW, `select public.post_circle('cross-cultural', 'hello')`), /not_a_member/);
+await te("a channel from another Circle is rejected", () => as(NEW, `select public.post_circle('opportunities', 'x', null, false, $1)`, [ch["global-growth/general"]]), /channel_not_found/);
+await te("only internal IELSco links can be attached", () => as(NEW, `select public.post_circle('opportunities', 'x', null, false, null, null, 'https://evil.example')`), /bad_link/);
+await te("at most 5 mentions", () => as(NEW, `select public.post_circle('opportunities', 'x', null, false, null, array['${A}','${B}','${C}','${D}','${ADMIN}','${NEW}']::uuid[])`), /too_many_mentions/);
+await te("members-only thread is hidden from non-members", async () => { const id = (await db.query(`select id from public.circle_posts where circle_id = 'cross-cultural' and parent_id is null and removed_at is null limit 1`)).rows[0].id; await as(NEW, `select * from public.community_thread($1)`, [id]); }, /post_not_found/);
+// Mentions + replies
+await as(NEW, `select public.post_circle('opportunities', 'Thanks @Dee, what do you think?', $1, false, null, array['${D}', '${A}']::uuid[])`, [p1]);
+await t("a mention notifies people who can read the Circle", () => as(D, `select reason, post_id from public.community_notifications_list()`), (r) => (r.rows.some((x) => x.reason === "mention" && x.post_id === p1) ? null : JSON.stringify(r.rows)));
+await t("mentioning someone who can't read the Circle does nothing", async () => { await sql(`update public.circles set visibility = 'members' where id = 'opportunities'`);
+  await as(NEW, `select public.post_circle('opportunities', 'ping @Ayu', $1, false, null, array['${A}']::uuid[])`, [p1]);
+  const r = await as(A, `select count(*)::int n from public.community_notifications_list()`); await sql(`update public.circles set visibility = 'open' where id = 'opportunities'`); return r; },
+  (r) => (r.rows[0].n === 0 ? null : r.rows[0].n));
+await t("my own replies don't notify me", () => as(NEW, `select count(*)::int n from public.community_notifications_list()`), (r) => (r.rows[0].n === 0 ? null : r.rows[0].n));
+await as(D, `select public.post_circle('opportunities', 'I applied last year, the interview is in English.', $1)`, [p1]);
+await as(A, `select public.post_circle('opportunities', 'Following this one.', $1)`, [p1]);
+await t("replies to my post merge into one notification", () => as(NEW, `select reason, count from public.community_notifications_list() where read_at is null`),
+  (r) => (r.rows.length === 1 && r.rows[0].reason === "reply" && r.rows[0].count === 2 ? null : JSON.stringify(r.rows)));
+await t("people following a thread hear about new replies", () => as(D, `select reason from public.community_notifications_list() where reason = 'thread'`), (r) => (r.rows.length === 1 ? null : JSON.stringify(r.rows)));
+await t("turning off following notifications is respected", async () => { await as(D, `select public.community_set_prefs(true, true, false)`); await as(D, `select public.community_notifications_read()`);
+  await as(A, `select public.post_circle('opportunities', 'One more thought.', $1)`, [p1]); return as(D, `select count(*)::int n from public.community_notifications_list() where read_at is null`); },
+  (r) => (r.rows[0].n === 0 ? null : r.rows[0].n));
+await t("blocked people are never notified by the person they blocked", async () => {
+  await as(A, `select public.post_circle('opportunities', 'hey @Chai', null, false, null, array['${C}']::uuid[])`);
+  return as(C, `select count(*)::int n from public.community_notifications_list()`); }, (r) => (r.rows[0].n === 0 ? null : r.rows[0].n));
+await t("reading notifications clears the badge", async () => { await as(NEW, `select public.community_notifications_read()`); return one(NEW, `select public.community_summary()`); }, (s) => (s.notifications === 0 ? null : JSON.stringify(s)));
+await te("notification tables are closed to direct reads", () => as(NEW, `select * from public.community_notifications`), /permission denied/);
+// Reactions
+await t("reactions toggle on and off", async () => { const on = await one(D, `select public.toggle_reaction('post', $1, '👍')`, [p1]); const off = await one(D, `select public.toggle_reaction('post', $1, '👍')`, [p1]); return [on, off]; },
+  ([on, off]) => (on[0]?.emoji === "👍" && on[0].count === 1 && on[0].mine && off.length === 0 ? null : JSON.stringify([on, off])));
+await t("the feed shows reaction counts", async () => { await as(D, `select public.toggle_reaction('post', $1, '🎉')`, [p1]); await as(A, `select public.toggle_reaction('post', $1, '🎉')`, [p1]);
+  return as(NEW, `select reactions from public.community_feed() where id = $1`, [p1]); }, (r) => (r.rows[0].reactions[0].count === 2 && r.rows[0].reactions[0].mine === false ? null : JSON.stringify(r.rows)));
+await te("only the six emoji are allowed", () => as(D, `select public.toggle_reaction('post', $1, '💩')`, [p1]), /bad_emoji/);
+await te("no reactions on posts you can't read", async () => { const id = (await db.query(`select id from public.circle_posts where circle_id = 'cross-cultural' and removed_at is null limit 1`)).rows[0].id; await as(NEW, `select public.toggle_reaction('post', $1, '👍')`, [id]); }, /post_not_found/);
+await te("no reactions across a block", async () => { const id = (await db.query(`select id from public.circle_posts where author_id = '${A}' and removed_at is null and circle_id = 'opportunities' limit 1`)).rows[0].id; await as(C, `select public.toggle_reaction('post', $1, '👍')`, [id]); }, /post_not_found|passport/);
+// Unread + chat channels
+await t("unread counts per channel, cleared when read", async () => {
+  const before = (await as(D, `select unread from public.list_circle_channels('opportunities') where slug = 'internships-jobs'`)).rows[0].unread;
+  await as(D, `select public.mark_channel_read($1)`, [ch["opportunities/internships-jobs"]]);
+  const after = (await as(D, `select unread from public.list_circle_channels('opportunities') where slug = 'internships-jobs'`)).rows[0].unread;
+  return [before, after]; }, ([b, a]) => (b >= 1 && a === 0 ? null : JSON.stringify([b, a])));
+await t("chat is per channel and mentions notify", async () => {
+  await as(NEW, `select public.send_circle_chat('opportunities', 'Who is in for a CV review call? @Dee', $1, array['${D}']::uuid[])`, [ch["opportunities/internships-jobs"]]);
+  return [await as(D, `select body from public.list_circle_chat('opportunities', null, $1)`, [ch["opportunities/internships-jobs"]]), await as(D, `select count(*)::int n from public.list_circle_chat('opportunities')`), await as(D, `select reason, chat_id from public.community_notifications_list() where read_at is null`)]; },
+  ([a, g, n]) => (a.rows.length === 1 && g.rows[0].n === 0 && n.rows.some((x) => x.reason === "mention" && x.chat_id) ? null : JSON.stringify([a.rows, g.rows, n.rows])));
+await t("mention search lists Circle members and connections only", () => as(NEW, `select display_name from public.community_mention_search('opportunities', '')`),
+  (r) => (r.rows.some((x) => x.display_name === "Dee (hidden)") && !r.rows.some((x) => x.display_name === "Chai") ? null : JSON.stringify(r.rows)));
+// Company OS channel management
+await te("members cannot manage channels", () => as(A, `select public.os_save_circle_channel(null, 'global-growth', 'Spam', null, 1, 'active')`), /not_allowed/);
+await t("the Founder adds a channel from Company OS", async () => { await as(NEW, `select public.os_save_circle_channel(null, 'global-growth', 'Wins & Showcase', 'Share what you achieved', 5, 'active')`); return db.query(`select slug from public.circle_channels where circle_id = 'global-growth'`); },
+  (r) => (r.rows.some((x) => x.slug === "wins-showcase") ? null : JSON.stringify(r.rows)));
+await t("the general channel can't be archived", async () => { await as(NEW, `select public.os_save_circle_channel($1, 'global-growth', 'General', null, 0, 'archived')`, [ch["global-growth/general"]]); return db.query(`select status from public.circle_channels where id = $1`, [ch["global-growth/general"]]); },
+  (r) => (r.rows[0].status === "active" ? null : r.rows[0].status));
+await t("feed sorts by newest post or by latest activity", async () => { await as(NEW, `select public.post_circle('opportunities', 'Bumping this with an update.', $1)`, [p1]);
+  return [await as(NEW, `select id from public.community_feed(null, null, null, 5, 'new')`), await as(NEW, `select id from public.community_feed(null, null, null, 5, 'active')`)]; },
+  ([n, a]) => (n.rows[0]?.id !== p1 && a.rows[0]?.id === p1 ? null : JSON.stringify([n.rows, a.rows])));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

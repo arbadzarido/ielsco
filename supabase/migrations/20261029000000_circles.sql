@@ -80,6 +80,8 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke all on function public.circle_member(text, uuid) from public, anon, authenticated;
 
+-- Dropped first so a re-run after 20270116000000_community_feed.sql (which widens the result) still applies.
+drop function if exists public.list_circles();
 create or replace function public.list_circles() returns table (
   id text, name text, tagline text, description text, color text, room_categories text[], members int, posts_7d int,
   last_post_at timestamptz, is_member boolean
