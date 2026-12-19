@@ -29,7 +29,7 @@ function RequestCard({ ctx, r, onChange }: { ctx: DashboardCtx; r: IntroRequest;
     <div data-testid={`request-${r.id}`} className="space-y-0">
       <PersonCard person={person} compact footer={
         <div className="w-full space-y-3">
-          <blockquote className="whitespace-pre-line rounded-xl bg-[#F7F8FA] p-3 text-base">{r.message}</blockquote>
+          {r.message ? <blockquote className="whitespace-pre-line rounded-xl bg-[#F7F8FA] p-3 text-base">{r.message}</blockquote> : <p className="text-base text-[#2F4157]/60" data-testid="request-no-note">No note added.</p>}
           {(r.reason || r.common || r.topic) && (
             <dl className="grid grid-cols-1 gap-1 text-sm">
               {r.reason && <div><dt className="inline font-semibold">Why: </dt><dd className="inline">{r.reason}</dd></div>}

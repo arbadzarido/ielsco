@@ -50,14 +50,14 @@ function IntroForm({ ctx, person, onSent }: { ctx: DashboardCtx; person: Person;
   return (
     <form onSubmit={submit} data-testid="intro-form" className={cn(cardGloss, "space-y-4 p-6")}>
       <div>
-        <h2 className="text-xl font-bold">Send a Letter Intro</h2>
-        <p className="text-base text-[#2F4157]/65">Introduce yourself. If {person.display_name} accepts, you&apos;re connected and can message each other.</p>
+        <h2 className="text-xl font-bold">Add {person.display_name} as a connection</h2>
+        <p className="text-base text-[#2F4157]/65">Send a request, with a note if you like. If {person.display_name} accepts, you&apos;re connected and can message each other.</p>
       </div>
       <div>
-        <label htmlFor="intro-message" className={labelClass}>Your introduction *</label>
-        <textarea id="intro-message" required minLength={20} maxLength={1000} rows={5} value={message} onChange={(e) => setMessage(e.target.value)} className={inputClass}
+        <label htmlFor="intro-message" className={labelClass}>Add a note <span className="font-normal text-[#2F4157]/55">(optional)</span></label>
+        <textarea id="intro-message" maxLength={1000} rows={5} value={message} onChange={(e) => setMessage(e.target.value)} className={inputClass}
           placeholder={`Hi ${person.display_name}! I'm…`} />
-        <p className="mt-1 text-sm text-[#2F4157]/60">{message.trim().length}/1000 · at least 20 characters</p>
+        <p className="mt-1 text-sm text-[#2F4157]/60">{message.trim().length}/1000 · A short hello makes it more likely they say yes.</p>
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div>
@@ -74,7 +74,7 @@ function IntroForm({ ctx, person, onSent }: { ctx: DashboardCtx; person: Person;
         </div>
       </div>
       {error && <p role="alert" className="text-base text-[#B4383A]">{error}</p>}
-      <button type="submit" disabled={busy || message.trim().length < 20} className={btnPrimary} data-testid="intro-send">{busy ? "Sending…" : "Send intro"}</button>
+      <button type="submit" disabled={busy} className={btnPrimary} data-testid="intro-send">{busy ? "Sending…" : message.trim() ? "Send request with note" : "Send request"}</button>
     </form>
   );
 }
