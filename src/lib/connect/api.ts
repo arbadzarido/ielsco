@@ -26,7 +26,6 @@ const MESSAGES: Record<string, string> = {
   they_asked_you: "This member already sent you an intro. Open your requests to answer it.",
   cooldown: "This member declined your last intro. You can try again 30 days after their answer.",
   rate_limited: "You've reached the limit for now. Please try again later.",
-  message_too_short: "Write at least 20 characters so they know who you are.",
   request_not_pending: "This request was already answered or cancelled.",
   not_connected: "You can only message mutual connections. Send an intro first.",
   empty_message: "Write a message first.",

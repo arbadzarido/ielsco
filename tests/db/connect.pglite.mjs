@@ -31,7 +31,7 @@ await db.exec(`
 
 const all = readdirSync(dir).filter((f) => f.endsWith(".sql")).sort();
 const base = all.filter((f) => /^(20261013|20261016000000|20261017000000|20261026000000)/.test(f));
-const connect = all.filter((f) => f >= "20261028" && !f.includes("ielsco_stories")); // Stories needs the Member Stories base
+const connect = all.filter((f) => f >= "20261028" && /_(connect_core|connect_rooms|connect_quick_match|circles|connect_optional_intro)\.sql$/.test(f)); // Connect migrations only; later product migrations need bases this test does not load
 for (const f of [...base, ...connect]) await db.exec(readFileSync(join(dir, f), "utf8"));
 for (const f of connect) await db.exec(readFileSync(join(dir, f), "utf8"));
 ok(`migrations apply and re-run cleanly (${connect.join(", ")})`);
@@ -100,7 +100,6 @@ await t("hidden profile is not reachable by id", () => one(A, `select public.con
 const MSG = "Hi Ben, I am learning Japanese and would love to practise together!";
 const send = (from, to, m = MSG) => one(from, `select public.send_connect_request($1, $2, 'Practise', 'Culture', 'Food')`, [to, m]);
 await te("intro needs a ready Passport", () => send(ADMIN, A), /passport_required/);
-await te("intro message has a minimum length", () => send(A, B, "hi"), /message_too_short/);
 await te("intro to a hidden member is refused", () => send(A, D), /not_available/);
 await t("A sends an intro to B", () => send(A, B), (r) => (r === "sent" ? null : r));
 await te("duplicate pending intro is refused", () => send(A, B), /already_pending/);
@@ -124,7 +123,9 @@ await t("C sends to A, A declines", async () => { await send(C, A); const id = a
   (r) => (r === "declined" ? null : r));
 await te("resend after decline is on cooldown", () => send(C, A), /cooldown/);
 await sql(`update public.connect_requests set responded_at = now() - interval '40 days' where sender_id = '${C}'`);
-await t("resend allowed after 30 days", () => send(C, A), (r) => (r === "sent" ? null : r));
+await t("resend allowed after 30 days, without a note", () => send(C, A, "   "), (r) => (r === "sent" ? null : r));
+await t("a request without a note is stored with no message", () => as(A, `select message from public.list_connect_requests('incoming') where status = 'pending'`),
+  (r) => (r.rows.length === 1 && r.rows[0].message === null ? null : JSON.stringify(r.rows)));
 await t("cancel own pending intro", async () => one(C, `select public.cancel_connect_request($1)`, [await one(C, `select id from public.list_connect_requests('outgoing') where status = 'pending'`)]),
   (r) => (r === "cancelled" ? null : r));
 await sql(`update public.connect_requests set status = 'declined', responded_at = now() - interval '60 days' where sender_id = '${C}'`);

@@ -78,7 +78,7 @@ export interface IntroRequest {
   id: string;
   box: "incoming" | "outgoing";
   status: "pending" | "accepted" | "declined" | "cancelled";
-  message: string;
+  message: string | null;
   reason: string | null;
   common: string | null;
   topic: string | null;
