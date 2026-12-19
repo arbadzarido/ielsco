@@ -24,6 +24,7 @@ import { useStoryAdmin } from "@/components/dashboard/stories-admin/useStoryAdmi
 import { LoadGate, SafetyMenu, useLoad, when } from "./shared";
 import { CommunityShell, invalidateCommunityRail } from "@/components/community/CommunityShell";
 import { MemberLink } from "@/components/community/MemberLink";
+import { MentionText } from "@/components/community/PostCard";
 
 const activity = (c: Circle) => (c.posts_7d ? `${c.posts_7d} post${c.posts_7d === 1 ? "" : "s"} this week` : c.last_post_at ? `Last post ${when(c.last_post_at)}` : "No posts yet");
 
@@ -161,7 +162,7 @@ function CircleChat({ ctx, circle, channel }: { ctx: DashboardCtx; circle: Circl
             {!m.mine && <MemberLink id={m.author.id} label={m.author.display_name} className="shrink-0 rounded-full"><Avatar name={m.author.display_name} url={m.author.avatar_url} size={30} /></MemberLink>}
             <div className={cn("max-w-[78%] min-w-0 space-y-1", m.mine && "flex flex-col items-end text-right")}>
               {!m.mine && <p className="text-xs"><MemberLink id={m.author.id} className="font-semibold hover:underline" testId="chat-author">{m.author.display_name}</MemberLink><IdentityChips roles={m.author.roles} tier={m.author.tier} max={1} /> <span className="text-[#2F4157]/50">· {when(m.created_at)}</span></p>}
-              <p className={cn("inline-block whitespace-pre-line break-words rounded-2xl px-3.5 py-2 text-left text-base", m.mine ? "rounded-tr-md bg-[#2F4157] text-white" : "rounded-tl-md bg-[#F1F4F7]")}>{m.body}</p>
+              <p className={cn("inline-block whitespace-pre-line break-words rounded-2xl px-3.5 py-2 text-left text-base", m.mine ? "rounded-tr-md bg-[#2F4157] text-white" : "rounded-tl-md bg-[#F1F4F7]")}><MentionText text={m.body} circle={circle.id} people={[m.author]} tone={m.mine ? "text-white underline" : undefined} /></p>
               <ReactionBar supabase={supabase} kind="chat" target={m.id} reactions={m.reactions ?? []} onError={setError} compact />
               {m.mine && <p className="text-xs text-[#2F4157]/50">{when(m.created_at)} · <button type="button" onClick={() => remove(m.id)} className={cn("hover:text-[#B4383A] hover:underline", focusRing)}>Remove</button></p>}
             </div>

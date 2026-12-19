@@ -9,6 +9,7 @@ import { useHeaderCounts } from "./useHeaderCounts";
 import { elcoHref } from "@/lib/elco";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
+import { track } from "@/lib/analytics";
 
 // Contextual navigation (IA redesign 19 Dec 2026): a section's pages as tabs in a slim sticky bar at the top of the page,
 // so the sidebar only holds the seven sections. Home and Community (which has its own channel rail) have none.
@@ -37,8 +38,8 @@ export function WorkspaceTabs() {
               active ? "border-[#2F4157] text-[#1A2534]" : "border-transparent text-[#6B7A8F] hover:text-[#2F4157]");
             const inner = <>{c.label}{c.id === "inbox" && unread > 0 && <span className="rounded-full bg-[#FDEEEE] px-[7px] text-[11px] text-[#C04C4E]">{unread}<span className="sr-only"> unread</span></span>}{c.external && <ArrowUpRight size={13} aria-hidden="true" />}</>;
             return c.external
-              ? <a key={c.id} href={c.href} target={c.href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer" className={cls} data-testid={`tab-${c.id}`}>{inner}</a>
-              : <Link key={c.id} href={c.href} aria-current={active ? "page" : undefined} className={cls} data-testid={`tab-${c.id}`}>{inner}</Link>;
+              ? <a key={c.id} href={c.href} target={c.href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer" className={cls} data-testid={`tab-${c.id}`} onClick={() => track("nav_click", { surface: "tabs", section: c.id })}>{inner}</a>
+              : <Link key={c.id} href={c.href} aria-current={active ? "page" : undefined} className={cls} data-testid={`tab-${c.id}`} onClick={() => track("nav_click", { surface: "tabs", section: c.id })}>{inner}</Link>;
           })}
         </nav>
       </div>

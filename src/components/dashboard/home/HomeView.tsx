@@ -14,6 +14,7 @@ import { ElcoProgressCard } from "../me/ElcoProgressCard";
 import { ProgressCard } from "@/components/progress/ProgressCard";
 import { GifFeatureCard } from "../gif/GifFeatureCard";
 import { DashboardTour } from "./DashboardTour";
+import { GetStarted } from "./GetStarted";
 import { btnLink, btnPrimary, cardGloss, focusRing, tag } from "../ui";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 import { currentOrNextActivity, formatRange } from "@/data/dashboard/circle";
@@ -33,7 +34,7 @@ import { opportunityCover } from "@/lib/covers";
 function SectionHead({ id, title, href, label }: { id: string; title: string; href?: string; label?: string }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
-      <h2 id={id} className="text-2xl font-bold md:text-3xl">{title}</h2>
+      <h2 id={id} className="text-xl font-bold md:text-2xl">{title}</h2>
       {href && <Link href={href} className={btnLink}>{label} <ArrowRight size={16} aria-hidden="true" /></Link>}
     </div>
   );
@@ -89,7 +90,7 @@ function UpcomingIelsco({ userId }: { userId: string }) {
   return (
     <section aria-labelledby="upcoming-ielsco-heading" className="space-y-5" data-testid="home-upcoming-ielsco">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 id="upcoming-ielsco-heading" className="text-2xl font-bold md:text-3xl">Upcoming IELSco events</h2>
+        <h2 id="upcoming-ielsco-heading" className="text-xl font-bold md:text-2xl">Upcoming IELSco events</h2>
         <div className="flex flex-wrap gap-4">
           <Link href="/dashboard/notifications" className={btnLink}>Notifications</Link>
           <Link href="/dashboard/events/ielsco" className={btnLink}>All IELSco Events <ArrowRight size={16} aria-hidden="true" /></Link>
@@ -214,11 +215,11 @@ export function HomeView({ user, profile, storage, supabase }: DashboardCtx) {
   const first = (profile.display_name || "").split(" ")[0];
 
   return (
-    <div className="iels-page iels-page--wide space-y-14">
+    <div className="iels-page iels-page--wide space-y-10">
       {storage === "unavailable" && <ProfilePendingNotice />}
       <div data-tour="ielsco-home">
         <p className="text-base font-semibold text-[#577E90]">{first ? t("home.hi", { name: first }) : t("home.hiNoName")}</p>
-        <h1 data-testid="home-greeting" className="mt-1 text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl">What&apos;s happening at IELSco</h1>
+        <h1 data-testid="home-greeting" className="mt-1 text-3xl font-bold leading-tight tracking-tight md:text-4xl">What&apos;s happening at IELSco</h1>
       </div>
       {needsOnboarding && (
         <Notice testId="home-set-goals">Tell us your goals so we can match programs and opportunities to you. <Link href="/dashboard/onboarding" className={btnLink}>{t("home.setGoals")}</Link></Notice>
@@ -229,6 +230,7 @@ export function HomeView({ user, profile, storage, supabase }: DashboardCtx) {
           <Link href="/dashboard/profile#about" data-testid="origin-prompt-link" className={btnLink}>{t("home.originPromptLink")}</Link>
         </Notice>
       )}
+      <GetStarted supabase={supabase} records={state.s === "ready" ? state.data : null} />
       <ProgressCard supabase={supabase} />
       <Highlights supabase={supabase} />
       <UpcomingIelsco userId={user.id} />
