@@ -62,14 +62,14 @@ export function Composer({ supabase, circles, circle: fixedCircle, channel: fixe
     <form onSubmit={submit} className="space-y-3" data-testid="community-composer">
       {circles && (
         <div className="grid gap-2 sm:grid-cols-2">
-          <label className="text-sm font-semibold">Circle
+          <label className="text-sm font-semibold">Space
             <select value={circle} onChange={(e) => setCircle(e.target.value)} className={cn(inputClass, "mt-1")} data-testid="composer-circle">
               {circles.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </label>
           <label className="text-sm font-semibold">Channel
             <select value={channel ?? ""} onChange={(e) => setChannel(e.target.value || null)} className={cn(inputClass, "mt-1")} data-testid="composer-channel">
-              {channels.map((c) => <option key={c.id} value={c.id}>#{c.name}</option>)}
+              {channels.map((c) => <option key={c.id} value={c.id}>#{c.slug}</option>)}
             </select>
           </label>
         </div>
