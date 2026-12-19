@@ -17,7 +17,7 @@ function Listing({ supabase, user, profile }: DashboardCtx) {
   const { slug } = useParams<{ slug: string }>();
   const data = useLoad(() => loadProfessionalBySlug(supabase, slug), [supabase, slug]);
   return (
-    <div className={cn(siteRoot, "mx-auto max-w-[1180px] px-4 py-8 md:px-6 md:py-10 lg:px-10")}>
+    <div className={cn(siteRoot, "iels-page")}>
       <LoadGate state={data.state} onRetry={data.reload} label="Loading opportunity…" />
       {data.state.s === "ready" && (data.state.data ? (
         <ProfessionalDetail o={data.state.data} backHref="/dashboard/discover/opportunities?type=professional" backLabel="Back to Opportunities" source="dashboard"

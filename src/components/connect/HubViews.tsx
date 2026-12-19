@@ -154,7 +154,8 @@ export function DiscoverOpportunities({ supabase }: DashboardCtx) {
       {(data.state.s === "error" || data.state.s === "unavailable") && <LoadGate state={data.state} onRetry={data.reload} />}
       {data.state.s !== "error" && data.state.s !== "unavailable" && (
         <OpportunitiesExplorer academic={ready?.academic ?? null} professional={ready?.professional ?? null} jobBasePath="/dashboard/discover/opportunities/professional"
-          academicEmpty={<EmptyState title="No opportunities published right now" body="The IELS team checks new programs every week." />} />
+          academicEmpty={<EmptyState pose="professional" title="No opportunities published right now" body="The IELS team checks new scholarships and programmes every week and only publishes ones it has verified. Meanwhile, set your goals so we can match you, or prepare with Step Up."
+            action={<Link href="/dashboard/my-goals" className={btnPrimary}>Set your goals</Link>} secondary={<Link href="/dashboard/step-up" className={btnSecondary}>Prepare with Step Up</Link>} />} />
       )}
     </ConnectFrame>
   );

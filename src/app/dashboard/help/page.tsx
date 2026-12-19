@@ -88,7 +88,7 @@ function HelpView() {
   }, [query]);
 
   return (
-    <div className="mx-auto max-w-[80rem] px-4 py-10 md:px-6 md:py-14" data-testid="help-page">
+    <div className="iels-page" data-testid="help-page">
       <PageHeader title={t("nav.help")} description="Answers to common questions, and how to reach the IELS team." />
       <div className="grid gap-6 lg:grid-cols-[1fr_320px] lg:items-start">
         <div className="space-y-6">

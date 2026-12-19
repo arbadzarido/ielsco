@@ -60,7 +60,7 @@ function ReturnView() {
 
 function Result({ icon, title, text, primary, testId }: { icon: React.ReactNode; title: string; text: string; primary?: { href: string; label: string }; testId?: string }) {
   return (
-    <div className="mx-auto max-w-xl px-4 py-16" data-testid={testId}>
+    <div className="iels-page iels-page--form" data-testid={testId}>
       <div className={cn(cardGloss, "p-8 text-center")}>
         <div className="flex justify-center">{icon}</div>
         <h1 className="mt-4 text-2xl font-bold text-[#1A2534]">{title}</h1>

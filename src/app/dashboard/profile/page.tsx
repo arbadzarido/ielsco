@@ -20,7 +20,7 @@ export default function ProfilePage() {
 
   return (
     <DashboardLayout userName={state.profile.display_name || "Learner"} userAvatar={state.profile.avatar_url}>
-      <div className="mx-auto max-w-[110rem] space-y-6 px-4 py-10 md:px-6 md:py-14 lg:px-12">
+      <div className="iels-page iels-page--wide space-y-6">
         <PageHeader title={t("pages.profileTitle")} description={t("pages.profileBody")} />
         {state.storage === "unavailable" && <ProfilePendingNotice />}
         <div data-testid="account-details-card" className={`${card} flex flex-col gap-4 p-5 shadow-[0_1px_2px_rgba(47,65,87,0.04)] sm:flex-row sm:items-center sm:justify-between md:p-6`}>

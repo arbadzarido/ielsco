@@ -137,7 +137,7 @@ export function GifAdmin({ supabase, user }: { supabase: SupabaseClient; user: U
   );
 }
 
-const Shell = ({ children }: { children: React.ReactNode }) => <div className="mx-auto max-w-6xl px-4 py-8 md:px-6 md:py-10" data-testid="gif-admin">{children}</div>;
+const Shell = ({ children }: { children: React.ReactNode }) => <div className="iels-page" data-testid="gif-admin">{children}</div>;
 
 function ExportMenu() {
   return (

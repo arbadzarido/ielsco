@@ -23,14 +23,14 @@ export function DashboardPage({ children }: { children: (ctx: DashboardCtx) => R
   // Calm mode chosen in Settings → Sound & motion applies on every dashboard page of this device.
   useEffect(() => { applyMotionAttribute(); }, []);
 
-  if (state.status === "loading") return <DashboardLayout><LoadingState /></DashboardLayout>;
-  if (state.status === "error") return <DashboardLayout><ErrorState message={state.message} onRetry={reload} /></DashboardLayout>;
+  if (state.status === "loading") return <DashboardLayout><div className="iels-frame"><LoadingState /></div></DashboardLayout>;
+  if (state.status === "error") return <DashboardLayout><div className="iels-frame"><ErrorState message={state.message} onRetry={reload} /></div></DashboardLayout>;
 
   return (
     <DashboardLayout userName={state.profile.display_name || "Learner"} userAvatar={state.profile.avatar_url}>
       <BookmarksProvider supabase={supabase} userId={state.user.id}>
         {/* The page replaces its loading skeleton with a quick fade (no movement: the skeleton already had the shape). */}
-        <div className="motion-swap">{children({ user: state.user, profile: state.profile, storage: state.storage, save, supabase })}</div>
+        <div className="motion-swap iels-frame">{children({ user: state.user, profile: state.profile, storage: state.storage, save, supabase })}</div>
       </BookmarksProvider>
     </DashboardLayout>
   );

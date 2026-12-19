@@ -48,5 +48,15 @@
   "open": true,
   "recompose_error": 0.26,
   "alpha_mismatch": 0.2
+ },
+ "professional": {
+  "source_body": "ELCO (1).png",
+  "x": 0.41935483870967744,
+  "y": 0.2043956043956044,
+  "w": 0.19462365591397848,
+  "h": 0.18571428571428572,
+  "open": true,
+  "recompose_error": 0.25,
+  "alpha_mismatch": 0.08
  }
 }

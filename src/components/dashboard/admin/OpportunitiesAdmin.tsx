@@ -55,7 +55,7 @@ export function OpportunitiesAdmin({ supabase }: { supabase: SupabaseClient }) {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 md:px-6 md:py-14" data-testid="admin-opportunities">
+    <div className="iels-page iels-page--narrow" data-testid="admin-opportunities">
       <PageHeader title="Opportunity board" description="Listings on /opportunities. Drafts are visible only to staff.">
         <button type="button" className={btnPrimary} onClick={() => { setEdit(blank()); setMsg(null); }}><Plus size={16} aria-hidden="true" /> New listing</button>
       </PageHeader>

@@ -220,7 +220,7 @@ function Links({ supabase }: { supabase: SupabaseClient }) {
 export function OperationsAdmin({ supabase }: { supabase: SupabaseClient }) {
   const [tab, setTab] = useState<Tab>("Inquiries");
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 md:px-6 md:py-14" data-testid="admin-operations">
+    <div className="iels-page iels-page--narrow" data-testid="admin-operations">
       <PageHeader title="Operations" description="Inquiries, careers applications, members and member services." />
       <div className="mb-6 flex flex-wrap gap-2" role="tablist">
         {TABS.map((t) => (

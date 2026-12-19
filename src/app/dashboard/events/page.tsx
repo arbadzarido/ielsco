@@ -160,7 +160,7 @@ function EventsHub({ user, supabase }: { user: User; supabase: SupabaseClient })
   const mine = records ? upcoming(records) : [];
   const past = records ? pastActivities(records).slice(0, 10) : [];
   return (
-    <div className="mx-auto max-w-[110rem] space-y-10 px-4 py-8 md:px-6 md:py-10 lg:px-10">
+    <div className="iels-page iels-page--wide space-y-10">
       <PageHeader title="Events" description="Everything you've registered for, then IELSco Events, IELS Circle sessions and community events to explore." />
 
       <section aria-labelledby="my-events-heading" className="space-y-3" data-testid="my-upcoming-events">

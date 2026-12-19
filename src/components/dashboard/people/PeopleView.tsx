@@ -36,7 +36,7 @@ export function PeopleView({ profile, supabase }: DashboardCtx) {
   const filtered = JSON.stringify(query) !== JSON.stringify(EMPTY_QUERY);
 
   return (
-    <div className="mx-auto max-w-[110rem] space-y-10 px-4 py-10 md:px-6 md:py-14 lg:px-12">
+    <div className="iels-page iels-page--wide space-y-10">
       <PageHeader title={t("pages.peopleTitle")} description={t("pages.peopleBody")} />
       <VisibilityCard profile={profile} />
       <PeopleFilters value={query} onChange={setQuery} />

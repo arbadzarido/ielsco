@@ -28,6 +28,16 @@ export const WEEKS = [
   },
 ] as const;
 
+// The six learning areas, each drawn from the WEEKS curriculum above (no component outside the programme plan).
+export const LEARN = [
+  { key: "english", t: "English for professional communication", d: "Workplace English, professional emails and the English of meetings and collaboration.", weeks: "Weeks 1 and 2" },
+  { key: "goals", t: "Career exploration and goal setting", d: "How international internships hire, your career interest map and a written goal: role, industry and country.", weeks: "Week 1" },
+  { key: "workplace", t: "Professional and workplace skills", d: "Introducing yourself professionally, industry vocabulary and a guest speaker from the industry you choose.", weeks: "Weeks 1 and 2" },
+  { key: "cv", t: "CV and LinkedIn", d: "A one-page CV and cover letter in English and a LinkedIn profile that recruiters can read in seconds.", weeks: "Week 3" },
+  { key: "interview", t: "Interview preparation", d: "Interview English, the STAR method and a recorded video answer you get feedback on.", weeks: "Week 3" },
+  { key: "readiness", t: "Internship readiness", d: "How to apply, follow up and prepare, then real applications tracked in your dashboard.", weeks: "Week 4" },
+] as const;
+
 export const OUTCOMES = [
   "A written career goal: target role, industry and country",
   "A one-page CV and a LinkedIn profile in professional English",

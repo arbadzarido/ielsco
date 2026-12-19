@@ -22,7 +22,7 @@ export default function OnboardingPage() {
 
   return (
     <DashboardLayout userName={state.profile.display_name || "Learner"} userAvatar={state.profile.avatar_url}>
-      <div className="mx-auto max-w-2xl space-y-4 px-4 py-10 md:py-16">
+      <div className="iels-page iels-page--form space-y-4">
         {state.storage === "unavailable" && <ProfilePendingNotice />}
         <OnboardingFlow profile={state.profile} isEdit={isEdit} onSave={save} onLater={later} />
       </div>

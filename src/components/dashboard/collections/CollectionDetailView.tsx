@@ -18,7 +18,7 @@ export function CollectionDetailView({ user, id }: DashboardCtx & { id: string }
   const collection = getCollection(id);
   if (!collection) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-14">
+      <div className="iels-page iels-page--form">
         <EmptyState title="Collection not found" body="It may have been renamed or removed." action={<Link href="/dashboard/explore" className={btnPrimary}>Back to Explore</Link>} />
       </div>
     );
@@ -26,7 +26,7 @@ export function CollectionDetailView({ user, id }: DashboardCtx & { id: string }
   const resources = collection.resourceIds.map(getResource).filter(Boolean) as Resource[];
 
   return (
-    <article data-testid="collection-detail" className="mx-auto max-w-5xl px-4 py-10 md:px-6 md:py-14">
+    <article data-testid="collection-detail" className="iels-page iels-page--narrow">
       <Link href="/dashboard/explore" className={btnLink}><ArrowLeft size={16} /> Explore</Link>
       <div className="relative mt-6 h-56 overflow-hidden rounded-3xl md:h-80">
         <Image src={collection.cover} alt={collection.coverAlt} fill priority sizes="(min-width: 1024px) 1000px, 100vw" className="object-cover" />

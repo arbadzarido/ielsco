@@ -92,7 +92,7 @@ export function ExploreView({ user, profile }: DashboardCtx) {
   const filtersEmpty = JSON.stringify(filters) === JSON.stringify(EMPTY_FILTERS);
 
   return (
-    <div className="mx-auto max-w-[110rem] px-4 py-10 md:px-6 md:py-14 lg:px-12">
+    <div className="iels-page iels-page--wide">
       <PageHeader title={t("pages.exploreTitle")} description={t("pages.exploreBody")} />
 
       <div ref={tabsRef} role="tablist" aria-label="Resource views" className="relative mb-8 flex gap-1 border-b border-[#E3E7ED]/70">

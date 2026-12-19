@@ -3,9 +3,12 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
-import { ArrowRight, BadgeCheck, Briefcase, CalendarClock, CheckCircle2, ClipboardList, ExternalLink, Loader2, Receipt } from "lucide-react";
+import { ArrowRight, BadgeCheck, Briefcase, CalendarClock, CheckCircle2, ClipboardList, ExternalLink, Loader2, Megaphone, Receipt } from "lucide-react";
+import ElcoActorLazy from "@/components/brand/ElcoActorLazy";
+import { StepUpLanding, type StepUpOffer } from "@/components/stepup/StepUpLanding";
+import { siteRoot } from "@/components/site/ui";
 import { DashboardPage, type DashboardCtx } from "@/components/dashboard/DashboardPage";
-import { ErrorState, LoadingState, Notice, PageHeader } from "@/components/dashboard/PageStates";
+import { ErrorState, LoadingState, Notice } from "@/components/dashboard/PageStates";
 import { btnPrimary, btnSecondary, card, inputClass, tag } from "@/components/dashboard/ui";
 import { useLocalFormat } from "@/components/time/TimeZoneProvider";
 import { loadSnap } from "@/components/dashboard/membership/useMembership";
@@ -13,7 +16,7 @@ import { play } from "@/lib/feedback/sound";
 import { cn } from "@/lib/utils";
 import { elcoHref } from "@/lib/elco";
 import {
-  APP_STATUS, ORDER_STATUS, READINESS, REG_STATUS, SESSION_KINDS, STEPUP_DASHBOARD, STEPUP_PATH, VERIFICATION, WEEKS, idr, type StepUpCohort,
+  APP_STATUS, ORDER_STATUS, READINESS, REG_STATUS, SESSION_KINDS, STEPUP_DASHBOARD, STEPUP_PATH, VERIFICATION, WEEKS, idr, type StepUpCohort, type StepUpPackage,
 } from "@/lib/stepup/content";
 
 // The participant's Step Up home: registration and payment state, then (once paid) the four-week programme, tasks,
@@ -47,6 +50,8 @@ function Home({ ctx }: { ctx: DashboardCtx }) {
   const [opps, setOpps] = useState<Opp[]>([]);
   const [apps, setApps] = useState<App[]>([]);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [offer, setOffer] = useState<StepUpOffer | null>(null);
+  const [pkgs, setPkgs] = useState<StepUpPackage[]>([]);
   const [n, setN] = useState(0);
   const reload = useCallback(() => setN((x) => x + 1), []);
 
@@ -61,6 +66,17 @@ function Home({ ctx }: { ctx: DashboardCtx }) {
       const cfg = await fetch("/api/step-up/config", { cache: "no-store" }).then((x) => x.json()).catch(() => ({ checkout_open: false }));
       if (!live) return;
       setReg(r); setCheckoutOpen(Boolean(cfg.checkout_open));
+      // The programme story and package names are shown to everyone; prices only once the offer is published.
+      const [st, pk, co] = await Promise.all([
+        supabase.from("stepup_settings").select("offer_public, registration_open, checkout_open, current_cohort_id").eq("id", true).maybeSingle(),
+        supabase.from("stepup_packages").select("code, name, tagline, price_idr, benefits, elco_pro_months, sort").order("sort"),
+        supabase.from("stepup_cohorts").select("id, code, name, starts_on, ends_on, registration_opens_at, registration_closes_at, early_bird_ends_at, early_bird_percent, capacity, elite_cap, status").neq("status", "draft"),
+      ]);
+      if (!live) return;
+      const sCfg = st.data ?? { offer_public: false, registration_open: false, checkout_open: false, current_cohort_id: null };
+      const packages = (pk.data ?? []) as StepUpPackage[];
+      setPkgs(packages);
+      setOffer({ cfg: sCfg, packages, cohort: ((co.data ?? []) as StepUpCohort[]).find((c) => c.id === sCfg.current_cohort_id) ?? null });
       if (r) {
         const paid = ["paid", "completed"].includes(r.status);
         const [c, o, s, a, sb, op, ap] = await Promise.all([
@@ -98,15 +114,8 @@ function Home({ ctx }: { ctx: DashboardCtx }) {
 
   if (!reg) {
     return (
-      <div className="max-w-3xl" data-testid="stepup-dash-empty">
-        <PageHeader title="Step Up" description="English for Careers & Internship Readiness" />
-        <div className={cn(card, "p-6")}>
-          <p className="text-lg">A one-month programme that ends with real internship applications: career goals, CV and LinkedIn, interview English and curated opportunities.</p>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <Link href={`${STEPUP_DASHBOARD}/register`} className={btnPrimary}>Register <ArrowRight size={16} /></Link>
-            <Link href={STEPUP_PATH} className={btnSecondary}>About Step Up</Link>
-          </div>
-        </div>
+      <div className={cn("iels-page iels-page--wide", siteRoot)} data-testid="stepup-dash-empty">
+        {offer ? <StepUpLanding mode="dashboard" offer={offer} /> : <LoadingState />}
       </div>
     );
   }
@@ -119,10 +128,8 @@ function Home({ ctx }: { ctx: DashboardCtx }) {
   const done = new Set(subs.map((s) => s.assignment_id));
 
   return (
-    <div className="space-y-6" data-testid="stepup-dash">
-      <PageHeader title="Step Up" description={cohort ? `${cohort.name} · ${fmt.date(cohort.starts_on)} to ${fmt.date(cohort.ends_on)}` : "English for Careers & Internship Readiness"}>
-        <span className={tag} data-testid="stepup-status">{REG_STATUS[reg.status] ?? reg.status}</span>
-      </PageHeader>
+    <div className="iels-page space-y-8" data-testid="stepup-dash">
+      <ProgrammeHeader reg={reg} cohort={cohort} pkg={pkgs.find((p) => p.code === reg.package_code) ?? null} fmt={fmt} paid={paid} />
       {params.get("registered") && reg.status === "submitted" && <Notice testId="stepup-registered">Your registration is saved. {checkoutOpen ? "Complete the payment to confirm your place." : "Payment isn't open yet; we'll email you when it is."}</Notice>}
 
       {reg.status === "draft" && (
@@ -133,6 +140,7 @@ function Home({ ctx }: { ctx: DashboardCtx }) {
       )}
 
       {reg.status === "submitted" && <PayCard reg={reg} live={live} checkoutOpen={checkoutOpen} onDone={reload} />}
+      {!paid && <Journey cohort={cohort} preview />}
 
       {paid && (
         <>
@@ -145,6 +153,8 @@ function Home({ ctx }: { ctx: DashboardCtx }) {
             <Notice testId="stepup-elco">{reg.elco_grant_status === "granted" ? <>Your Elco Pro access is active. <a className="font-semibold underline" href={elcoHref("/app")} target="_blank" rel="noreferrer">Open Elco</a></> : "Your Elco Pro access is being set up by the team. It'll appear in Elco under the same email."}</Notice>
           )}
           {cohort?.community_url && <Notice testId="stepup-community">Join the cohort group: <a className="font-semibold underline" href={cohort.community_url} target="_blank" rel="noreferrer">open the community</a>.</Notice>}
+          <Journey cohort={cohort} />
+          <Announcements cohort={cohort} />
           <Sessions sessions={upcoming} />
           <Tasks assignments={assignments} subs={subs} supabase={supabase} onDone={reload} fmt={fmt} />
           <Opportunities opps={opps} apps={apps} supabase={supabase} onDone={reload} fmt={fmt} />
@@ -165,6 +175,70 @@ function Home({ ctx }: { ctx: DashboardCtx }) {
         </section>
       )}
     </div>
+  );
+}
+
+function ProgrammeHeader({ reg, cohort, pkg, fmt, paid }: { reg: Reg; cohort: StepUpCohort | null; pkg: StepUpPackage | null; fmt: Fmt; paid: boolean }) {
+  const next = reg.status === "draft" ? "Finish your registration" : reg.status === "submitted" ? "Complete your payment to confirm your place"
+    : paid ? "Join your next session and submit this week's task" : "We'll email you about the next step";
+  return (
+    <section className="relative overflow-hidden rounded-[28px] bg-[#2F4157] p-6 text-white md:p-10" aria-labelledby="su-h">
+      <div className="relative z-10 max-w-[640px]">
+        <p className="text-sm font-semibold uppercase tracking-[0.14em] text-white/70">Step Up · English for Careers &amp; Internship Readiness</p>
+        <h1 id="su-h" className="mt-3 text-3xl font-bold tracking-tight md:text-4xl">{cohort ? cohort.name : "Your Step Up programme"}</h1>
+        <p className="mt-2 text-lg text-white/80">{cohort ? `${fmt.date(cohort.starts_on)} to ${fmt.date(cohort.ends_on)} · online` : "Your cohort and schedule appear here once they're assigned."}</p>
+        <dl className="mt-6 flex flex-wrap gap-3 text-base">
+          <div className="rounded-full bg-white/12 px-4 py-1.5"><dt className="sr-only">Status</dt><dd data-testid="stepup-status">{REG_STATUS[reg.status] ?? reg.status}</dd></div>
+          <div className="rounded-full bg-white/12 px-4 py-1.5"><dt className="sr-only">Package</dt><dd>{pkg ? `${pkg.name} package` : "Package not chosen yet"}</dd></div>
+        </dl>
+        <p className="mt-6 text-base"><span className="font-semibold">Next step: </span>{next}</p>
+      </div>
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-2 right-4 hidden h-[200px] w-[180px] md:block">
+        <ElcoActorLazy pose="professional" alt="" style={{ height: 196 }} />
+      </div>
+    </section>
+  );
+}
+
+/** The four weeks, with the current week highlighted once the cohort has dates. */
+function Journey({ cohort, preview }: { cohort: StepUpCohort | null; preview?: boolean }) {
+  const start = cohort ? Date.parse(`${cohort.starts_on}T00:00:00+07:00`) : NaN;
+  const week = Number.isFinite(start) && Date.now() >= start ? Math.min(4, Math.floor((Date.now() - start) / (7 * 864e5)) + 1) : 0;
+  return (
+    <section aria-labelledby="su-journey">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <h2 id="su-journey" className="text-2xl font-bold">{preview ? "What the four weeks look like" : "Your four-week journey"}</h2>
+        <Link href={`${STEPUP_PATH}#journey`} className="text-base font-semibold text-[#577E90] hover:underline">Full programme</Link>
+      </div>
+      <ol className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {WEEKS.map((w) => {
+          const state = week === 0 ? "upcoming" : w.n < week ? "done" : w.n === week ? "now" : "upcoming";
+          return (
+            <li key={w.n} className={cn(card, "p-5", state === "now" && "border-[#2F4157] shadow-[0_10px_28px_rgba(47,65,87,0.12)]")} data-testid={`stepup-week-${w.n}`}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold uppercase tracking-[0.1em] text-[#577E90]">Week {w.n}</span>
+                {state === "now" && <span className={tag}>This week</span>}
+                {state === "done" && <CheckCircle2 size={18} className="text-[#2E6B4F]" aria-label="Done" />}
+              </div>
+              <h3 className="mt-1 text-lg font-bold leading-snug">{w.title}</h3>
+              <p className="mt-3 rounded-xl bg-[#F4F7FA] px-3 py-2 text-sm"><span className="font-semibold">Task: </span>{w.task}</p>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+function Announcements({ cohort }: { cohort: StepUpCohort | null }) {
+  return (
+    <section className={cn(card, "flex gap-4 p-5")} aria-labelledby="su-ann">
+      <Megaphone size={22} className="mt-0.5 shrink-0 text-[#577E90]" aria-hidden="true" />
+      <div>
+        <h2 id="su-ann" className="text-lg font-bold">Announcements and materials</h2>
+        <p className="mt-1 text-base text-[#2F4157]/75">{cohort?.welcome_note || "The programme team posts announcements, slides and templates here and in your cohort group as each week opens. Session recordings appear under each session."}</p>
+      </div>
+    </section>
   );
 }
 

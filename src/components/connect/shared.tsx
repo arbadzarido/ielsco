@@ -58,7 +58,7 @@ export function ConnectFrame({ title, description, actions, children }: { title:
   const section = sectionFor(usePathname());
   const { t } = useI18n();
   return (
-    <div className="mx-auto max-w-[110rem] space-y-8 px-4 py-8 md:px-6 md:py-10 lg:px-10">
+    <div className="iels-page iels-page--wide space-y-8">
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
           {section && <p className="text-sm font-semibold uppercase tracking-wide text-[#577E90]">{t(section.key)}</p>}

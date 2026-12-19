@@ -18,7 +18,7 @@ function Editors({ supabase }: { supabase: Parameters<typeof OpportunitiesAdmin>
             className={cn("rounded-full border px-4 py-2 text-sm font-semibold capitalize", focusRing, tab === t ? "border-[#2F4157] bg-[#2F4157] text-white" : "border-[#E3E7ED] bg-white text-[#2F4157]")}>{t}</button>
         ))}
       </div>
-      {tab === "academic" ? <OpportunitiesAdmin supabase={supabase} /> : <div className="mx-auto max-w-5xl px-4 py-10 md:px-6 md:py-14"><ProfessionalAdmin supabase={supabase} /></div>}
+      {tab === "academic" ? <OpportunitiesAdmin supabase={supabase} /> : <div className="iels-page iels-page--narrow"><ProfessionalAdmin supabase={supabase} /></div>}
     </div>
   );
 }
