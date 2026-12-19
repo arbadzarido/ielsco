@@ -212,6 +212,14 @@ export interface CircleAuthor { id: string; display_name: string; avatar_url: st
 
 export interface CircleReply { id: string; body: string; created_at: string; mine: boolean; author: CircleAuthor }
 
+export interface CircleChatMessage {
+  id: string;
+  author: CircleAuthor;
+  body: string;
+  created_at: string;
+  mine: boolean;
+}
+
 export interface CirclePost {
   id: string;
   author: CircleAuthor;

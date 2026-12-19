@@ -146,7 +146,7 @@ export function PersonCard({ person, reasons, footer, compact }: { person: Perso
 
 // "…" menu with Report and Block. The dialog is a native <dialog> (focus trap + Esc built in).
 export function SafetyMenu({ supabase, person, context, contextId, onBlocked }: {
-  supabase: SupabaseClient; person: { id: string; display_name: string }; context: "profile" | "request" | "message" | "call" | "room" | "circle";
+  supabase: SupabaseClient; person: { id: string; display_name: string }; context: "profile" | "request" | "message" | "call" | "room" | "circle" | "circle_chat";
   contextId?: string | null; onBlocked?: () => void;
 }) {
   const [open, setOpen] = useState(false);

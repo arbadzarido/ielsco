@@ -3,7 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isMissingRelation } from "@/lib/dashboard/profile";
 import type {
-  CallInfo, CallMode, CallStyle, Circle, CirclePost, ConnectionRow, ConnectSummary, DiscoverFilters, DiscoverRow, IntroRequest, MeetingDetails,
+  CallInfo, CallMode, CallStyle, Circle, CircleChatMessage, CirclePost, ConnectionRow, ConnectSummary, DiscoverFilters, DiscoverRow, IntroRequest, MeetingDetails,
   Message, Passport, Person, QuickMatchState, Room, RoomInput,
 } from "./types";
 
@@ -54,6 +54,7 @@ const MESSAGES: Record<string, string> = {
   not_a_member: "Join this Circle to read and post in its discussion.",
   circle_not_found: "This Circle isn't available.",
   post_not_found: "This post was removed or can't be replied to.",
+  message_not_found: "This message was already removed.",
 };
 
 function friendly(message: string) {
@@ -140,6 +141,10 @@ export const circlesApi = {
   // p_prompt is honoured for staff only (checked in post_circle()).
   post: (s: SupabaseClient, id: string, body: string, parent: string | null = null, prompt = false) => call<string>(s, "post_circle", { p_circle: id, p_body: body, p_parent: parent, p_prompt: prompt }),
   remove: (s: SupabaseClient, postId: string) => call<string>(s, "remove_circle_post", { p_id: postId }),
+  // Circle chat: members and staff only (checked in the functions). Poll with `after` for newer messages.
+  chat: (s: SupabaseClient, id: string, after: string | null = null) => call<CircleChatMessage[]>(s, "list_circle_chat", { p_circle: id, p_after: after }),
+  sendChat: (s: SupabaseClient, id: string, body: string) => call<string>(s, "send_circle_chat", { p_circle: id, p_body: body }),
+  removeChat: (s: SupabaseClient, messageId: string) => call<string>(s, "remove_circle_chat", { p_id: messageId }),
 };
 
 export const isUnavailable = (e: unknown) => e instanceof ConnectUnavailableError;

@@ -77,6 +77,7 @@ const NAV: { group?: string; items: NavItem[] }[] = [
     { href: "/os/speakers", label: "Speakers", icon: Mic, match: /^\/os\/speakers/ },
     { href: "/os/step-up", label: "Step Up", icon: Rocket, match: /^\/os\/step-up/ },
     { href: "/os/circle", label: "IELS Circle", icon: CircleDot, match: /^\/os\/circle/ },
+    { href: "/os/community", label: "Community safety", icon: Shield, match: /^\/os\/community/ },
     { href: "/os/stories", label: "Stories & opportunities", icon: Sparkles, match: /^\/os\/stories/ },
   ] },
 ];
