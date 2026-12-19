@@ -83,6 +83,7 @@ export default function CommunitySafetyPage() {
           ))}
         </ul>
       )}
+      {!denied && <Roles />}
       {!denied && <Channels />}
     </div>
   );
@@ -143,6 +144,125 @@ function Channels() {
         <input aria-label="New channel topic" className={cn(input, "min-w-[200px] flex-1")} maxLength={200} placeholder="Topic (optional)" value={adding.topic} onChange={(e) => setAdding({ ...adding, topic: e.target.value })} />
         <button type="submit" className={btnPrimary} disabled={busy || !adding.circle || adding.name.trim().length < 2}>Add channel</button>
       </form>
+    </section>
+  );
+}
+
+type RoleDef = { code: string; title: string; description: string; authority: boolean; founder_only: boolean };
+type Person = { id: string; display_name: string; avatar_url: string | null };
+type RolesData = {
+  roles: RoleDef[];
+  holders: { id: string; user: Person; role_code: string; scope: string | null; note: string | null; granted_at: string; granted_by: string | null }[];
+  history: { at: string; action: "grant" | "revoke"; role_code: string; scope: string | null; note: string | null; user: string; actor: string | null }[];
+  membership_identity: { visible: boolean; names: { starter: string; pro: string } };
+  can_grant_founder_only: boolean;
+};
+
+// Community roles (19 Dec 2026, PRJ-0042 Phase 2). People grant roles, never payments; every grant and revoke needs a
+// note and is kept in the history. Founder-only roles and the membership identity switch are Founder-only in the database.
+function Roles() {
+  const { supabase } = useOsMe();
+  const q = useQuery<RolesData>((s) => s.rpc("os_community_roles"), []);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [search, setSearch] = useState("");
+  const [found, setFound] = useState<Person[]>([]);
+  const [pick, setPick] = useState<Person | null>(null);
+  const [role, setRole] = useState("");
+  const [scope, setScope] = useState("");
+  const [note, setNote] = useState("");
+  const [names, setNames] = useState<{ starter: string; pro: string } | null>(null);
+
+  const find = async (v: string) => {
+    setSearch(v); setPick(null);
+    if (v.trim().length < 2) { setFound([]); return; }
+    const { data } = await supabase.rpc("os_community_member_search", { p_q: v });
+    setFound((data as Person[]) ?? []);
+  };
+  const run = async (fn: () => PromiseLike<{ error: { message: string } | null }>) => {
+    setBusy(true); setErr(null);
+    const { error } = await fn();
+    if (error) setErr(friendlyError(error.message)); else q.reload();
+    setBusy(false);
+    return !error;
+  };
+  const grant = async () => {
+    if (!pick || !role) return;
+    if (await run(() => supabase.rpc("os_grant_community_role", { p_user: pick.id, p_role: role, p_scope: scope || null, p_note: note }))) {
+      setPick(null); setSearch(""); setFound([]); setRole(""); setScope(""); setNote("");
+    }
+  };
+  const revoke = async (id: string) => {
+    const why = window.prompt("Why is this role being removed? (kept in the history)");
+    if (!why) return;
+    await run(() => supabase.rpc("os_revoke_community_role", { p_id: id, p_note: why }));
+  };
+
+  if (q.loading && !q.data) return <Loading />;
+  if (q.error || !q.data) return null;
+  const d = q.data;
+  const title = (c: string) => d.roles.find((r) => r.code === c)?.title ?? c;
+  const mi = names ?? d.membership_identity.names;
+  return (
+    <section className="mt-10 space-y-4" data-testid="os-roles">
+      <h2 className="text-lg font-semibold">Community roles</h2>
+      <p className={cn("text-sm", muted)}>Roles are given by people for what members do, never because someone paid. Each grant and removal needs a note and stays in the history. Roles show as labels; they don&apos;t give database permissions.</p>
+      <ErrorLine message={err} />
+      <div className={cn(panel, "space-y-3 p-4")}>
+        <h3 className="font-semibold">Give a role</h3>
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="relative min-w-[220px] flex-1">
+            <input aria-label="Find a member" className={input} placeholder="Member name" value={pick ? pick.display_name : search} onChange={(e) => void find(e.target.value)} />
+            {!pick && found.length > 0 && (
+              <ul className="absolute z-10 mt-1 w-full rounded-lg border border-[#DDE2E8] bg-white shadow">
+                {found.map((f) => <li key={f.id}><button type="button" className="w-full px-3 py-2 text-left text-sm hover:bg-[#F5F7FA]" onClick={() => { setPick(f); setFound([]); }}>{f.display_name}</button></li>)}
+              </ul>
+            )}
+          </div>
+          <Select ariaLabel="Role" value={role} onChange={setRole} placeholder="Role" options={d.roles.filter((r) => !r.founder_only || d.can_grant_founder_only).map((r) => ({ value: r.code, label: r.title }))} />
+          <input aria-label="Scope" className={cn(input, "w-44")} maxLength={80} placeholder="Scope (Circle, programme)" value={scope} onChange={(e) => setScope(e.target.value)} />
+          <input aria-label="Note" className={cn(input, "min-w-[220px] flex-1")} maxLength={300} placeholder="Why (required)" value={note} onChange={(e) => setNote(e.target.value)} />
+          <button type="button" className={btnPrimary} disabled={busy || !pick || !role || note.trim().length < 3} onClick={grant}>Give role</button>
+        </div>
+        {role && <p className={cn("text-xs", muted)}>{d.roles.find((r) => r.code === role)?.description}</p>}
+      </div>
+      <div className={cn(panel, "p-4")}>
+        <h3 className="mb-2 font-semibold">Current role holders</h3>
+        {d.holders.length === 0 ? <p className={cn("text-sm", muted)}>No roles given yet.</p> : (
+          <ul className="divide-y divide-[#EEF1F5]">
+            {d.holders.map((h) => (
+              <li key={h.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
+                <span className="font-semibold">{h.user.display_name}</span>
+                <Badge tone="blue">{title(h.role_code)}{h.scope ? ` · ${h.scope}` : ""}</Badge>
+                <span className={muted}>{h.note} · {fmtDateTime(h.granted_at)}{h.granted_by ? ` by ${h.granted_by}` : ""}</span>
+                {(!d.roles.find((r) => r.code === h.role_code)?.founder_only || d.can_grant_founder_only) && <button type="button" className={cn(btn, "ml-auto")} disabled={busy} onClick={() => revoke(h.id)}>Remove</button>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {d.history.length > 0 && (
+        <details className={cn(panel, "p-4")}>
+          <summary className="cursor-pointer font-semibold">Role history ({d.history.length})</summary>
+          <ul className="mt-2 space-y-1 text-sm">
+            {d.history.map((h, i) => <li key={i}><span className={muted}>{fmtDateTime(h.at)}</span> · {h.actor ?? "Someone"} {h.action === "grant" ? "gave" : "removed"} <b>{title(h.role_code)}</b>{h.scope ? ` (${h.scope})` : ""} {h.action === "grant" ? "to" : "from"} {h.user}{h.note ? ` — ${h.note}` : ""}</li>)}
+          </ul>
+        </details>
+      )}
+      <div className={cn(panel, "space-y-3 p-4")} data-testid="os-membership-identity">
+        <h3 className="font-semibold">Membership identity <Badge tone={d.membership_identity.visible ? "green" : "neutral"}>{d.membership_identity.visible ? "On" : "Off"}</Badge></h3>
+        <p className={cn("text-sm", muted)}>IELSco names for members with an active Elco plan, read live from Elco grants (expiry, refunds and cancellations apply automatically). Elco plan names are never shown. Members choose whether others see it. Decision D5 (OD-0031): switching this on records the names you approve.</p>
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="text-sm">Elco Starter →<input className={cn(input, "mt-1 w-44")} value={mi.starter} maxLength={30} disabled={!d.can_grant_founder_only} onChange={(e) => setNames({ ...mi, starter: e.target.value })} /></label>
+          <label className="text-sm">Elco Pro →<input className={cn(input, "mt-1 w-44")} value={mi.pro} maxLength={30} disabled={!d.can_grant_founder_only} onChange={(e) => setNames({ ...mi, pro: e.target.value })} /></label>
+          {d.can_grant_founder_only ? (
+            <>
+              <button type="button" className={btnPrimary} disabled={busy} onClick={() => run(() => supabase.rpc("os_set_membership_identity", { p_visible: true, p_starter: mi.starter, p_pro: mi.pro }))}>{d.membership_identity.visible ? "Save names" : "Approve names and switch on"}</button>
+              {d.membership_identity.visible && <button type="button" className={btn} disabled={busy} onClick={() => run(() => supabase.rpc("os_set_membership_identity", { p_visible: false, p_starter: mi.starter, p_pro: mi.pro }))}>Switch off</button>}
+            </>
+          ) : <span className={cn("text-sm", muted)}>Only the Founder can change this.</span>}
+        </div>
+      </div>
     </section>
   );
 }

@@ -3,7 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isMissingRelation } from "@/lib/dashboard/profile";
 import type {
-  CallInfo, CallMode, CallStyle, Circle, CircleChannel, CircleChatMessage, CirclePost, CommunityNotification, CommunityPrefs, CommunitySummary, FeedPost, Reaction, ConnectionRow, ConnectSummary, DiscoverFilters, DiscoverRow, IntroRequest, MeetingDetails,
+  CallInfo, CallMode, CallStyle, Circle, CircleChannel, CircleChatMessage, CirclePost, CommunityIdentity, CommunityNotification, CommunityPrefs, IdentityPrefs, CommunitySummary, FeedPost, Reaction, ConnectionRow, ConnectSummary, DiscoverFilters, DiscoverRow, IntroRequest, MeetingDetails,
   Message, Passport, Person, QuickMatchState, Room, RoomInput,
 } from "./types";
 
@@ -59,6 +59,10 @@ const MESSAGES: Record<string, string> = {
   too_many_mentions: "You can mention up to 5 people at a time.",
   bad_link: "Only links to IELSco pages (opportunities, programmes, events) can be attached.",
   bad_emoji: "That reaction isn't available.",
+  note_required: "Add a short note saying why (it's kept in the role history).",
+  already_has_role: "This member already has that role.",
+  founder_only: "Only the Founder can do this.",
+  use_ielsco_names: "Use IELSco names here, not Elco plan names.",
 };
 
 function friendly(message: string) {
@@ -172,6 +176,9 @@ export const communityApi = {
   readNotifications: (s: SupabaseClient, id: string | null = null) => call<number>(s, "community_notifications_read", { p_id: id }),
   summary: (s: SupabaseClient) => call<CommunitySummary | null>(s, "community_summary"),
   prefs: (s: SupabaseClient) => call<CommunityPrefs>(s, "community_get_prefs"),
+  identity: (s: SupabaseClient, user: string | null = null) => call<CommunityIdentity | null>(s, "community_identity", { p_user: user }),
+  setIdentityPrefs: (s: SupabaseClient, p: Omit<IdentityPrefs, "sound"> & { sound?: "on" | "off" | null }) =>
+    call<CommunityIdentity>(s, "community_set_identity_prefs", { p_show_roles: p.show_roles, p_show_tier: p.show_tier, p_show_badges: p.show_badges, p_featured: p.featured_badges, p_sound: p.sound ?? null }),
   setPrefs: (s: SupabaseClient, p: CommunityPrefs) => call<CommunityPrefs>(s, "community_set_prefs", { p_mentions: p.notify_mentions, p_replies: p.notify_replies, p_following: p.notify_following }),
 };
 

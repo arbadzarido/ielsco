@@ -3,6 +3,12 @@
 import { useEffect, useState } from "react";
 import { useMyRecords } from "./useMyRecords";
 import { badgeCount, buildNotifications, type NotificationCategory } from "@/lib/me/notifications";
+import { setSoundEnabled, soundEnabled } from "@/lib/feedback/preferences";
+import { play } from "@/lib/feedback/sound";
+
+// Several components use this hook; these module-level values make the side effects below happen once per page.
+let soundSynced = false;
+let lastCommunity: number | null = null;
 
 // Which notification categories this member muted. A per-device display preference (nothing is sent anywhere), so
 // localStorage is enough; every category is on by default.
@@ -44,6 +50,17 @@ export function useHeaderCounts() {
     const id = window.setInterval(() => { if (document.visibilityState === "visible") void reload(); }, 120_000);
     return () => window.clearInterval(id);
   }, [reload]);
+
+  const ready = state.s === "ready" ? state.data : null;
+  useEffect(() => {
+    const c = ready?.community;
+    if (!c) return;
+    // The sound choice saved to the account wins over this device's default, once per page load.
+    if (!soundSynced && c.sound) { soundSynced = true; if ((c.sound === "on") !== soundEnabled()) setSoundEnabled(c.sound === "on"); }
+    // A quiet cue when new mentions/replies arrive (the badge count is the visual sign).
+    if (lastCommunity !== null && c.notifications > lastCommunity) play("mention");
+    lastCommunity = c.notifications;
+  }, [ready]);
 
   if (state.s !== "ready") return { unread: 0, notifications: 0, community: 0 };
   const c = state.data.community;

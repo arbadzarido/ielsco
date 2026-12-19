@@ -16,6 +16,7 @@ import { Composer } from "@/components/community/Composer";
 import { FeedList, useFeed } from "@/components/community/CommunityFeed";
 import { MentionInput, activeMentions, type Mention } from "@/components/community/MentionInput";
 import { ReactionBar } from "@/components/community/Reactions";
+import { IdentityChips } from "@/components/community/Identity";
 import { track } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { RoomCard } from "./RoomsView";
@@ -116,7 +117,7 @@ function CircleChat({ ctx, circle, channel }: { ctx: DashboardCtx; circle: Circl
     setSending(true); setError(null);
     try {
       await circlesApi.sendChat(supabase, circle.id, body, channelId, activeMentions(body, picked));
-      setText(""); setPicked([]); stick.current = true; play("tap"); track("circle_chat_sent", { circle: circle.id }); await refresh();
+      setText(""); setPicked([]); stick.current = true; play("message"); track("circle_chat_sent", { circle: circle.id }); await refresh();
     } catch (err) { setError((err as Error).message); } finally { setSending(false); }
   };
   const remove = async (id: string) => {
@@ -145,7 +146,7 @@ function CircleChat({ ctx, circle, channel }: { ctx: DashboardCtx; circle: Circl
           <li key={m.id} data-testid="circle-chat-message" className={cn("group flex items-start gap-2.5", m.mine && "flex-row-reverse")}>
             {!m.mine && <Avatar name={m.author.display_name} url={m.author.avatar_url} size={30} />}
             <div className={cn("max-w-[78%] min-w-0 space-y-1", m.mine && "flex flex-col items-end text-right")}>
-              {!m.mine && <p className="text-xs"><Link href={`/dashboard/connect/people/${m.author.id}`} className="font-semibold hover:underline">{m.author.display_name}</Link> <span className="text-[#2F4157]/50">· {when(m.created_at)}</span></p>}
+              {!m.mine && <p className="text-xs"><Link href={`/dashboard/connect/people/${m.author.id}`} className="font-semibold hover:underline">{m.author.display_name}</Link><IdentityChips roles={m.author.roles} tier={m.author.tier} max={1} /> <span className="text-[#2F4157]/50">· {when(m.created_at)}</span></p>}
               <p className={cn("inline-block whitespace-pre-line break-words rounded-2xl px-3.5 py-2 text-left text-base", m.mine ? "rounded-tr-md bg-[#2F4157] text-white" : "rounded-tl-md bg-[#F1F4F7]")}>{m.body}</p>
               <ReactionBar supabase={supabase} kind="chat" target={m.id} reactions={m.reactions ?? []} onError={setError} compact />
               {m.mine && <p className="text-xs text-[#2F4157]/50">{when(m.created_at)} · <button type="button" onClick={() => remove(m.id)} className={cn("hover:text-[#B4383A] hover:underline", focusRing)}>Remove</button></p>}

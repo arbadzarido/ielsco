@@ -13,6 +13,7 @@ import { play } from "@/lib/feedback/sound";
 import { track } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { ReactionBar } from "./Reactions";
+import { IdentityChips } from "./Identity";
 import { linkLabel } from "@/lib/community/links";
 import { MentionInput, activeMentions, type Mention } from "./MentionInput";
 
@@ -31,7 +32,7 @@ function Reply({ supabase, r, onRemoved, onError }: { supabase: SupabaseClient; 
     <li className="flex items-start gap-2.5" data-testid="feed-reply">
       <Avatar name={r.author.display_name} url={r.author.avatar_url} size={28} />
       <div className="min-w-0 flex-1 space-y-1">
-        <p className="text-sm"><Link href={`/dashboard/connect/people/${r.author.id}`} className="font-semibold hover:underline">{r.author.display_name}</Link> <span className="text-[#2F4157]/55">· {when(r.created_at)}</span>
+        <p className="text-sm"><Link href={`/dashboard/connect/people/${r.author.id}`} className="font-semibold hover:underline">{r.author.display_name}</Link><IdentityChips roles={r.author.roles} tier={r.author.tier} max={1} /> <span className="text-[#2F4157]/55">· {when(r.created_at)}</span>
           {r.mine && <> · <button type="button" onClick={remove} className={cn("text-[#2F4157]/55 hover:text-[#B4383A] hover:underline", focusRing)}>Remove</button></>}</p>
         <Body text={r.body} />
         <ReactionBar supabase={supabase} kind="post" target={r.id} reactions={r.reactions ?? []} onError={onError} compact />
@@ -51,7 +52,7 @@ export function ReplyComposer({ supabase, post, onSent }: { supabase: SupabaseCl
     setBusy(true); setError(null);
     try {
       await communityApi.post(supabase, { circle: post.circle.id, body, parent: post.id, mentions: activeMentions(body, picked) });
-      play("tap"); track("circle_posted", { reply: true });
+      play("message"); track("circle_posted", { reply: true });
       setBody(""); setPicked([]); onSent();
     } catch (err) { setError((err as Error).message); } finally { setBusy(false); }
   };
@@ -101,7 +102,7 @@ export function PostCard({ supabase, post: initial, onChange, showCircle = true,
       <div className="flex items-start gap-3">
         <Avatar name={post.author.display_name} url={post.author.avatar_url} size={40} />
         <div className="min-w-0 flex-1 space-y-2">
-          <p className="text-sm"><Link href={`/dashboard/connect/people/${post.author.id}`} className="font-semibold hover:underline">{post.author.display_name}</Link> <span className="text-[#2F4157]/55">· {when(post.created_at)}</span></p>
+          <p className="text-sm"><Link href={`/dashboard/connect/people/${post.author.id}`} className="font-semibold hover:underline">{post.author.display_name}</Link><IdentityChips roles={post.author.roles} tier={post.author.tier} /> <span className="text-[#2F4157]/55">· {when(post.created_at)}</span></p>
           <Body text={post.body} />
           {post.link_path && (
             <Link href={post.link_path} className={cn("flex items-center justify-between gap-3 rounded-xl border border-[#E3E7ED] bg-[#F8FAFB] px-4 py-3 hover:border-[#577E90]", focusRing)} data-testid="post-link">
