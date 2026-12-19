@@ -1,12 +1,13 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import DashboardLayout from "./DashboardLayout";
 import { ErrorState, LoadingState } from "./PageStates";
 import { useMemberProfile } from "./useMemberProfile";
 import { BookmarksProvider } from "./bookmarks/BookmarksProvider";
 import type { MemberProfile, ProfileStorage } from "@/lib/dashboard/types";
+import { applyMotionAttribute } from "@/lib/feedback/preferences";
 
 export interface DashboardCtx {
   user: User;
@@ -19,6 +20,8 @@ export interface DashboardCtx {
 // Standard wrapper for dashboard pages: auth + profile loading/error states + layout + saved-items context.
 export function DashboardPage({ children }: { children: (ctx: DashboardCtx) => ReactNode }) {
   const { state, reload, save, supabase } = useMemberProfile();
+  // Calm mode chosen in Settings → Sound & motion applies on every dashboard page of this device.
+  useEffect(() => { applyMotionAttribute(); }, []);
 
   if (state.status === "loading") return <DashboardLayout><LoadingState /></DashboardLayout>;
   if (state.status === "error") return <DashboardLayout><ErrorState message={state.message} onRetry={reload} /></DashboardLayout>;
