@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, Info, ShieldCheck } from "lucide-react";
 import Footer from "@/components/footer";
 import OpportunityActions from "@/components/opportunities/OpportunityActions";
+import OpportunityDiscussion from "@/components/opportunities/OpportunityDiscussion";
 import { DeadlinePill } from "@/components/opportunities/OpportunityBoard";
 import { body, card, container, eyebrow, h1, h3, lead, pill, siteRoot, textLink } from "@/components/site/ui";
 import { cn } from "@/lib/utils";
@@ -74,6 +75,7 @@ export default async function OpportunityPage({ params }: { params: Promise<{ sl
                 <li><Link href="/products/courses" className={textLink}>Scholarship essay course <ArrowRight size={15} aria-hidden="true" /></Link></li>
               </ul>
             </div>
+            <OpportunityDiscussion slug={o.slug} category={o.category} />
             <ElcoPractice context={OPPORTUNITY_ELCO_CONTEXT[o.category] ?? "scholarship"} refId={`opportunity-${o.category}`} />
           </aside>
         </div>

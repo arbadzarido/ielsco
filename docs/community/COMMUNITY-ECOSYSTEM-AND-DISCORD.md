@@ -129,6 +129,24 @@ Three separate concepts, never merged:
 - Per-user on/off setting.
 - Sound never replaces a visual cue.
 
+## 6b. Ecosystem integration (Phase 3: built 19 Dec 2026, migration 20270118000000)
+
+The community is the layer that connects programmes and opportunities; it never copies their records.
+
+- **Programme Circles:** GIF Delegates, Step Up Participants and Elcourse Learners. Membership is read live from confirmed GIF seats, paid or completed Step Up registrations, and active Elcourse memberships. A withdrawal, refund or expiry removes access straight away. There is no Join or Leave. Staff can read these Circles for moderation. All three are created **off**; only the Founder switches them on in Company OS (D8).
+- **Opportunity → community workflow:**
+  1. Publish in the Opportunities admin (unchanged).
+  2. The opportunity appears on /opportunities.
+  3. Members save it to their tracker (unchanged).
+  4. A **Discuss with the community** card on each opportunity page lists the discussions that link it and opens the composer in the matching channel.
+  5. **Opt-in alerts per category** (off by default) send one grouped notification per channel. An opportunity alerts once, and never after its deadline. Listings published before this release never alert.
+  6. The official link stays on the canonical page.
+  7. Progress stays in the tracker.
+  8. From the tracker, a member can **share progress** (preparing, applied or accepted) as a pre-filled post they review first. Nothing is posted automatically.
+- Posts linking an opportunity show a live preview (title, organiser, funding, deadline or Closed) read from the listing itself.
+- The feed's side panel shows the newest open opportunities and links to GIF, Step Up, Elcourse and Elco AI.
+- Not built: Discord event links and summaries (Phase 4, D6); tutor announcements stay in the Elcourse classroom; Step Up's private opportunity pipeline (stepup_opportunities) is not surfaced in the community.
+
 ## 7. Founder decisions needed
 
 | # | Decision | Recommendation |
@@ -140,6 +158,7 @@ Three separate concepts, never merged:
 | D5 | Public tier names for Elco plans | Pathfinder (starter) / Trailblazer (pro) |
 | D6 | Discord bot for account linking and role sync (Phase 4) | Create a dedicated bot application with only Manage Roles, below the moderator roles. The token is stored only as a server secret, never in the repo or the browser. |
 | D7 | Who are the first Circle Moderators | 1 per Circle from the current team |
+| D8 | Switch on programme Circles (OD-0034) | GIF Delegates first, with a named moderator; Step Up and Elcourse once they have participants |
 
 ## 8. Phase 4: IELSco ↔ Discord integration (design)
 

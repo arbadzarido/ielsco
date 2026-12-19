@@ -84,6 +84,7 @@ export default function CommunitySafetyPage() {
         </ul>
       )}
       {!denied && <Roles />}
+      {!denied && <ProgrammeCircles />}
       {!denied && <Channels />}
     </div>
   );
@@ -263,6 +264,50 @@ function Roles() {
           ) : <span className={cn("text-sm", muted)}>Only the Founder can change this.</span>}
         </div>
       </div>
+    </section>
+  );
+}
+
+type ProgCircle = { id: string; name: string; programme: string; status: "active" | "archived"; members: number; posts: number };
+const PROGRAMME_SOURCE: Record<string, string> = {
+  gif: "confirmed GIF seats (withdrawn delegates lose access)",
+  stepup: "paid or completed Step Up registrations",
+  elcourse: "active Elcourse memberships (access ends with the period, refund or cancellation)",
+};
+
+// Programme Circles (PRJ-0042 Phase 3). Membership is read live from each programme's records; staff can read them
+// for moderation. Created off; switching one on is the Founder's call (decision D8).
+function ProgrammeCircles() {
+  const { supabase } = useOsMe();
+  const q = useQuery<{ can_switch: boolean; circles: ProgCircle[] }>((s) => s.rpc("os_programme_circles"), []);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (q.loading && !q.data) return <Loading />;
+  if (q.error || !q.data) return null;
+  const toggle = async (c: ProgCircle) => {
+    if (c.status === "archived" && !window.confirm(`Switch on ${c.name}? Its ${c.members} eligible member${c.members === 1 ? "" : "s"} will see it in Community.`)) return;
+    setBusy(true); setErr(null);
+    const { error } = await supabase.rpc("os_set_programme_circle", { p_circle: c.id, p_on: c.status === "archived" });
+    if (error) setErr(friendlyError(error.message)); else q.reload();
+    setBusy(false);
+  };
+  return (
+    <section className="mt-10 space-y-4" data-testid="os-programme-circles">
+      <h2 className="text-lg font-semibold">Programme Circles</h2>
+      <p className={cn("text-sm", muted)}>Private Circles for each programme. Who belongs is read live from the programme&apos;s own records, so nobody is added or removed by hand. Official programme information stays in each programme&apos;s workspace. Decision D8 (OD-0034): only the Founder switches them on.</p>
+      <ErrorLine message={err} />
+      <ul className={cn(panel, "divide-y divide-[#EEF1F5]")}>
+        {q.data.circles.map((c) => (
+          <li key={c.id} className="flex flex-wrap items-center gap-3 p-4 text-sm">
+            <span className="min-w-[200px] flex-1">
+              <span className="block font-semibold">{c.name} <Badge tone={c.status === "active" ? "green" : "neutral"}>{c.status === "active" ? "On" : "Off"}</Badge></span>
+              <span className={cn("block", muted)}>{c.members} eligible now, from {PROGRAMME_SOURCE[c.programme]} · {c.posts} post{c.posts === 1 ? "" : "s"}</span>
+            </span>
+            {q.data!.can_switch ? <button type="button" className={c.status === "active" ? btn : btnPrimary} disabled={busy} onClick={() => toggle(c)}>{c.status === "active" ? "Switch off" : "Switch on"}</button>
+              : <span className={muted}>Founder only</span>}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

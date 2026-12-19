@@ -3,7 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isMissingRelation } from "@/lib/dashboard/profile";
 import type {
-  CallInfo, CallMode, CallStyle, Circle, CircleChannel, CircleChatMessage, CirclePost, CommunityIdentity, CommunityNotification, CommunityPrefs, IdentityPrefs, CommunitySummary, FeedPost, Reaction, ConnectionRow, ConnectSummary, DiscoverFilters, DiscoverRow, IntroRequest, MeetingDetails,
+  CallInfo, CallMode, CallStyle, Circle, CircleChannel, CircleChatMessage, CirclePost, CommunityIdentity, CommunityNotification, CommunityPrefs, IdentityPrefs, LinkDiscussions, CommunitySummary, FeedPost, Reaction, ConnectionRow, ConnectSummary, DiscoverFilters, DiscoverRow, IntroRequest, MeetingDetails,
   Message, Passport, Person, QuickMatchState, Room, RoomInput,
 } from "./types";
 
@@ -63,6 +63,7 @@ const MESSAGES: Record<string, string> = {
   already_has_role: "This member already has that role.",
   founder_only: "Only the Founder can do this.",
   use_ielsco_names: "Use IELSco names here, not Elco plan names.",
+  bad_category: "That opportunity type isn't available.",
 };
 
 function friendly(message: string) {
@@ -179,6 +180,8 @@ export const communityApi = {
   identity: (s: SupabaseClient, user: string | null = null) => call<CommunityIdentity | null>(s, "community_identity", { p_user: user }),
   setIdentityPrefs: (s: SupabaseClient, p: Omit<IdentityPrefs, "sound"> & { sound?: "on" | "off" | null }) =>
     call<CommunityIdentity>(s, "community_set_identity_prefs", { p_show_roles: p.show_roles, p_show_tier: p.show_tier, p_show_badges: p.show_badges, p_featured: p.featured_badges, p_sound: p.sound ?? null }),
+  linkDiscussions: (s: SupabaseClient, path: string, limit = 3) => call<LinkDiscussions | null>(s, "community_link_discussions", { p_path: path, p_limit: limit }),
+  setOpportunityAlerts: (s: SupabaseClient, categories: string[]) => call<CommunityPrefs>(s, "community_set_opportunity_alerts", { p_categories: categories }),
   setPrefs: (s: SupabaseClient, p: CommunityPrefs) => call<CommunityPrefs>(s, "community_set_prefs", { p_mentions: p.notify_mentions, p_replies: p.notify_replies, p_following: p.notify_following }),
 };
 

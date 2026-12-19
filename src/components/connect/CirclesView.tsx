@@ -73,6 +73,13 @@ export function CirclesView({ supabase }: DashboardCtx) {
 
 // Lightweight group chat for one channel of a Circle: short messages, newest at the bottom. Polls every 8 s while the
 // tab is visible (no realtime channel: the database functions decide who may read, so polling keeps one access path).
+// Programme Circles follow the programme's own records, so there is no Join or Leave.
+const PROGRAMME_NOTE: Record<string, string> = {
+  gif: "You're here because you hold a confirmed GIF delegate place. Official programme information stays in your GIF workspace.",
+  stepup: "You're here as a Step Up participant or graduate. Programme details stay on your Step Up page.",
+  elcourse: "You're here while your Elcourse membership is active. Class materials and tutor announcements stay in your classroom.",
+};
+
 function CircleChat({ ctx, circle, channel }: { ctx: DashboardCtx; circle: Circle; channel: CircleChannel | null }) {
   const { supabase } = ctx;
   const [msgs, setMsgs] = useState<CircleChatMessage[] | null>(null);
@@ -292,8 +299,10 @@ export function CircleDetail(ctx: DashboardCtx & { id: string; draft?: string })
                 <div className="space-y-3 px-5 pb-5">
                   <h2 className="text-lg font-bold">About</h2>
                   {circle.description && <p className="text-base text-[#2F4157]/75">{circle.description}</p>}
-                  <p className="text-sm text-[#2F4157]/60">{circle.members} member{circle.members === 1 ? "" : "s"} · {activity(circle)}{circle.visibility === "open" ? " · Open to all members" : " · Members only"}</p>
-                  {circle.is_member
+                  <p className="text-sm text-[#2F4157]/60">{circle.members} member{circle.members === 1 ? "" : "s"} · {activity(circle)}{circle.programme ? " · Programme members only" : circle.visibility === "open" ? " · Open to all members" : " · Members only"}</p>
+                  {circle.programme
+                    ? <p className="text-sm text-[#2F4157]/70" data-testid="circle-programme-note">{PROGRAMME_NOTE[circle.programme]}</p>
+                    : circle.is_member
                     ? <button type="button" disabled={busy} onClick={() => membership(false)} className={cn(btnSecondary, "px-4 py-2 text-sm")}>Leave Circle</button>
                     : readable && <button type="button" disabled={busy} onClick={() => membership(true)} className={cn(btnPrimary, "px-4 py-2 text-sm")} data-testid="circle-join">Join Circle</button>}
                 </div>

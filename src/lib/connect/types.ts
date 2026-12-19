@@ -207,6 +207,8 @@ export interface Circle {
   last_post_at: string | null;
   is_member: boolean;
   visibility?: "open" | "members";
+  /** Set for programme Circles (GIF, Step Up, Elcourse): membership comes from the programme's records. */
+  programme?: "gif" | "stepup" | "elcourse" | null;
   unread?: number;
 }
 
@@ -264,7 +266,7 @@ export interface FeedPost {
 
 export interface CommunityNotification {
   id: string;
-  reason: "mention" | "reply" | "thread";
+  reason: "mention" | "reply" | "thread" | "opportunity";
   count: number;
   created_at: string;
   read_at: string | null;
@@ -274,9 +276,16 @@ export interface CommunityNotification {
   post_id: string | null;
   chat_id: string | null;
   snippet: string | null;
+  opportunity?: { slug: string; title: string; organizer: string; deadline: string | null } | null;
 }
 export interface CommunitySummary { ready: boolean; notifications: number; unread: number; sound?: "on" | "off" | null }
-export interface CommunityPrefs { notify_mentions: boolean; notify_replies: boolean; notify_following: boolean }
+export interface CommunityPrefs { notify_mentions: boolean; notify_replies: boolean; notify_following: boolean; opportunity_alerts?: string[] }
+
+/** community_link_discussions(): discussions that link one IELSco page. */
+export interface LinkDiscussions {
+  count: number;
+  posts: { id: string; snippet: string; created_at: string; replies: number; author: CircleAuthor; circle: string; channel: string | null }[];
+}
 
 export interface CirclePost {
   id: string;
