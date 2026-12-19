@@ -46,7 +46,7 @@ export function MobileTabBar() {
     return (
       <Link key={id} href={s.path} data-testid={`mobile-nav-${id}`} aria-current={active ? "page" : undefined} className={plain(active)}
         aria-label={dot ? `${t(s.key)}, ${dot} new` : undefined}>
-        <span className="relative"><s.icon className="h-[21px] w-[21px]" strokeWidth={1.8} aria-hidden="true" />
+        <span className="relative flex h-[30px] items-center"><s.icon className="h-[21px] w-[21px]" strokeWidth={1.8} aria-hidden="true" />
           {dot > 0 && <span className="absolute -right-[5px] -top-[3px] h-[9px] w-[9px] rounded-full border border-[#2F4157] bg-[#F08A8C]" aria-hidden="true" />}</span>
         {t(s.key)}
       </Link>
@@ -74,12 +74,12 @@ export function MobileTabBar() {
         <Link href={opp.path} data-testid="mobile-nav-opportunities" aria-current={oppActive ? "page" : undefined} className={cn(plain(oppActive), "font-semibold")}>
           <span className={cn("flex h-[30px] w-[52px] items-center justify-center rounded-full transition-colors", oppActive ? "bg-white text-[#2F4157]" : "bg-white/[0.14] text-white")}>
             <opp.icon className="h-[21px] w-[21px]" strokeWidth={1.9} aria-hidden="true" />
-          </span>{t(opp.key)}
+          </span><span className="whitespace-nowrap text-[11px]">{t(opp.key)}</span>
         </Link>
         {cell("learn")}
         <button ref={opener} type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} aria-current={youActive ? "true" : undefined}
           data-testid="mobile-nav-you" className={plain(youActive || open)}>
-          <span className={cn("rounded-full", (youActive || open) && "ring-2 ring-white")}><Avatar name={name} url={summary?.hasProfile ? summary.avatar_url : null} size={24} className="bg-[#577E90] text-[10px] text-white" /></span>
+          <span className="flex h-[30px] items-center"><span className={cn("rounded-full", (youActive || open) && "ring-2 ring-white")}><Avatar name={name} url={summary?.hasProfile ? summary.avatar_url : null} size={24} className="bg-[#577E90] text-[10px] text-white" /></span></span>
           {t("nav.you")}
         </button>
       </nav>

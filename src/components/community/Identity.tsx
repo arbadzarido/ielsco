@@ -14,6 +14,7 @@ const ICONS: Record<string, LucideIcon> = {
   sparkles: Sparkles, mic: Mic, users: Users, target: Target, "graduation-cap": GraduationCap, calendar: CalendarDays, rocket: Rocket,
   flame: Flame, star: Star, "message-square": MessageSquare, heart: Heart, briefcase: Briefcase,
 };
+export const badgeIcon = (name: string): LucideIcon => ICONS[name] ?? Award;
 const when = (iso: string) => new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(new Date(iso));
 
 /** Small labels after a name: community roles (blue) and the IELSco membership name (gold), when the member shows them. */

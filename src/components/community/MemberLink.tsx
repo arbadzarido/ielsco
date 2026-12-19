@@ -9,6 +9,7 @@ import { btnPrimary, btnSecondary, focusRing } from "@/components/dashboard/ui";
 import { createClient } from "@/lib/supabase/client";
 import { connectApi } from "@/lib/connect/api";
 import { labels } from "@/lib/connect/options";
+import { badgeIcon } from "./Identity";
 import type { MemberPreview } from "@/lib/connect/types";
 import { cn } from "@/lib/utils";
 
@@ -101,7 +102,7 @@ function MemberCard({ id, anchor, onClose }: { id: string; anchor: React.RefObje
           <div className="flex items-start gap-3 pr-8">
             <Avatar name={p.display_name} url={p.avatar_url} size={56} className="shrink-0 bg-[#304156] text-white" />
             <div className="min-w-0">
-              <p id={titleId} className="truncate font-heading text-[17px] font-bold text-[#1A2534]">{p.display_name}{p.me && <span className="ml-1 text-sm font-normal text-[#6B7A8F]">(you)</span>}</p>
+              <p id={titleId} className="line-clamp-2 font-heading text-[17px] font-bold leading-snug text-[#1A2534]">{p.display_name}{p.me && <span className="ml-1 text-sm font-normal text-[#6B7A8F]">(you)</span>}</p>
               {facts && <p className="truncate text-sm text-[#2F4157]/75">{facts}</p>}
               {since && <p className="flex items-center gap-1 text-xs text-[#6B7A8F]"><CalendarDays size={12} aria-hidden="true" /> Member since {since}{p.posts > 0 ? ` · ${p.posts} post${p.posts === 1 ? "" : "s"}` : ""}</p>}
             </div>
@@ -109,7 +110,7 @@ function MemberCard({ id, anchor, onClose }: { id: string; anchor: React.RefObje
           {(roles.length > 0 || badges.length > 0) && (
             <ul className="flex flex-wrap gap-1.5" aria-label="Roles and badges">
               {roles.map((r) => <li key={r.code} className="rounded-full bg-[#2F4157] px-2 py-0.5 text-xs font-semibold text-white">{r.title}</li>)}
-              {badges.slice(0, 4).map((b) => <li key={b.code} title={b.description} className="rounded-full bg-[#EEF3F6] px-2 py-0.5 text-xs font-semibold text-[#3E6475]">{b.icon} {b.title}</li>)}
+              {badges.slice(0, 4).map((b) => { const I = badgeIcon(b.icon); return <li key={b.code} title={b.description} className="inline-flex items-center gap-1 rounded-full bg-[#EEF3F6] px-2 py-0.5 text-xs font-semibold text-[#3E6475]"><I size={12} aria-hidden="true" />{b.title}</li>; })}
             </ul>
           )}
           {card?.bio && <p className="line-clamp-3 text-sm text-[#2F4157]/85">{card.bio}</p>}

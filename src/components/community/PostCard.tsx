@@ -110,7 +110,7 @@ export function PostCard({ supabase, post: initial, onChange, showCircle = true,
         <div className="flex flex-wrap items-center gap-2 text-sm">
           {post.is_prompt && <span className={cn("inline-flex items-center gap-1 font-semibold", a.text)}><Pin size={14} aria-hidden="true" /> From the IELS team</span>}
           {showCircle && <Link href={`/dashboard/circles/${post.circle.id}`} className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-semibold", a.soft, a.text, focusRing)}>{post.circle.name}</Link>}
-          {showCircle && post.channel && <Link href={`/dashboard/circles/${post.circle.id}?channel=${post.channel.slug}`} className={cn("inline-flex items-center gap-0.5 text-[#2F4157]/60 hover:underline", focusRing)}><Hash size={13} aria-hidden="true" />{post.channel.name}</Link>}
+          {showCircle && post.channel && <Link href={`/dashboard/circles/${post.circle.id}?channel=${post.channel.slug}`} className={cn("inline-flex items-center gap-0.5 text-[#2F4157]/60 hover:underline", focusRing)}><Hash size={13} aria-hidden="true" />{post.channel.slug}</Link>}
         </div>
       )}
       <div className="flex items-start gap-3">

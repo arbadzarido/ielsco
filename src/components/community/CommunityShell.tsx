@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { AtSign, Compass, Hash, Headphones, Lock, Newspaper } from "lucide-react";
 import { focusRing } from "@/components/dashboard/ui";
@@ -51,6 +51,10 @@ export function CommunityShell({ supabase, children, aside, testId }: { supabase
   const current = spaces?.find((s) => s.id === circleId) ?? null;
   const currentChannel = current ? (current.channels.find((c) => c.id === channelParam || c.slug === channelSlug) ?? current.channels[0] ?? null) : null;
   const open = (spaces ?? []).filter((s) => !s.programme);
+  const switcher = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    switcher.current?.querySelectorAll<HTMLElement>("[aria-current='page']").forEach((el) => el.scrollIntoView({ block: "nearest", inline: "center" }));
+  }, [spaces, circleId, currentChannel?.id, view]);
   const programme = (spaces ?? []).filter((s) => s.programme);
 
   const row = (active: boolean) => cn("flex min-h-[34px] items-center gap-[8px] rounded-[8px] px-[8px] text-[14px] transition-colors", focusRing,
@@ -118,12 +122,12 @@ export function CommunityShell({ supabase, children, aside, testId }: { supabase
       <div className="flex min-w-0 flex-1">
         <main className="min-w-0 flex-1">
           {/* Phones and tablets: space switcher + channel bar instead of the rail. */}
-          <div className="border-b border-[#E3E7ED] bg-white px-[16px] py-[10px] lg:hidden" data-testid="community-switcher">
+          <div ref={switcher} className="border-b border-[#E3E7ED] bg-white px-[16px] py-[10px] lg:hidden" data-testid="community-switcher">
             <div className="flex gap-[6px] overflow-x-auto [scrollbar-width:none]">
-              <Link href="/dashboard/community" className={cn("shrink-0 rounded-full px-[12px] py-[6px] text-[13px] font-semibold", path === "/dashboard/community" && view !== "notifications" ? "bg-[#2F4157] text-white" : "bg-[#F1F4F8] text-[#2F4157]")}>Feed</Link>
+              <Link href="/dashboard/community" aria-current={path === "/dashboard/community" && view !== "notifications" ? "page" : undefined} className={cn("shrink-0 rounded-full px-[12px] py-[6px] text-[13px] font-semibold", path === "/dashboard/community" && view !== "notifications" ? "bg-[#2F4157] text-white" : "bg-[#F1F4F8] text-[#2F4157]")}>Feed</Link>
               <Link href="/dashboard/community?view=notifications" className={cn("shrink-0 rounded-full px-[12px] py-[6px] text-[13px] font-semibold", view === "notifications" ? "bg-[#2F4157] text-white" : "bg-[#F1F4F8] text-[#2F4157]")}>Mentions{community > 0 ? ` (${community})` : ""}</Link>
               {(spaces ?? []).map((s) => (
-                <Link key={s.id} href={`/dashboard/circles/${s.id}`} className={cn("shrink-0 rounded-full px-[12px] py-[6px] text-[13px] font-semibold", circleId === s.id ? "bg-[#2F4157] text-white" : "bg-[#F1F4F8] text-[#2F4157]")}>{s.name}</Link>
+                <Link key={s.id} href={`/dashboard/circles/${s.id}`} aria-current={circleId === s.id ? "page" : undefined} className={cn("shrink-0 rounded-full px-[12px] py-[6px] text-[13px] font-semibold", circleId === s.id ? "bg-[#2F4157] text-white" : "bg-[#F1F4F8] text-[#2F4157]")}>{s.name}</Link>
               ))}
               <Link href="/dashboard/circles" className="shrink-0 rounded-full px-[12px] py-[6px] text-[13px] font-semibold text-[#577E90]">Browse</Link>
             </div>
