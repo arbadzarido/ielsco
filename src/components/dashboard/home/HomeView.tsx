@@ -152,7 +152,7 @@ function UpcomingIelsco({ userId }: { userId: string }) {
 }
 
 function ExplorePrograms() {
-  // GIF and the IELS Course are in the highlights and IELS Circle is in Upcoming events, so these are the others.
+  // GIF and the Elcourse are in the highlights and IELS Circle is in Upcoming events, so these are the others.
   const picks = PROGRAMS.filter((p) => p.image && !["gif", "iels-course", "iels-circle"].includes(p.id)).slice(0, 3);
   return (
     <section aria-labelledby="programs-heading" className="space-y-5" data-testid="home-programs">

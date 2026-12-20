@@ -14,7 +14,7 @@ import { LEVELS, LEVEL_NAME, LEVEL_SELF_CHECK, TRANSITIONS, transition, transiti
 import { Placement } from "./Placement";
 import type { PlacementResult } from "./placementQuestions";
 
-// IELScourse registration: Level → Goals → Package & class → Your details → Order summary → Midtrans.
+// Elcourse registration: Level → Goals → Package & class → Your details → Order summary → Midtrans.
 // The draft is kept in this browser (localStorage) so a learner who signs in or creates an account mid-way comes back to
 // the same step; it is cleared once the registration is saved. Nothing here decides a price: the summary shows the plan
 // price from the server and checkout charges what Postgres says.
@@ -247,7 +247,7 @@ export function RegisterFlow() {
                   ) : (
                     <p className="mt-3 rounded-[14px] bg-[#F4F6F9] p-4 text-[15px] text-[#2F4157]" data-testid="no-groups">
                       No {pkg(d.product).name} seat is free for {t?.label ?? "this level"} right now. Message us on{" "}
-                      <a className="font-semibold underline" href={`https://wa.me/6285770024261?text=${encodeURIComponent(`Hi IELSco, I'd like to join IELScourse ${pkg(d.product).name} (${t?.label ?? "level not sure"}) but I can't see a free seat.`)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>{" "}
+                      <a className="font-semibold underline" href={`https://wa.me/6285770024261?text=${encodeURIComponent(`Hi IELSco, I'd like to join Elcourse ${pkg(d.product).name} (${t?.label ?? "level not sure"}) but I can't see a free seat.`)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>{" "}
                       and we&apos;ll open a seat for you.
                     </p>
                   )}
@@ -315,7 +315,7 @@ export function RegisterFlow() {
               </ul>
               {cohort && online && (
                 <label className="mt-5 flex items-start gap-2.5 text-[15px]"><input type="checkbox" className="mt-1 h-4 w-4 accent-[#2F4157]" checked={agree} onChange={(e) => setAgree(e.target.checked)} data-testid="agree" />
-                  <span>I&apos;ve checked the schedule and understand this is a payment for one month of IELScourse {pkg(d.product).name}.</span></label>
+                  <span>I&apos;ve checked the schedule and understand this is a payment for one month of Elcourse {pkg(d.product).name}.</span></label>
               )}
               {err && <p role="alert" className="mt-4 rounded-[12px] bg-[#FDECEC] p-3 text-[15px] text-[#B42318]">{err}</p>}
               <div className="mt-6">

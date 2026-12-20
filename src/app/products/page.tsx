@@ -37,7 +37,7 @@ const GROUPS: { title: string; intro: string; items: Item[] }[] = [
   {
     title: "Go deeper", intro: "Human support and programs with a clear outcome.",
     items: [
-      { icon: GraduationCap, name: "IELScourse", text: "Live English classes by CEFR level (A1 to C1), with Elco AI and IELS Circle. Collective, Studio or One.", href: "/products/courses", cost: "From Rp199,000 a month" },
+      { icon: GraduationCap, name: "Elcourse", text: "Live English classes by CEFR level (A1 to C1), with Elco AI and IELS Circle. Collective, Studio or One.", href: "/products/courses", cost: "From Rp199,000 a month" },
       { icon: School, name: "IELS for Schools", text: "Sessions and workshops planned with your school.", href: "/school", cost: "Quoted per school" },
     ],
   },

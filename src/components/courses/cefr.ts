@@ -1,4 +1,4 @@
-// CEFR levels and the four IELScourse learning transitions, in plain language. Shared by the public page, the registration
+// CEFR levels and the four Elcourse learning transitions, in plain language. Shared by the public page, the registration
 // form, the placement test and the dashboard. The descriptions are IELSco's own summaries of what learners work on; they are
 // not the official CEFR descriptor text.
 

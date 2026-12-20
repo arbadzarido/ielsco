@@ -19,7 +19,7 @@ export interface Plan {
 }
 export interface CourseConfig { checkout: CheckoutConfig; plans: Plan[]; cohorts: Cohort[] }
 
-export const PRODUCT_NAME: Record<Product, string> = { collective: "IELScourse Collective", studio: "IELScourse Studio", one: "IELScourse One" };
+export const PRODUCT_NAME: Record<Product, string> = { collective: "Elcourse Collective", studio: "Elcourse Studio", one: "Elcourse One" };
 export const ORDER_STATUS: Record<string, string> = {
   created: "Starting", pending: "Waiting for payment", paid: "Paid", failed: "Failed", expired: "Expired", cancelled: "Cancelled",
   refunded: "Refunded", partially_refunded: "Partly refunded",

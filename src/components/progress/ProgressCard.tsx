@@ -26,7 +26,7 @@ const KIND: Record<string, string> = {
   class_attended: "Class attended", event_attended: "Event attended", stepup_task: "Step Up task", stepup_session: "Step Up session",
 };
 export const XP_RULES = [
-  ["Check in to an IELS Circle session", 20], ["Attend an IELScourse class", 30], ["Attend an IELSco event", 30],
+  ["Check in to an IELS Circle session", 20], ["Attend an Elcourse class", 30], ["Attend an IELSco event", 30],
   ["Submit a Step Up task", 25], ["Attend a Step Up session", 30], ["Make a connection (up to 5 a day)", 10],
   ["Complete a goal task (up to 5 a day)", 10], ["Post in a Circle (up to 3 a day)", 5],
 ] as const;

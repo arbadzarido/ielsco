@@ -55,7 +55,7 @@ export function courseGateway(e: Env = process.env): GatewayState {
     if (!server || !client) return { gateway: null, reason: "MIDTRANS_PRODUCTION_SERVER_KEY or MIDTRANS_PRODUCTION_CLIENT_KEY is not set" };
     return { gateway: { env: "local_test", snapBase: fake, apiBase: fake, serverKey: server, clientKey: client, snapJs: `${fake}/snap/snap.js` } };
   }
-  if (clean(e.MIDTRANS_ENV).toLowerCase() !== "production") return { gateway: null, reason: "MIDTRANS_ENV must be production (IELScourse does not use Sandbox)" };
+  if (clean(e.MIDTRANS_ENV).toLowerCase() !== "production") return { gateway: null, reason: "MIDTRANS_ENV must be production (Elcourse does not use Sandbox)" };
   if (clean(e.MIDTRANS_PRODUCTION_ENABLED).toLowerCase() !== "true") return { gateway: null, reason: "MIDTRANS_PRODUCTION_ENABLED is not true" };
   if (!server || !client) return { gateway: null, reason: "MIDTRANS_PRODUCTION_SERVER_KEY or MIDTRANS_PRODUCTION_CLIENT_KEY is not set" };
   if (!server.startsWith("Mid-server-") || !client.startsWith("Mid-client-")) {
@@ -101,7 +101,7 @@ export function snapBody(r: CourseSnapRequest) {
   return {
     transaction_details: { order_id: r.orderId, gross_amount: r.amount },
     item_details: [{ id: r.itemId.slice(0, 50), price: r.amount, quantity: 1, name: r.itemName.slice(0, 50) }],
-    customer_details: { first_name: (r.customer.firstName || "IELScourse student").slice(0, 50), email: r.customer.email },
+    customer_details: { first_name: (r.customer.firstName || "Elcourse student").slice(0, 50), email: r.customer.email },
     custom_field1: r.customField ?? `product:ielscourse_${r.product}`,
     custom_field2: `order:${r.orderId}`,
     credit_card: { secure: true },

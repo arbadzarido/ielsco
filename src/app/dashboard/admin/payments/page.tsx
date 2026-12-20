@@ -25,7 +25,7 @@ type Ent = { id: string; membership_id: string; student_id: string; kind: string
 type Wait = { id: string; product: string; student_id: string; preferred_times: string | null; created_at: string };
 type Event = { order_id: string; source: string; transaction_status: string | null; signature_valid: boolean | null; outcome: string; created_at: string };
 
-// IELScourse payment centre (admins): every Midtrans order for Collective, Studio and One, reconciliation, review queue,
+// Elcourse payment centre (admins): every Midtrans order for Collective, Studio and One, reconciliation, review queue,
 // cohorts and seats, renewals due, waiting list and Elco AI activations. Reads through RLS (tutoring_is_admin); writes are
 // admin RPCs, re-checked in the database. Manual bank-transfer verification stays in the mentor dashboard as an exception.
 export default function PaymentsAdminPage() {
@@ -81,7 +81,7 @@ function Centre({ supabase }: { supabase: SupabaseClient }) {
 
   return (
     <>
-      <PageHeader title="IELScourse payments" description="Midtrans production orders for Collective, Studio and One." />
+      <PageHeader title="Elcourse payments" description="Midtrans production orders for Collective, Studio and One." />
       <p className="text-base">Tutor assignment, sessions, attendance, materials and announcements: <Link className="font-semibold underline" href="/dashboard/courses/teach">Teach</Link>.</p>
       <p className="text-base" data-testid="gateway-state">Checkout: <strong>{cfg.checkout.enabled ? `open (${cfg.checkout.environment})` : "closed"}</strong>{!cfg.checkout.enabled ? " — set the Midtrans production variables and IELSCOURSE_CHECKOUT_ENABLED on Vercel (docs/IELSCOURSE-PAYMENTS.md)." : ""}</p>
 
@@ -157,7 +157,7 @@ function Centre({ supabase }: { supabase: SupabaseClient }) {
 
       <section className={cn(card, "mt-6 p-5")} aria-label="Elco AI eligibility" data-testid="elco-eligibility">
         <h2 className="text-xl font-bold">Elco AI eligibility</h2>
-        <p className="text-sm text-[#2F4157]/70">Every paid IELScourse month includes Elco AI until the date shown (Collective and Studio: while the month is active; One: 1 month). Grant it in Elco admin (or the partner grant), then click Mark granted. Course access never waits for this.</p>
+        <p className="text-sm text-[#2F4157]/70">Every paid Elcourse month includes Elco AI until the date shown (Collective and Studio: while the month is active; One: 1 month). Grant it in Elco admin (or the partner grant), then click Mark granted. Course access never waits for this.</p>
         {(() => {
           const rows = d.ents.filter((x) => x.status !== "ended" && new Date(x.ends_at).getTime() > Date.now())
             .map((x) => ({ ...x, product: d.members.find((m) => m.id === x.membership_id)?.product ?? "" }))
