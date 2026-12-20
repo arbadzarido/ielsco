@@ -9,6 +9,8 @@ export interface DirectoryRow {
   person_id: string; full_name: string; preferred_name: string | null; org_role: string; status: string;
   title: string | null; manager_person_id: string | null; work_email: string | null; bio: string | null;
   linkedin_url: string | null; instagram_url: string | null; photo_path: string | null; account_photo_url: string | null;
+  /** Apprentices only: the division of their apprenticeship (they are not division members until conversion). */
+  division_id?: string | null;
 }
 export interface Membership { person_id: string; division_id: string; is_manager: boolean }
 
@@ -28,7 +30,7 @@ export interface OrgChart {
   otherDivisions: DivisionNode[];
 }
 
-const ROLE_ORDER: Record<string, number> = { founder: 0, manager: 1, member: 2 };
+const ROLE_ORDER: Record<string, number> = { founder: 0, manager: 1, member: 2, apprentice: 3 };
 const byName = (rows: Map<string, DirectoryRow>) => (a: string, b: string) =>
   (rows.get(a)?.full_name ?? a).localeCompare(rows.get(b)?.full_name ?? b);
 
@@ -38,6 +40,14 @@ export const displayName = (r: Pick<DirectoryRow, "full_name" | "preferred_name"
 export function nameLines(r: Pick<DirectoryRow, "full_name" | "preferred_name">): [string, string | null] {
   const d = displayName(r);
   return [d, d === r.full_name ? null : r.full_name];
+}
+
+/** Division memberships plus each apprentice's apprenticeship division (as a team member, never a manager). */
+export function withApprentices(rows: DirectoryRow[], memberships: Membership[]): Membership[] {
+  const extra = rows.filter((r) => r.org_role === "apprentice" && r.division_id
+    && !memberships.some((m) => m.person_id === r.person_id && m.division_id === r.division_id))
+    .map((r) => ({ person_id: r.person_id, division_id: r.division_id!, is_manager: false }));
+  return [...memberships, ...extra];
 }
 
 export function buildOrgChart(rows: DirectoryRow[], memberships: Membership[]): OrgChart {
