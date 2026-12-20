@@ -1,6 +1,6 @@
 // src/data/courses.ts
 
-// IELS Courses has one mentor, Arbadza Rido, for every track (from 13 November 2026).
+// Elcourse has one mentor, Arbadza Rido, for every track (from 13 November 2026).
 export type MentorId = "arba";
 export type CourseTrack = "grammar" | "standardized-test" | "speaking" | "work-abroad" | "writing" | "scholarship-essay";
 export type PackageType = "intensive" | "extensive" | "custom";

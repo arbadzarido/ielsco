@@ -78,6 +78,10 @@ export const COMPARISON_ROWS: { feature: string; collective: string; studio: str
   { feature: "Price", collective: "Rp199,000 a month", studio: "Rp399,000 a month", one: "Rp549,000 a month" },
 ];
 
+// Naming (Founder decision OD-0050, 21 Dec 2026): the first mention on any page, poster or caption uses the full name;
+// after that "Elcourse" alone is fine. Never "IELS Course", "IELScourse" or "ELCourse".
+export const ELCOURSE_FULL_NAME = "Elcourse: Live English Classes (A1–C1)";
+
 export const PRODUCT_LABEL: Record<ProductId, string> = { collective: "Elcourse Collective", studio: "Elcourse Studio", one: "Elcourse One" };
 
 export function helpMeChooseUrl() {

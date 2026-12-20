@@ -64,7 +64,7 @@ export function MyLearningView({ user, supabase }: DashboardCtx) {
 
   return (
     <div className="iels-page iels-page--narrow space-y-12" data-testid="my-learning-page">
-      <PageHeader title={t("nav.myLearning")} description="Your IELS courses and purchases. Courses are one-time purchases: nothing renews automatically.">
+      <PageHeader title={t("nav.myLearning")} description="Your Elcourse classes and other IELSco purchases. Nothing renews or charges you automatically.">
         <Link href="/dashboard/programs" data-testid="my-learning-browse" className={btnSecondary}>Browse courses <ArrowRight size={16} /></Link>
       </PageHeader>
 
@@ -74,9 +74,9 @@ export function MyLearningView({ user, supabase }: DashboardCtx) {
         {enrollments.state === "error" && <ErrorState message={enrollments.message} onRetry={load} />}
         {enrollments.state === "ready" && enrollments.rows.length === 0 && (
           <EmptyState
-            title="No courses yet"
-            body="When you join an IELS course, it appears here with your sessions and progress."
-            action={<Link href="/dashboard/programs" className={btnPrimary}>See IELS courses</Link>}
+            title="No classes yet"
+            body="Join Elcourse: Live English Classes (A1–C1), and your classes and progress appear in My Courses."
+            action={<Link href="/dashboard/courses" className={btnPrimary}>Go to Elcourse</Link>}
           />
         )}
         {enrollments.state === "ready" && enrollments.rows.length > 0 && (
