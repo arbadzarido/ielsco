@@ -147,6 +147,7 @@ function Hub({ supabase, name }: { supabase: SupabaseClient; name: string }) {
           ) : (
             <>
               <h2 className="text-2xl font-bold">Start learning with Elcourse</h2>
+              <p className="mt-1 text-sm font-semibold uppercase tracking-wide text-[#577E90]">Elcourse: Live English Classes (A1–C1)</p>
               <p className="mt-2 max-w-[640px] text-base text-[#2F4157]/80">Live classes by CEFR level, Elco AI for daily practice and the IELS Circle community. Find your level and register in a few minutes.</p>
               <div className="mt-5 flex flex-wrap gap-3">
                 <Link className={btnPrimary} href="/products/courses/register" data-testid="start-register">Register <ArrowRight size={16} aria-hidden="true" /></Link>
