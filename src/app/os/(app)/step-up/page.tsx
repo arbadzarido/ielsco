@@ -7,7 +7,8 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { Download, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
+import { TableExport, type ExportColumn } from "@/components/os/table-export";
 import { useOsMe } from "@/components/os/OsProvider";
 import { useDirectory, useQuery } from "@/components/os/data";
 import { Badge, Empty, ErrorLine, Field, KeyValue, Loading, PageTitle, RowList, Section, Select, Sheet, Stat, Tabs, btn, btnPrimary, input, linkCls, muted, panel } from "@/components/os/ui";
@@ -161,7 +162,7 @@ function Participants({ r }: { r: Rights }) {
         <input className={cn(input, "md:w-64")} placeholder="Search name, email, industry" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search participants" />
         <Select ariaLabel="Status" value={status} onChange={setStatus} options={Object.entries(REG_STATUS).map(([value, label]) => ({ value, label }))} placeholder="Any status" className="md:w-56" />
         <Select ariaLabel="Package" value={pkg} onChange={setPkg} options={["starter", "professional", "elite"]} placeholder="Any package" className="md:w-40" />
-        {r.founder && <button type="button" className={btn} onClick={() => downloadCsv(rows)}><Download size={16} aria-hidden="true" /> CSV</button>}
+        {r.founder && <TableExport rows={rows} columns={REG_EXPORT} name="step-up-participants" className="col-span-2 md:ml-auto" testId="stepup-participants-export" />}
       </div>
       <ErrorLine message={regs.error} />
       {regs.loading && !regs.data ? <Loading /> : (
@@ -237,14 +238,12 @@ function ParticipantSheet({ reg, r, onClose, onSaved }: { reg: Reg; r: Rights; o
   );
 }
 
-function downloadCsv(rows: Reg[]) {
-  const cols: (keyof Reg)[] = ["full_name", "email", "whatsapp", "country", "city", "status", "package_code", "english_level", "education_status", "institution", "work_mode", "readiness_status", "submitted_at", "paid_at"];
-  const esc = (v: unknown) => { const s = Array.isArray(v) ? v.join("; ") : v == null ? "" : String(v); return /[",\n]/.test(s) || /^[=+\-@]/.test(s) ? `"${s.replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"` : s; };
-  const csv = [[...cols, "industries", "roles"].join(","), ...rows.map((x) => [...cols.map((c) => esc(x[c])), esc(x.industries), esc(x.roles)].join(","))].join("\n");
-  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-  const link = Object.assign(document.createElement("a"), { href: url, download: `step-up-participants-${new Date().toISOString().slice(0, 10)}.csv` });
-  link.click(); URL.revokeObjectURL(url);
-}
+// Founders only: participant contact details. Same columns the old CSV had, plus copy emails / copy table.
+const REG_EXPORT: ExportColumn<Reg>[] = [
+  ...(["full_name", "email", "whatsapp", "country", "city", "status", "package_code", "english_level", "education_status", "institution", "work_mode", "readiness_status", "submitted_at", "paid_at"] as const)
+    .map((c) => ({ label: c, value: (x: Reg) => x[c], email: c === "email" })),
+  { label: "industries", value: (x) => x.industries }, { label: "roles", value: (x) => x.roles },
+];
 
 // ── Programme: sessions and tasks ──────────────────────────────────────────────────────────────────────────────────
 function Programme({ r, cohortId }: { r: Rights; cohortId: string | null }) {

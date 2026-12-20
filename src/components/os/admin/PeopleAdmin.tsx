@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { btnPrimary, btnSecondary, card, inputClass, labelClass, tag } from "@/components/dashboard/ui";
+import { TableExport, type ExportColumn } from "@/components/os/table-export";
 import { cn } from "@/lib/utils";
 import {
   COMPANY_LABEL, PERSON_COLUMNS, ROLE_LABEL, STATUS_LABEL, nextPersonId,
@@ -34,6 +35,7 @@ export function PeopleAdmin({ supabase }: { supabase: SupabaseClient }) {
   const [data, setData] = useState<Data | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [show, setShow] = useState<"" | "current" | PersonStatus>("");
 
   const load = useCallback(async () => {
     const [p, d, l, c] = await Promise.all([
@@ -97,6 +99,16 @@ export function PeopleAdmin({ supabase }: { supabase: SupabaseClient }) {
 
   if (!data) return <p className="text-[#2F4157]/70">{msg?.text ?? "Loading people…"}</p>;
 
+  const shown = data.people.filter((p) => !show || (show === "current" ? p.status === "active" || p.status === "onboarding" : p.status === show));
+  const exportCols: ExportColumn<OsPerson>[] = [
+    { label: "ID", value: (p) => p.id }, { label: "Name", value: (p) => p.full_name }, { label: "Short name", value: (p) => p.short_name },
+    { label: "Google account", value: (p) => p.google_account, email: true },
+    { label: "Role", value: (p) => ROLE_LABEL[p.org_role] }, { label: "Status", value: (p) => STATUS_LABEL[p.status] },
+    { label: "Signed in", value: (p) => (p.user_id ? "Yes" : "Not yet") },
+    { label: "Companies", value: (p) => data.companies.filter((c) => c.person_id === p.id).map((c) => COMPANY_LABEL[c.company_code]) },
+    { label: "Divisions", value: (p) => data.links.filter((l) => l.person_id === p.id).map((l) => `${data.divisions.find((x) => x.id === l.division_id)?.name ?? l.division_id}${l.is_manager ? " (manager)" : ""}`) },
+  ];
+
   return (
     <div className="space-y-6">
       {msg && <p role="status" className={msg.ok ? "text-[#0B6E64]" : "text-[#A23B3D]"}>{msg.text}</p>}
@@ -118,8 +130,18 @@ export function PeopleAdmin({ supabase }: { supabase: SupabaseClient }) {
         </div>
       </form>
 
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="sr-only" htmlFor="p-show">Show accounts</label>
+        <select id="p-show" className={cn(inputClass, "w-auto")} value={show} onChange={(e) => setShow(e.target.value as typeof show)}>
+          <option value="">All accounts ({data.people.length})</option>
+          <option value="current">Active and onboarding</option>
+          {STATUSES.map((st) => <option key={st} value={st}>{STATUS_LABEL[st]}</option>)}
+        </select>
+        <TableExport rows={shown} columns={exportCols} name={`company-os-accounts${show ? `-${show}` : ""}`} testId="os-admin-people-export" />
+      </div>
+
       <ul className="space-y-3">
-        {data.people.map((p) => {
+        {shown.map((p) => {
           const comps = data.companies.filter((c) => c.person_id === p.id).map((c) => c.company_code);
           const divs = data.links.filter((l) => l.person_id === p.id);
           const isOpen = open === p.id;

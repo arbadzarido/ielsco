@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
 import { useOsMe } from "@/components/os/OsProvider";
 import { CompleteProfileNudge, DEPARTMENT_OPTIONS, DIVISION_OPTIONS, EditMyProfileSheet, OrgChartView, PersonCard, PersonPhoto, PersonSheet, usePeopleDirectory } from "@/components/os/people-directory";
+import { TableExport, type ExportColumn } from "@/components/os/table-export";
 import { Empty, ErrorLine, Loading, PageTitle, RowList, Select, StatusBadge, Tabs, btn, input } from "@/components/os/ui";
 import { directReports, filterDirectory, nameLines } from "@/lib/os/people-directory";
 import { ROLE_LABEL } from "@/lib/os/types";
@@ -39,6 +40,16 @@ function PeopleInner() {
   const hasReports = directReports(data.rows, me.person.id).length > 0;
   const people = filterDirectory(data.rows, data.memberships, { q, department, division, team, me: me.person.id });
 
+  const divisionsOf = (id: string) => data.memberships.filter((d) => d.person_id === id).map((d) => `${DIVISION_OPTIONS.find((o) => o.value === d.division_id)?.label ?? d.division_id}${d.is_manager ? " (manager)" : ""}`);
+  const exportCols: ExportColumn<(typeof people)[number]>[] = [
+    { label: "Name", value: (p) => p.full_name }, { label: "Preferred name", value: (p) => p.preferred_name },
+    { label: "Work email", value: (p) => p.work_email, email: true },
+    { label: "Title", value: (p) => p.title ?? ROLE_LABEL[p.org_role as keyof typeof ROLE_LABEL] ?? p.org_role },
+    { label: "Divisions", value: (p) => divisionsOf(p.person_id) },
+    { label: "Reports to", value: (p) => (p.manager_person_id ? data.byId.get(p.manager_person_id)?.full_name ?? "" : "") },
+    { label: "Status", value: (p) => (p.status === "onboarding" ? "Onboarding" : "Active") }, { label: "LinkedIn", value: (p) => p.linkedin_url },
+  ];
+
   const filters = (
     <div className="mb-4 grid grid-cols-2 gap-2 md:flex md:flex-wrap md:items-center">
       <label className="relative col-span-2 md:w-72">
@@ -51,6 +62,7 @@ function PeopleInner() {
       {hasReports && (
         <Select ariaLabel="Team" value={team} onChange={(v) => setTeam(v as "" | "mine")} options={[{ value: "mine", label: "My direct reports" }]} placeholder="Everyone" className="col-span-2 md:w-44" />
       )}
+      <TableExport rows={people} columns={exportCols} name="people" className="col-span-2 md:ml-auto" testId="os-people-export" />
     </div>
   );
 

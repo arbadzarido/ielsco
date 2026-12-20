@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { FileText, Plus } from "lucide-react";
 import { useDirectory, useQuery } from "@/components/os/data";
 import { RecordSheet } from "@/components/os/records";
+import { TableExport, type ExportColumn } from "@/components/os/table-export";
 import { Badge, Empty, ErrorLine, Field, Loading, PageTitle, RowList, Select, Sheet, btn, btnPrimary, input, linkCls, muted } from "@/components/os/ui";
 import { fmtDate, fmtDateTime, personLabel, relativeDue } from "@/lib/os/meta";
 import { TOR_FIELDS } from "@/lib/os/speaker-tor";
@@ -63,6 +64,20 @@ export default function SpeakersPage() {
     { key: "next_action", label: "Next action" }, { key: "notes", label: "Notes", kind: "textarea" as const },
   ];
   const curApp = app && app !== "new" ? app : null;
+  const stageLabel = (v: string) => SPEAKER_STAGES.find((s) => s.value === v)?.label ?? v;
+  const exportCols: ExportColumn<Approach>[] = [
+    { label: "Speaker", value: (a) => byId.get(a.speaker_id)?.full_name ?? a.speaker_id },
+    { label: "Email", value: (a) => byId.get(a.speaker_id)?.contact_email, email: true },
+    { label: "Phone", value: (a) => byId.get(a.speaker_id)?.contact_phone },
+    { label: "Position", value: (a) => byId.get(a.speaker_id)?.position },
+    { label: "Organisation", value: (a) => byId.get(a.speaker_id)?.organization },
+    { label: "LinkedIn", value: (a) => byId.get(a.speaker_id)?.linkedin_url },
+    { label: "Programme", value: (a) => a.programme }, { label: "Session", value: (a) => a.session_label }, { label: "Topic", value: (a) => a.topic },
+    { label: "Stage", value: (a) => stageLabel(a.stage) }, { label: "Confirmation", value: (a) => a.confirmation_status.replace(/_/g, " ") },
+    { label: "PIC", value: (a) => a.pic_person_id ? personLabel(people, a.pic_person_id, "") : "" },
+    { label: "Channel", value: (a) => a.channel }, { label: "First contact", value: (a) => a.outreach_date }, { label: "Next follow-up", value: (a) => a.follow_up_date },
+    { label: "Next action", value: (a) => a.next_action }, { label: "TOR", value: (a) => a.tor_status }, { label: "TOR link", value: (a) => a.tor_url },
+  ];
 
   return (
     <div data-testid="os-speakers">
@@ -76,6 +91,7 @@ export default function SpeakersPage() {
       <div className="mb-4 grid gap-2 sm:grid-cols-3">
         <input className={input} placeholder="Find a speaker" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Find a speaker" />
         <Select ariaLabel="Programme" value={prog} onChange={setProg} placeholder="All programmes" options={programmes} />
+        <TableExport rows={rows} columns={exportCols} name="speakers" className="sm:justify-end" testId="os-speakers-export" />
       </div>
       <ErrorLine message={approaches.error} />
       <RowList rows={rows} rowKey={(a) => a.id} testId="os-speaker-approaches" empty={<Empty title="No approaches yet" body="Add the speaker first, then an approach for the programme and session." />}
