@@ -18,7 +18,7 @@ type Student = { student_id: string; student_name: string; paid_until: string };
 type Mentor = { user_id: string; display_name: string };
 const ATT = ["present", "late", "absent", "excused"] as const;
 
-// Teaching area for IELScourse Collective and Studio groups. Tutors see only their assigned groups (and never payments);
+// Teaching area for Elcourse Collective and Studio groups. Tutors see only their assigned groups (and never payments);
 // admins see every group and assign tutors. Every action is a database function that re-checks the caller.
 export default function TeachPage() {
   return <DashboardPage>{({ supabase }) => <Teach supabase={supabase} />}</DashboardPage>;
@@ -37,7 +37,7 @@ function Teach({ supabase }: { supabase: SupabaseClient }) {
   useEffect(() => { if (role?.staff) void load(); }, [role, load]);
 
   if (!role) return <LoadingState />;
-  if (!role.staff) return <ErrorState message="This area is for IELScourse tutors and admins." />;
+  if (!role.staff) return <ErrorState message="This area is for Elcourse tutors and admins." />;
   if (err) return <ErrorState message={err} onRetry={() => { setErr(""); void load(); }} />;
   if (!groups) return <LoadingState />;
   const g = groups.find((x) => x.id === sel);

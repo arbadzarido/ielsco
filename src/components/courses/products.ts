@@ -1,4 +1,4 @@
-// IELScourse packages: the single source of truth for names, prices and what each month includes. The public page, the
+// Elcourse packages: the single source of truth for names, prices and what each month includes. The public page, the
 // registration form, the order summary and the learner dashboard all read from here. The database (course_plans, migration
 // 20261219000000) holds the same prices and is what checkout charges; tests/ielscourse-journey.test.mjs keeps them equal.
 //
@@ -78,12 +78,12 @@ export const COMPARISON_ROWS: { feature: string; collective: string; studio: str
   { feature: "Price", collective: "Rp199,000 a month", studio: "Rp399,000 a month", one: "Rp549,000 a month" },
 ];
 
-export const PRODUCT_LABEL: Record<ProductId, string> = { collective: "IELScourse Collective", studio: "IELScourse Studio", one: "IELScourse One" };
+export const PRODUCT_LABEL: Record<ProductId, string> = { collective: "Elcourse Collective", studio: "Elcourse Studio", one: "Elcourse One" };
 
 export function helpMeChooseUrl() {
-  return `${WHATSAPP_URL}?text=${encodeURIComponent("Hi IELSco, I'm not sure whether IELScourse Collective, Studio or One fits me. My goal and level: ")}`;
+  return `${WHATSAPP_URL}?text=${encodeURIComponent("Hi IELSco, I'm not sure whether Elcourse Collective, Studio or One fits me. My goal and level: ")}`;
 }
 export function waitlistUrl(p: ProductId) {
-  const msg = `Hi IELSco, please add me to the waiting list for the next IELScourse ${pkg(p).name} class. My level and preferred days and times: `;
+  const msg = `Hi IELSco, please add me to the waiting list for the next Elcourse ${pkg(p).name} class. My level and preferred days and times: `;
   return `${WHATSAPP_URL}?text=${encodeURIComponent(msg)}`;
 }

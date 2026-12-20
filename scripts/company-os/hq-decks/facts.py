@@ -199,8 +199,8 @@ PROJECTS = [
          risks=["Former ‘Courses & Learning’ items have no lead division now", "Third-party exam content is not rights-cleared"],
          tbc=["Project owner and PIC per division", "2027 targets (users, paying users, MRR)", "Launch and campaign calendar Dec–Aug",
               "Where the Learning Content Developer role sits"]),
-    dict(key="course", rank=4, name="IELS Course", os_project=None, accent="CORAL", logo=None,
-         one_liner="Paid English classes: Collective, Studio and One (IELScourse).",
+    dict(key="course", rank=4, name="Elcourse", os_project=None, accent="CORAL", logo=None,
+         one_liner="Paid English classes: Collective, Studio and One (Elcourse).",
          what=["Collective: public group up to 20, Rp199,000 a month, 3 live sessions a week (SITE)",
                "Studio: small group of 3–5, Rp399,000 a month, 1 live session a week (SITE)",
                "One: private 1-on-1 packages Rp179,000 / 329,000 / 599,000 (2, 4 or 8 sessions) (SITE)",
@@ -221,7 +221,7 @@ PROJECTS = [
                     "PAR": ("Support", "School and academic partners")},
          dependencies=["Real cohort schedules before promotion", "Tutor rates (unit economics: One loses money above ~Rp70,000 per session)",
                        "Course Manager hire (recruitment)"],
-         risks=["No Master Timeline items exist for IELS Course", "Promotion before a cohort exists would sell places nobody can join"],
+         risks=["No Master Timeline items exist for Elcourse", "Promotion before a cohort exists would sell places nobody can join"],
          tbc=["Project owner and PIC", "Cohort calendar Dec 2026–Aug 2027", "Targets", "Session length for Collective"]),
 ]
 
@@ -229,7 +229,7 @@ DIV_ORDER = ["OPS", "PAR", "PPL", "GRO", "MKT", "CRE"]
 
 OS_LINKS = [
     ("Departments", "os.ielsco.com/os/departments", "Operations and Growth: guides, divisions, workflows"),
-    ("Project dashboards", "os.ielsco.com/os/portfolio", "IELS Circle, GIF, Elco AI, IELS Course"),
+    ("Project dashboards", "os.ielsco.com/os/portfolio", "IELS Circle, GIF, Elco AI, Elcourse"),
     ("Tasks (table)", "os.ielsco.com/os/tasks", "One row per task; change status in the row"),
     ("Handbook", "os.ielsco.com/os/handbook", "Guides, SOPs, job descriptions"),
     ("Recruitment", "os.ielsco.com/os/recruitment", "Candidates, stages, evaluations"),
@@ -241,7 +241,7 @@ EXTRA = {
         background=["IELS Circle is IELSco's free English speaking club and community across Southeast Asia (SITE).",
                     "It runs on two fixed weekly slots (Wednesday 19:00 WIB, Saturday 13:00 WIB) with a curated topic rotation: speaking, scholarships, careers, ASEAN, study and work abroad (SITE).",
                     "Cohorts add structure: the Oct–Dec 2026 cohort (registration closed 9 Oct) runs 8 weekly themes from daily conversation to podcasts and lectures, ending with Graduation Day on 12 Dec (SITE).",
-                    "Circle is also the entry point to IELSco's other projects: it is included in IELS Course and is the planned channel for GIF applicant education (SITE, OS)."],
+                    "Circle is also the entry point to IELSco's other projects: it is included in Elcourse and is the planned channel for GIF applicant education (SITE, OS)."],
         ops=["Session calendar for every Wednesday and Saturday, with a host/moderator per session",
              "Session deck and topic for each slot (Creative + Marketing)", "Check-in and attendance recording in the dashboard",
              "Cohort registration, weekly quiz and certificate workflow", "Member stories collected only with written consent",
@@ -270,7 +270,7 @@ EXTRA = {
         next=["Create the Elco AI project owner and PICs in Company OS", "Agree 2027 targets (users, paying users, MRR) with the founders",
               "KOL/UGC shortlist in the Growth creator tracker", "Decide where the Learning Content Developer role sits"]),
     "course": dict(
-        background=["IELS Course (IELScourse) is IELSco's paid English classes, relaunched in Nov 2026 with three products: Collective, Studio and One (SITE).",
+        background=["Elcourse is IELSco's paid English classes, relaunched in Nov 2026 with three products: Collective, Studio and One (SITE).",
                     "Tagline: “Learn English. Practice Daily. Connect Globally.” Lead English Mentor: Arbadza Rido (SITE).",
                     "Online checkout through Midtrans was switched on in production on 23 Nov 2026 (FND).",
                     "Collective and Studio need real cohorts with schedules before anyone can be placed; none exist yet (FND)."],

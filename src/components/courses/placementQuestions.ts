@@ -1,4 +1,4 @@
-// IELScourse placement check: 20 original multiple-choice questions, four per level (A1 to C1), written for IELSco.
+// Elcourse placement check: 20 original multiple-choice questions, four per level (A1 to C1), written for IELSco.
 // It gives a starting recommendation, not a certified CEFR result; the tutor confirms the level in the first sessions.
 // Scoring: the learner is placed at the highest level, working upwards, where they answer at least 3 of 4 correctly.
 import type { Level } from "./cefr";

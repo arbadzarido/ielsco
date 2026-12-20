@@ -10,7 +10,7 @@ OUT = os.environ.get("DECK_OUT", os.path.join(os.path.dirname(__file__), ".."))
 def build():
     d = Deck("HQ Leaders Meeting #1", "HQ Leaders Meeting #1 — 26 November 2026")
     cover(d, "HQ Leaders Meeting #1", "One structure.\nFour projects.\nOne operating system.",
-          "Recruitment first, then IELS Circle, GIF, Elco AI and IELS Course, December 2026 to August 2027.",
+          "Recruitment first, then IELS Circle, GIF, Elco AI and Elcourse, December 2026 to August 2027.",
           "Thursday 26 November 2026  ·  60 minutes  ·  Arba (CEO) and Farrel (COO) with the six HQ Leaders",
           notes="Welcome. This is our first meeting as HQ Leaders in the new structure. Three parts, 60 minutes. We leave with one shared picture and clear owners.")
 
@@ -18,7 +18,7 @@ def build():
     s = d.slide(notes="Read the three outcomes out loud. Everything tonight serves these.")
     d.head(s, "Why we are meeting", "Tonight we leave with three things.")
     outs = [("1", "Recruitment is the immediate priority", "Applications close on 29 Nov. We agree who screens which roles and the dates from 30 Nov to 9 Dec."),
-            ("2", "Everyone knows the four projects", "IELS Circle, GIF, Elco AI and IELS Course in that order, December 2026 to August 2027, and what your division owns in each."),
+            ("2", "Everyone knows the four projects", "IELS Circle, GIF, Elco AI and Elcourse in that order, December 2026 to August 2027, and what your division owns in each."),
             ("3", "Company OS is where we work", "Your department page, your division workspace, project dashboards, guides and SOPs, and one task table.")]
     for i, (n, t, b) in enumerate(outs):
         x = M + i * 4.1
@@ -31,7 +31,7 @@ def build():
     s = d.slide(notes="Keep time strictly. Part 1 is a status check, not a recruitment workshop.")
     d.head(s, "Agenda · 60 minutes", "Three parts, strictly timed.")
     parts = [("Part 1", "Recruitment", "10 min", "0:00 – 0:10", "Status, open roles, who screens what, dates to 9 Dec.", "All"),
-             ("Part 2", "Four main projects", "30 min", "0:10 – 0:40", "IELS Circle · GIF · Elco AI · IELS Course. Timeline Dec 2026 – Aug 2027 and each division’s part.", "All"),
+             ("Part 2", "Four main projects", "30 min", "0:10 – 0:40", "IELS Circle · GIF · Elco AI · Elcourse. Timeline Dec 2026 – Aug 2027 and each division’s part.", "All"),
              ("Part 3", "Department discussions", "20 min", "0:40 – 1:00", "Operations Department with Farrel. Growth Department with Arba. Run in parallel.", "Split")]
     y = 2.2
     for p, t, mins, clock, body, who in parts:
@@ -127,7 +127,7 @@ def build():
            M, 6.35, W - 2 * M, 0.5, size=10.5, color=C["RED"], bold=True)
 
     # Part 2
-    section(d, "02", "Four main projects", "IELS Circle · Global Impact Fellowship · Elco AI · IELS Course. December 2026 to August 2027.", "30 minutes",
+    section(d, "02", "Four main projects", "IELS Circle · Global Impact Fellowship · Elco AI · Elcourse. December 2026 to August 2027.", "30 minutes",
             notes="About 6 minutes per project plus 6 minutes for the matrix and questions.")
 
     s = d.slide(notes="The order is the overall priority. Lower priority does not mean ignored.")
@@ -145,7 +145,7 @@ def build():
         d.text(s, clean(pj["status"])[:170] + ("…" if len(clean(pj["status"])) > 170 else ""), x + 0.25, 5.3, 2.45, 1.2, size=8.5, color=C["MUTED"])
 
     # timeline
-    s = d.slide(notes="Walk left to right. Point at the gates for GIF and at the empty IELS Course row: we must fill it.")
+    s = d.slide(notes="Walk left to right. Point at the gates for GIF and at the empty Elcourse row: we must fill it.")
     d.head(s, "Part 2 · Timeline", "December 2026 to August 2027.", "Milestones from the Company OS Master Timeline and the website. Empty means not planned yet.")
     months = ["Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug"]
     mm = {"2026-12": 0, "2027-01": 1, "2027-02": 2, "2027-03": 3, "2027-04": 4, "2027-05": 5, "2027-06": 6, "2027-07": 7, "2027-08": 8}
@@ -228,7 +228,7 @@ def build():
         d.box(s, x, 1.95, 5.9, 0.75, fill=C["NAVY"])
         d.text(s, f"{dep['name']} · with {dep['lead']}", x + 0.25, 2.1, 5.4, 0.3, size=14, bold=True, color=C["WHITE"])
         d.text(s, " · ".join(f"{DIVISIONS[c]['name']} ({DIVISIONS[c]['manager']})" for c in dep["divisions"]), x + 0.25, 2.4, 5.4, 0.3, size=9.5, color="D5DEE6")
-        qs = (["Confirm the Lead/Support lines for GIF, Circle and IELS Course.",
+        qs = (["Confirm the Lead/Support lines for GIF, Circle and Elcourse.",
                "GIF: who owns the next gate (G0, 11 Dec) and the partner research due 18 Dec?",
                "Business: agree the five partnership categories and move every partner into one.",
                "People: recruitment screening split, onboarding 14–18 Dec, delegate support process.",

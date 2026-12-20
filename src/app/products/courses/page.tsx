@@ -15,12 +15,12 @@ import { LEVELS, LEVEL_NAME, TRANSITIONS } from "@/components/courses/cefr";
 import { LevelFinder } from "@/components/courses/LevelFinder";
 
 export const metadata: Metadata = pageMetadata({
-  title: "IELScourse: CEFR English classes from A1 to C1 | IELSco",
-  description: "Live English classes by CEFR level (A1 to C1), daily practice with Elco AI and the IELS Circle community. Collective Rp199,000, Studio Rp399,000, One Rp549,000 a month.",
+  title: "Elcourse: Live English Classes (A1–C1) | IELSco",
+  description: "Elcourse: live English classes by CEFR level (A1 to C1), daily practice with Elco AI and the IELS Circle community. Collective Rp199,000, Studio Rp399,000, One Rp549,000 a month.",
   path: "/products/courses",
 });
 
-// Narrative: 1 the learner's problem, 2 why the usual way fails, 3 how IELScourse works, 4 CEFR levels, 5 packages,
+// Narrative: 1 the learner's problem, 2 why the usual way fails, 3 how Elcourse works, 4 CEFR levels, 5 packages,
 // 6 the learning experience and community, 7 the mentor (real credentials only; no invented testimonials or numbers),
 // 8 how registration works, FAQ, final CTA. Package facts come from src/components/courses/products.ts.
 
@@ -54,7 +54,7 @@ const STEPS = [
 
 const FAQS: { q: string; a: string }[] = [
   { q: "Do Studio and One include the public group classes?", a: `Yes. Every package includes the same ${PUBLIC_SESSIONS_PER_MONTH} public group class sessions a month. Studio adds 4 semi-private sessions in a group of 3 to 5. One adds 4 private 1-on-1 sessions with a mentor. The extra sessions are on top of the public classes, never instead of them.` },
-  { q: "What is CEFR?", a: "The Common European Framework of Reference for Languages. It describes English ability in six levels, from A1 (beginner) to C2 (mastery). It is used by schools, universities and employers around the world, and by tests such as IELTS. IELScourse teaches from A1 to C1." },
+  { q: "What is CEFR?", a: "The Common European Framework of Reference for Languages. It describes English ability in six levels, from A1 (beginner) to C2 (mastery). It is used by schools, universities and employers around the world, and by tests such as IELTS. Elcourse teaches from A1 to C1." },
   { q: "I want IELTS, TOEFL or business English. Is there a separate course?", a: "No. Everyone learns through the same CEFR levels, because test scores and work English both depend on your general level. Tell us your purpose when you register: your tutor uses it in feedback, and One sessions can focus on it. Elco AI also has IELTS, TOEFL ITP and TOEIC practice." },
   { q: "How do I know my level?", a: "Pick the description on this page that sounds most like you, or take the free placement check during registration (20 questions, about 8 minutes). It gives a starting recommendation, not a certificate. Your tutor confirms your level in the first classes and can move you if needed." },
   { q: "Do unused One private sessions expire?", a: "No. Each paid One month adds 4 private sessions, and any you haven't used stay bookable until you use them, even after the month ends." },
@@ -68,19 +68,34 @@ const FAQS: { q: string; a: string }[] = [
   { q: "Do you guarantee a score or level?", a: "No. We teach, practise with you and give feedback. Progress depends on your attendance and practice." },
 ];
 
+// Structured data so search engines read the product name "Elcourse: Live English Classes (A1–C1)" (Founder decision, 21 Dec 2026).
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Course",
+  name: "Elcourse: Live English Classes (A1–C1)",
+  alternateName: "Elcourse",
+  description: "Live online English classes by CEFR level from A1 to C1, with daily practice in Elco AI and the IELS Circle community.",
+  url: "https://www.ielsco.com/products/courses",
+  inLanguage: "en",
+  educationalLevel: "CEFR A1–C1",
+  provider: { "@type": "Organization", name: "IELSco", sameAs: "https://www.ielsco.com" },
+  hasCourseInstance: { "@type": "CourseInstance", courseMode: "online" },
+};
+
 export default function CoursesPage() {
   const online = courseGateway().gateway?.env === "production";
   return (
     <div className={cn(siteRoot, "min-h-screen overflow-x-hidden bg-white text-[#1A2534]")} data-testid="courses-page">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       {/* 1. The learner's problem */}
       <section className="bg-white pb-[56px] pt-[40px] md:pb-[88px] md:pt-[72px]" aria-labelledby="hero">
         <div className={cn(container, "grid items-center gap-12 lg:grid-cols-[1.2fr_1fr]")}>
           <div>
-            <p className={eyebrow}>IELScourse · English from A1 to C1</p>
+            <p className={eyebrow}>Elcourse: Live English Classes (A1–C1)</p>
             <h1 id="hero" className={cn(h1, "mt-4 max-w-[760px]")}>Years of English, still hard to speak?</h1>
             <p className={cn(lead, "mt-6 max-w-[620px]")}>
               Most people don&apos;t need more grammar. They need regular speaking, at the right level, with people who notice
-              when they stop. IELScourse gives you live classes by CEFR level, Elco AI for daily practice and the IELS Circle community.
+              when they stop. Elcourse gives you live classes by CEFR level, Elco AI for daily practice and the IELS Circle community.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <a href="#levels" className={btnPrimary} data-testid="hero-primary-cta">Find your level</a>
@@ -109,7 +124,7 @@ export default function CoursesPage() {
         </div>
       </section>
 
-      {/* 2. Why the usual way fails → 3. how IELScourse works */}
+      {/* 2. Why the usual way fails → 3. how Elcourse works */}
       <section className={cn(section, "border-t border-[#E6E9EE]")} aria-labelledby="usual-h">
         <div className={cn(container, "grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16")}>
           <div>
@@ -117,12 +132,12 @@ export default function CoursesPage() {
             <h2 id="usual-h" className={cn(h2, "mt-3")}>Most courses teach English. Few make you use it.</h2>
             <p className={cn(lead, "mt-4")}>
               Progress comes from speaking often, at a level that stretches you, with feedback and people who keep you going.
-              IELScourse is built around those four things.
+              Elcourse is built around those four things.
             </p>
           </div>
           <div className="overflow-hidden rounded-[20px] border border-[#E6E9EE]" data-testid="usual-vs">
             <div className="grid grid-cols-2 border-b border-[#E6E9EE] bg-[#F8FAFC] text-[13px] font-semibold uppercase tracking-[0.12em]">
-              <p className="px-5 py-3 text-[#2F4157]/60">The usual way</p><p className="px-5 py-3 text-[#2D7A58]">With IELScourse</p>
+              <p className="px-5 py-3 text-[#2F4157]/60">The usual way</p><p className="px-5 py-3 text-[#2D7A58]">With Elcourse</p>
             </div>
             {USUAL_VS.map((r) => (
               <div key={r.usual} className="grid grid-cols-2 border-b border-[#E6E9EE] last:border-0">
@@ -136,7 +151,7 @@ export default function CoursesPage() {
 
       <section id="how" className="scroll-mt-20 border-t border-[#E6E9EE] bg-[#F8FAFC] py-[64px] md:py-[96px]" aria-labelledby="how-h">
         <div className={container}>
-          <p className={eyebrow}>How IELScourse works</p>
+          <p className={eyebrow}>How Elcourse works</p>
           <h2 id="how-h" className={cn(h2, "mt-3 max-w-[760px]")}>Structured classes, AI practice and real people, every week</h2>
           <ol className="mt-12 grid gap-8 md:grid-cols-2 lg:grid-cols-4">
             {WEEK.map((w) => (
@@ -158,7 +173,7 @@ export default function CoursesPage() {
             <h2 id="levels-h" className={cn(h2, "mt-3")}>One clear path from A1 to C1</h2>
             <p className={cn(lead, "mt-4")}>
               CEFR is the international scale for language ability, used by schools, universities, employers and tests like IELTS.
-              Every IELScourse class is built for one step on that scale, whether your goal is study, work or everyday life.
+              Every Elcourse class is built for one step on that scale, whether your goal is study, work or everyday life.
             </p>
           </div>
           <ol className="mt-10 grid grid-cols-5 gap-1.5" aria-label="CEFR levels covered">
@@ -231,7 +246,7 @@ export default function CoursesPage() {
 
           <div className="mt-12 hidden overflow-hidden rounded-[20px] border border-[#E6E9EE] bg-white md:block">
             <table className="w-full border-collapse text-left text-[15px]" data-testid="compare-table">
-              <caption className="sr-only">Comparison of IELScourse Collective, Studio and One</caption>
+              <caption className="sr-only">Comparison of Elcourse Collective, Studio and One</caption>
               <thead><tr className="border-b border-[#E6E9EE] bg-[#F8FAFC]"><th scope="col" className="w-[24%] px-5 py-4 font-semibold">Each month</th><th scope="col" className="px-5 py-4 font-semibold">Collective</th><th scope="col" className="px-5 py-4 font-semibold">Studio</th><th scope="col" className="px-5 py-4 font-semibold">One</th></tr></thead>
               <tbody>{COMPARISON_ROWS.map((r) => (
                 <tr key={r.feature} className="border-b border-[#E6E9EE] last:border-0"><th scope="row" className="px-5 py-3.5 font-medium text-[#2F4157]">{r.feature}</th><td className="px-5 py-3.5">{r.collective}</td><td className="px-5 py-3.5">{r.studio}</td><td className="px-5 py-3.5">{r.one}</td></tr>))}</tbody>
@@ -295,7 +310,7 @@ export default function CoursesPage() {
               <div className="rounded-[16px] border border-[#E6E9EE] bg-white p-5"><dt className="text-[14px] font-semibold text-[#577E90]">TOEFL ITP</dt><dd className="mt-1 text-[36px] font-extrabold leading-none text-[#1A2534]">610</dd></div>
             </dl>
             <p className={cn(body, "mt-6 max-w-[600px]")}>
-              Founder of IELSco and Elco AI, with teaching experience across Southeast Asia. IELScourse brings his approach to every
+              Founder of IELSco and Elco AI, with teaching experience across Southeast Asia. Elcourse brings his approach to every
               level: structure, regular speaking and honest feedback. One learners work with him or another IELSco mentor.
             </p>
             <p className="mt-5 text-[15px] text-[#2F4157]/75">Want to hear from learners? <Link href="/stories" className="font-semibold underline underline-offset-4 hover:text-[#E56668]">Read IELSco community stories</Link>.</p>

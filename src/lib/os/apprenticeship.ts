@@ -45,7 +45,7 @@ export function timeline(startsOn: string | null, endsOn: string | null, today =
 export const COMPANY_INTRO = {
   mission: "IELSco connects young people in Indonesia and Southeast Asia with English, learning and global opportunities.",
   companies: [
-    { name: "IELSco", text: "The community and programmes: IELS Circle, IELS Course, the Global Impact Fellowship (GIF), Stories and Careers." },
+    { name: "IELSco", text: "The community and programmes: IELS Circle, Elcourse, the Global Impact Fellowship (GIF), Stories and Careers." },
     { name: "Elco AI", text: "Our AI English coach (elcoai.com): practice, speaking calls, games and exam preparation. Elco, the robot, is our shared mascot." },
   ],
   howWeWork: [
@@ -86,7 +86,7 @@ export const LEARNING_PATHS: Record<string, { focus: string; steps: LearningStep
   ] },
   "DIV-06": { focus: "Partnerships from first contact to written confirmation.", steps: [
     { title: "Read: Partnership pipeline", detail: "Categories, stages and what counts as confirmed.", href: "/os/help?sop=sop-partnership-pipeline" },
-    { title: "Learn our programmes", detail: "What GIF, IELS Circle, IELS Course and Elco AI offer a partner." },
+    { title: "Learn our programmes", detail: "What GIF, IELS Circle, Elcourse and Elco AI offer a partner." },
     { title: "Practise an outreach message", detail: "Write one first-contact email for a fictional partner; your manager reviews it before anything is sent." },
     { title: "First task", detail: "Research three potential partners in your category and add them for your manager to review." },
   ] },

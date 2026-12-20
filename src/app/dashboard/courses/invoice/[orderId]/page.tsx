@@ -18,7 +18,7 @@ type Order = {
 };
 const METHOD: Record<string, string> = { bank_transfer: "Bank transfer (virtual account)", echannel: "Mandiri bill", qris: "QRIS", gopay: "GoPay", shopeepay: "ShopeePay", credit_card: "Card", cstore: "Retail outlet", akulaku: "Akulaku" };
 
-// Invoice (unpaid) or receipt (paid) for one IELScourse order, generated from the order record. Printable / save as PDF.
+// Invoice (unpaid) or receipt (paid) for one Elcourse order, generated from the order record. Printable / save as PDF.
 export default function InvoicePage({ params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = use(params);
   return <DashboardPage>{({ supabase, profile }) => <Doc supabase={supabase} orderId={orderId} name={profile.display_name || ""} />}</DashboardPage>;
@@ -43,7 +43,7 @@ function Doc({ supabase, orderId, name }: { supabase: SupabaseClient; orderId: s
       <article className={cn(card, "mx-auto max-w-2xl p-8 print:border-0")} data-testid="course-invoice">
         <header className="flex items-start justify-between gap-4">
           <div><p className="text-2xl font-bold">{paid ? "Receipt" : "Invoice"}</p><p className="text-base">{paid ? o.receipt_no : o.invoice_no}</p></div>
-          <div className="text-right text-sm"><p className="font-semibold">IELSco · IELScourse</p><p>www.ielsco.com</p></div>
+          <div className="text-right text-sm"><p className="font-semibold">IELSco · Elcourse</p><p>www.ielsco.com</p></div>
         </header>
         <dl className="mt-6 grid grid-cols-2 gap-y-2 text-base">
           <dt className="text-[#2F4157]/70">Billed to</dt><dd>{name || "Student"}</dd>

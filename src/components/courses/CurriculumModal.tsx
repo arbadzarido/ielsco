@@ -155,7 +155,7 @@ export default function CurriculumModal({
           <div className="flex items-start justify-between mb-5">
             <div>
               <p className="text-[10px] font-black uppercase tracking-[0.15em] text-white/40 mb-1.5">
-                IELS Course Program
+                Elcourse
               </p>
               <h2 className="text-xl font-black leading-tight">
                 {/* Strip "Intensive" / "Extensive" from name since we show toggle */}

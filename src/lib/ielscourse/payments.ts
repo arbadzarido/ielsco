@@ -1,4 +1,4 @@
-// IELScourse payment service (server-only): one checkout, one verification path and one reconcile job for Collective,
+// Elcourse payment service (server-only): one checkout, one verification path and one reconcile job for Collective,
 // Studio and One. Product rules (prices, seats, renewals, instalments) and fulfilment live in Postgres
 // (supabase/migrations/20261210000000_ielscourse_payments.sql); this file talks to Midtrans and the database.
 // docs/IELSCOURSE-PAYMENTS.md.
@@ -97,7 +97,7 @@ export async function startCheckout(user: User, input: CheckoutInput) {
   try {
     const snap = await createSnap(g, {
       orderId: o.order_id, amount: Number(o.amount_idr), itemId: `ielscourse-${o.product}`, itemName: o.item_name, product: o.product,
-      customer: { firstName: profile?.full_name || "IELScourse student", email: user.email ?? "" },
+      customer: { firstName: profile?.full_name || "Elcourse student", email: user.email ?? "" },
       finishUrl: `${site}/dashboard/courses/return?order_id=${o.order_id}`,
       notificationUrl: `${site}/api/payments/midtrans/notification`,
     });

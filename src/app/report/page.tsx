@@ -493,7 +493,7 @@ function Batch2Report({ onBack }: { onBack: () => void }) {
                 <div className="flex items-center gap-4">
                   <div className="flex-1">
                     <div className="flex justify-between mb-2">
-                      <span className="font-semibold text-[#1A2534]">IELS Course</span>
+                      <span className="font-semibold text-[#1A2534]">Elcourse</span>
                       <span className="font-bold text-[#E56668]">29.79%</span>
                     </div>
                     <div className="h-3 bg-gray-200 rounded-full overflow-hidden">

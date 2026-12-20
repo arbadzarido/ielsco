@@ -27,7 +27,7 @@ export default function HandbookPage() {
           <li><HandbookLink label="IELS Circle learning deck" href="/os/api/files/learning-circle" /></li>
           <li><HandbookLink label="Global Impact Fellowship learning deck" href="/os/api/files/learning-gif" /></li>
           <li><HandbookLink label="Elco AI learning deck" href="/os/api/files/learning-elco" /></li>
-          <li><HandbookLink label="IELS Course learning deck" href="/os/api/files/learning-course" /></li>
+          <li><HandbookLink label="Elcourse learning deck" href="/os/api/files/learning-course" /></li>
         </ul>
       </div>
       <div className="mb-4 flex flex-wrap gap-2">

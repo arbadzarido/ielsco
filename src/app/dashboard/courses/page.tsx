@@ -34,7 +34,7 @@ type Note = { id: string; note: string; created_at: string };
 const PURPOSE: Record<string, string> = { study: "Study / Academic", work: "Work / Career", daily: "Daily communication", personal: "Personal development", other: "Other" };
 const SKILL: Record<string, string> = { speaking: "Speaking", listening: "Listening", reading: "Reading", writing: "Writing", grammar: "Grammar", overall: "Overall English" };
 
-// IELScourse "My Courses": the learner's personal English space. Profile, this month's progress, schedule (public class,
+// Elcourse "My Courses": the learner's personal English space. Profile, this month's progress, schedule (public class,
 // semi-private group, private sessions), resources, Elco AI and IELS Circle, package and payments. All reads go through
 // RLS; all purchases go through /api/ielscourse/checkout, and nothing here is unlocked before a payment is confirmed.
 export default function CoursesPage() {
@@ -132,7 +132,7 @@ function Hub({ supabase, name }: { supabase: SupabaseClient; name: string }) {
   return (
     <>
       <PageHeader title={`Hi ${name.split(" ")[0]}, here's your English`} description="Your classes, progress and learning tools in one place." />
-      {role?.staff && <p className="mt-2 text-base">You teach IELScourse groups. <Link className="font-semibold underline" href="/dashboard/courses/teach">Open Teach</Link></p>}
+      {role?.staff && <p className="mt-2 text-base">You teach Elcourse groups. <Link className="font-semibold underline" href="/dashboard/courses/teach">Open Teach</Link></p>}
       {!cfg.checkout.enabled && <Notice testId="checkout-closed">Online payment is opening soon. Until then, the team confirms classes and payments on WhatsApp.</Notice>}
 
       {!current ? (
@@ -146,7 +146,7 @@ function Hub({ supabase, name }: { supabase: SupabaseClient; name: string }) {
             </>
           ) : (
             <>
-              <h2 className="text-2xl font-bold">Start learning with IELScourse</h2>
+              <h2 className="text-2xl font-bold">Start learning with Elcourse</h2>
               <p className="mt-2 max-w-[640px] text-base text-[#2F4157]/80">Live classes by CEFR level, Elco AI for daily practice and the IELS Circle community. Find your level and register in a few minutes.</p>
               <div className="mt-5 flex flex-wrap gap-3">
                 <Link className={btnPrimary} href="/products/courses/register" data-testid="start-register">Register <ArrowRight size={16} aria-hidden="true" /></Link>
@@ -162,7 +162,7 @@ function Hub({ supabase, name }: { supabase: SupabaseClient; name: string }) {
             <article className={cn(card, "p-5 sm:p-6")} data-testid="learner-profile">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="text-sm font-semibold uppercase tracking-wide text-[#577E90]">IELScourse {pkg(current.product).name}</p>
+                  <p className="text-sm font-semibold uppercase tracking-wide text-[#577E90]">Elcourse {pkg(current.product).name}</p>
                   <h2 className="mt-1 text-2xl font-bold">{t ? `${t.label} · ${t.title}` : "Your class"}</h2>
                 </div>
                 <span className={tag} data-testid="enrolment-status">{activeNow ? "Active" : new Date(current.period_start).getTime() > Date.now() ? "Starts soon" : "Renewal due"}</span>
@@ -254,7 +254,7 @@ function Hub({ supabase, name }: { supabase: SupabaseClient; name: string }) {
       {/* Legacy One packages (bought before the monthly One) */}
       {legacy.map((e) => (
         <article key={e.id} className={cn(card, "mt-4 p-5")} data-testid="legacy-one">
-          <p className="text-sm font-semibold uppercase tracking-wide text-[#577E90]">IELScourse One · {PACKAGE_LABEL[e.package_code]} package</p>
+          <p className="text-sm font-semibold uppercase tracking-wide text-[#577E90]">Elcourse One · {PACKAGE_LABEL[e.package_code]} package</p>
           <p className="mt-1 text-base">{e.status === "pending_payment" ? "Waiting for your first payment." : e.status === "active" ? `${e.sessions_completed} of ${e.sessions_total} sessions completed.` : e.status === "payment_review" ? "A payment needs attention." : "Completed."}</p>
           <Link className={cn(btnSecondary, "mt-3")} href="/dashboard/tutoring"><GraduationCap size={16} aria-hidden="true" /> Open tutoring workspace</Link>
         </article>

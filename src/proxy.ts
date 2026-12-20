@@ -311,7 +311,7 @@ export async function proxy(request: NextRequest) {
     const gifPathway = pathname === '/dashboard/gif' ? request.nextUrl.searchParams.get('pathway') : null;
     const gifNext = gifPathway && /^(fully_funded|mentoring|self_funded)$/.test(gifPathway) ? `${pathname}?pathway=${gifPathway}` : pathname;
     if (!isSchoolSubdomain && (pathname.startsWith('/dashboard/careers') || pathname.startsWith('/dashboard/gif'))) signInUrl.searchParams.set('next', gifNext);
-    // IELScourse: "Join" on /products/courses lands back on My Courses with the product preselected.
+    // Elcourse: "Join" on /products/courses lands back on My Courses with the product preselected.
     const join = pathname === '/dashboard/courses' ? request.nextUrl.searchParams.get('join') : null;
     if (!isSchoolSubdomain && pathname.startsWith('/dashboard/courses')) signInUrl.searchParams.set('next', join && /^(collective|studio|one)$/.test(join) ? `${pathname}?join=${join}` : pathname);
     return NextResponse.redirect(signInUrl);

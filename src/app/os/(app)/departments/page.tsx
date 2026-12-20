@@ -17,7 +17,7 @@ export default function DepartmentsPage() {
   if (!dir) return <Loading />;
   return (
     <div>
-      <PageTitle title="Departments" description="HQ structure from 26 November 2026. Every division works on the four projects: IELS Circle, GIF, Elco AI and IELS Course." />
+      <PageTitle title="Departments" description="HQ structure from 26 November 2026. Every division works on the four projects: IELS Circle, GIF, Elco AI and Elcourse." />
       <div className={cn(panel, "mb-5 flex flex-wrap items-center gap-x-6 gap-y-1 p-4 text-sm")}>
         <span className="font-semibold">HQ</span><span>Arba · Co-Founder &amp; CEO</span><span>Farrel · Co-Founder &amp; COO</span>
         <span className={cn("ml-auto text-xs", muted)}>Community and Courses &amp; Learning are no longer separate divisions. Partnership is now Business.</span>
