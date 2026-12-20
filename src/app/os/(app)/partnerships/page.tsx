@@ -9,6 +9,7 @@ import { LinkedDocuments } from "@/components/os/linked-docs";
 import { useDefaultCompany } from "@/components/os/pickers";
 import { LinkedEvents } from "@/components/os/linked-events";
 import { RecordSheet } from "@/components/os/records";
+import { TableExport, type ExportColumn } from "@/components/os/table-export";
 import { Badge, Empty, ErrorLine, Loading, PageTitle, RowList, Select, Tabs, btnPrimary, input, muted, panel } from "@/components/os/ui";
 import { EVIDENCE_STATUSES, SENSITIVITIES, WORKSPACES, companyName, fmtDate, personLabel, relativeDue } from "@/lib/os/meta";
 import { cn } from "@/lib/utils";
@@ -84,6 +85,20 @@ export default function PartnershipsPage() {
     { key: "notes", label: "Notes", kind: "textarea" as const }, { key: "sensitivity", label: "Sensitivity", kind: "select" as const, options: SENSITIVITIES, required: true },
   ];
 
+  const label = (list: readonly { value: string; label: string }[], v: string | null) => (v ? list.find((x) => x.value === v)?.label ?? v : "");
+  const exportCols: ExportColumn<Opp>[] = [
+    { label: "ID", value: (o) => o.id }, { label: "Organisation", value: (o) => o.organisation },
+    { label: "Category", value: (o) => (o.partner_category ? partnerCategoryLabel(o.partner_category) : "") }, { label: "Type", value: (o) => o.opportunity_type },
+    { label: "Country", value: (o) => o.country }, { label: "Website", value: (o) => o.website },
+    { label: "Contact person", value: (o) => o.contact_name }, { label: "Contact role", value: (o) => o.contact_role }, { label: "Department", value: (o) => o.contact_department },
+    { label: "Email", value: (o) => o.contact_email, email: true }, { label: "Email status", value: (o) => label(EMAIL_STATUS, o.contact_email_status) },
+    { label: "Phone", value: (o) => o.contact_phone }, { label: "LinkedIn", value: (o) => o.contact_linkedin }, { label: "Channel", value: (o) => label(CHANNELS, o.channel) },
+    { label: "Stage", value: (o) => lifecycleOf(o.lifecycle_stage).label }, { label: "Project", value: (o) => (o.related_project_id ? projectName.get(o.related_project_id) ?? o.related_project_id : "") },
+    { label: "Stream", value: (o) => streamsLabel(o.streams) }, { label: "Company", value: (o) => companyName(o.company_code) },
+    { label: "PIC", value: (o) => (o.owner_person_id ? personLabel(people, o.owner_person_id, "") : "") },
+    { label: "Next action", value: (o) => o.next_action }, { label: "Follow up on", value: (o) => o.follow_up_date }, { label: "Last contacted", value: (o) => o.last_contacted_on },
+  ];
+
   return (
     <div>
       <PageTitle title="Partnerships" description="Business division pipeline in five categories: media, corporate, academic, community and recruitment. Confidential by default; visible to Business, owners and founders. Communication history is in each record's comments."
@@ -104,6 +119,7 @@ export default function PartnershipsPage() {
         {view !== "pipeline" && <Select ariaLabel="Stage" value={stage} onChange={setStage} options={LIFECYCLE.map((x) => ({ value: x.value, label: x.label }))} placeholder="Any stage" className="md:w-52" />}
         <label className="col-span-2 flex min-h-10 items-center gap-2 text-sm text-[#3A4B60]"><input type="checkbox" className="h-4 w-4" checked={showClosed} onChange={(e) => setShowClosed(e.target.checked)} />Show completed, declined and lost</label>
       </div>
+      {opps.data && <TableExport rows={rows} columns={exportCols} name="partnerships" className="mb-3" testId="os-opp-export" />}
       <ErrorLine message={opps.error} />
       {opps.loading && !opps.data ? <Loading /> : view === "category" ? (
         <div className="space-y-4" data-testid="os-opp-categories">
