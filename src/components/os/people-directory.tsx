@@ -14,7 +14,7 @@ import { ErrorLine, Field, Sheet, btn, btnGhost, btnPrimary, input, muted, panel
 import { AVATAR_BUCKET, avatarFileError, prepareAvatar } from "@/lib/dashboard/avatar";
 import { DEPARTMENTS, DIVISIONS } from "@/lib/os/org";
 import { ROLE_LABEL } from "@/lib/os/types";
-import { buildOrgChart, directReports, instagramHandle, missingFields, nameLines, normalizeSocial, placementOf, type DirectoryRow, type Membership, type OrgChart } from "@/lib/os/people-directory";
+import { buildOrgChart, directReports, withApprentices, instagramHandle, missingFields, nameLines, normalizeSocial, placementOf, type DirectoryRow, type Membership, type OrgChart } from "@/lib/os/people-directory";
 import { cn } from "@/lib/utils";
 
 export interface PeopleData {
@@ -27,7 +27,8 @@ export function usePeopleDirectory() {
   const divs = useQuery<Membership[]>((s) => s.from("os_person_divisions").select("person_id, division_id, is_manager"), []);
   const data = useMemo<PeopleData | null>(() => {
     if (!rows.data || !divs.data) return null;
-    return { rows: rows.data, byId: new Map(rows.data.map((r) => [r.person_id, r])), memberships: divs.data, chart: buildOrgChart(rows.data, divs.data) };
+    const memberships = withApprentices(rows.data, divs.data);
+    return { rows: rows.data, byId: new Map(rows.data.map((r) => [r.person_id, r])), memberships, chart: buildOrgChart(rows.data, memberships) };
   }, [rows.data, divs.data]);
   return { data, error: rows.error ?? divs.error, loading: rows.loading || divs.loading, reload: () => { rows.reload(); divs.reload(); } };
 }
@@ -122,7 +123,7 @@ export function OrgChartView({ data, onOpen }: { data: PeopleData; onOpen: (id: 
                     <ul className="ml-4 mt-2 space-y-2 border-l border-[#D8DFE7] pl-3" aria-label={`${dv.name} team`}>
                       {dv.members.map((id) => {
                         const r = get(id);
-                        const dual = r.org_role === "manager" ? "also manages another division" : undefined;
+                        const dual = r.org_role === "manager" ? "also manages another division" : r.org_role === "apprentice" ? "Apprentice" : undefined;
                         return <li key={id}><ChartPerson row={r} onOpen={onOpen} note={dual} /></li>;
                       })}
                     </ul>

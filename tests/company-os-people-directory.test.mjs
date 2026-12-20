@@ -1,7 +1,7 @@
 // Organization & People Directory helpers (src/lib/os/people-directory.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildOrgChart, directReports, displayName, filterDirectory, instagramHandle, missingFields, nameLines, normalizeSocial } from "../src/lib/os/people-directory.ts";
+import { buildOrgChart, directReports, displayName, withApprentices, filterDirectory, instagramHandle, missingFields, nameLines, normalizeSocial } from "../src/lib/os/people-directory.ts";
 
 const P = (person_id, full_name, org_role, title, manager_person_id, o = {}) => ({
   person_id, full_name, preferred_name: null, org_role, status: "active", title, manager_person_id, work_email: null, bio: null,
@@ -86,4 +86,21 @@ test("social links are normalised like the database does", () => {
 test("missing profile fields", () => {
   assert.deepEqual(missingFields(rows[0]), ["photo", "bio", "LinkedIn", "Instagram"]);
   assert.deepEqual(missingFields({ ...rows[0], account_photo_url: "https://x", bio: "b", linkedin_url: "l", instagram_url: "i" }), []);
+});
+
+test("apprentices are placed in their apprenticeship division as team members, after associates", () => {
+  const appr = [...rows,
+    P("PPL-0200", "Ayu Apprentice", "apprentice", "Graphic Designer", "PPL-0005", { division_id: "DIV-04" }),
+    P("PPL-0201", "Budi Apprentice", "apprentice", "Content Writer", "PPL-0008", { division_id: "DIV-10" }),
+    P("PPL-0202", "No Division Apprentice", "apprentice", null, null, { division_id: null })];
+  const all = withApprentices(appr, ms);
+  assert.equal(all.length, ms.length + 2);
+  assert.ok(all.every((m) => !(m.person_id.startsWith("PPL-02") && m.is_manager)));
+  const c = buildOrgChart(appr, all);
+  const cre = c.departments.flatMap((d) => d.divisions).find((d) => d.code === "CRE");
+  assert.deepEqual(cre.members, ["PPL-0100", "PPL-0200"]);
+  assert.deepEqual(c.departments.flatMap((d) => d.divisions).find((d) => d.code === "MKT").members, ["PPL-0201"]);
+  assert.ok(c.unassigned.includes("PPL-0202"));
+  // No duplicate when an apprentice is already a division member.
+  assert.equal(withApprentices(appr, [...ms, { person_id: "PPL-0200", division_id: "DIV-04", is_manager: false }]).filter((m) => m.person_id === "PPL-0200").length, 1);
 });

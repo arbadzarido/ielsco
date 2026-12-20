@@ -219,7 +219,7 @@ function SidebarBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
   const peopleDb: NavItem[] = peopleDbAccess ? [{ href: "/os/people-db", label: "People database", icon: Lock, match: /^\/os\/people-db/ }] : [];
   const nav = apprentice ? APPRENTICE_NAV : NAV.map((g) => (g.group === "Performance" ? { ...g, items: [...g.items, ...extra, ...peopleDb] } : g.group === "Organisation" ? { ...g, items: [...leaderNav, ...g.items] } : g));
   const groups = [...nav, ...(isFounder ? [{ group: "Founders", items: [{ href: "/os/admin", label: "Admin", icon: Shield }, { href: "/os/batch-3", label: "Batch 3 closing", icon: GraduationCap }] }] : [])];
-  const wsCode = apprentice ? null : workspaceFromPath(pathname);
+  const wsCode = workspaceFromPath(pathname);
 
   return (
     <div className="flex h-full flex-col">
@@ -232,7 +232,7 @@ function SidebarBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
       {me && <div className="px-2 pb-2"><SearchButton collapsed={collapsed} /></div>}
       {me && !apprentice && <div className="px-2 pb-2"><WorkspaceSwitcher collapsed={collapsed} onNavigate={onNavigate} /></div>}
       <nav aria-label="Company OS" className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
-        {me && wsCode && <WorkspaceGroup code={wsCode} collapsed={collapsed} onNavigate={onNavigate} recruitment={Boolean(recruit && (recruit.team || recruit.assigned > 0))} />}
+        {me && wsCode && <WorkspaceGroup code={wsCode} collapsed={collapsed} onNavigate={onNavigate} recruitment={Boolean(recruit && (recruit.team || recruit.assigned > 0))} apprentice={apprentice} />}
         {me && !wsCode && groups.map((g, i) => (
           <div key={g.group ?? i} className="mt-2">
             {g.group && !collapsed && <p className="px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-[#8593A3]">{g.group}</p>}
@@ -272,6 +272,7 @@ function SidebarBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
           </div>
         )}
         {me && !apprentice && <DivisionList collapsed={collapsed} onNavigate={onNavigate} current={wsCode} />}
+        {me && apprentice && !wsCode && <ApprenticeWorkspaces collapsed={collapsed} onNavigate={onNavigate} />}
       </nav>
       {me && (
         <div className={cn("border-t border-[#E6E9EE] p-2", collapsed && "flex flex-col items-center gap-1")}>
@@ -309,12 +310,13 @@ function NavLink({ href, label, icon: Icon, on, collapsed, onNavigate, testId }:
 
 // Inside a division workspace the sidebar is that workspace's: its sections and its division's modules, only those the
 // person can open. The rest of Company OS is one link away.
-function WorkspaceGroup({ code, collapsed, onNavigate, recruitment }: { code: string; collapsed: boolean; onNavigate: () => void; recruitment: boolean }) {
+function WorkspaceGroup({ code, collapsed, onNavigate, recruitment, apprentice = false }: { code: string; collapsed: boolean; onNavigate: () => void; recruitment: boolean; apprentice?: boolean }) {
   const { list } = useMyWorkspaces();
   const pathname = usePathname();
   const search = useSearchParams();
   const ws = list?.find((w) => w.code === code);
-  const items = ws ? workspaceNav(ws, { recruitment, requests: true }) : [];
+  // Apprentices get the workspace's own sections only: the division modules (Campaigns, Partnerships, People…) stay closed.
+  const items = ws ? workspaceNav(ws, { recruitment, requests: true }).filter((i) => !apprentice || i.href.startsWith("/os/d/")) : [];
   const tab = search.get("tab") ?? "overview";
   const on = (i: WsNavItem) => (i.href.startsWith("/os/d/") ? pathname.startsWith(`/os/d/${code.toLowerCase()}`) && tab === i.key : pathname.startsWith(i.href));
   return (
@@ -324,6 +326,21 @@ function WorkspaceGroup({ code, collapsed, onNavigate, recruitment }: { code: st
       {collapsed && <div className="mx-2 my-2 border-t border-[#E6E9EE]" />}
       <ul className="space-y-0.5">
         {items.map((i) => <li key={i.key}><NavLink href={i.href} label={i.label} icon={WS_ICON[i.icon]} on={on(i)} collapsed={collapsed} onNavigate={onNavigate} testId={`os-ws-nav-${i.key.replace(/[^a-z]/g, "")}`} /></li>)}
+      </ul>
+    </div>
+  );
+}
+
+// An apprentice's division workspace (the database opens only the division of their apprenticeship).
+function ApprenticeWorkspaces({ collapsed, onNavigate }: { collapsed: boolean; onNavigate: () => void }) {
+  const { list } = useMyWorkspaces();
+  const mine = (list ?? []).filter((w) => w.access !== "none");
+  if (!mine.length) return null;
+  return (
+    <div className="mt-4" data-testid="os-apprentice-workspaces">
+      {!collapsed && <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[#8593A3]">My division</p>}
+      <ul className="space-y-0.5">
+        {mine.map((w) => <li key={w.code}><NavLink href={workspaceHref(w.code)} label={w.name} icon={Layers} on={false} collapsed={collapsed} onNavigate={onNavigate} testId={`os-division-${w.code.toLowerCase()}`} /></li>)}
       </ul>
     </div>
   );
