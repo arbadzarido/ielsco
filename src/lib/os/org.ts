@@ -45,8 +45,8 @@ export const PARTNER_CATEGORIES = [
 ] as const;
 export const partnerCategoryLabel = (v: string | null | undefined) => PARTNER_CATEGORIES.find((c) => c.value === v)?.label ?? "Uncategorised";
 
-export type PortfolioKey = "circle" | "gif" | "elco" | "course";
-export const PORTFOLIO_KEYS: PortfolioKey[] = ["circle", "gif", "elco", "course"];
+export type PortfolioKey = "circle" | "gif" | "elco" | "course" | "stepup";
+export const PORTFOLIO_KEYS: PortfolioKey[] = ["circle", "gif", "elco", "course", "stepup"];
 
 // ── Task table helpers ───────────────────────────────────────────────────────────────────────────────────────────
 export interface GridTask {

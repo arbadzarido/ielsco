@@ -7,6 +7,7 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import { useOsMe } from "@/components/os/OsProvider";
 import { friendlyError, useDirectory, useQuery } from "@/components/os/data";
 import { EntityFeed } from "@/components/os/feed";
+import { KpiPlanPanel, type TieredKpi } from "@/components/os/kpi-plan-panel";
 import { LinkedDocuments } from "@/components/os/linked-docs";
 import { RecordSheet } from "@/components/os/records";
 import { Empty, ErrorLine, Field, KeyValue, Loading, PageTitle, Section, StatusBadge, btn, btnPrimary, input, linkCls, muted, panel } from "@/components/os/ui";
@@ -46,10 +47,11 @@ export default function KpiPage({ params }: { params: Promise<{ id: string }> })
     <div>
       <PageTitle title={k.name} crumbs={[{ href: "/os/kpis", label: "KPIs" }]}
         description={`${k.id} · ${companyName(k.company_code)} · ${txt("level")} · ${txt("function")}`}
-        actions={<button type="button" className={btn} onClick={() => setEditing(true)}>Edit target and thresholds</button>} />
+        actions={k.tier ? undefined : <button type="button" className={btn} onClick={() => setEditing(true)}>Edit target and thresholds</button>} />
       <ErrorLine message={err} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-6">
+          {k.tier && <KpiPlanPanel k={k as unknown as TieredKpi} values={v.map((x) => ({ kpi_id: id, period_label: x.period_label, period_end: x.period_end, value: Number(x.value) }))} onChanged={() => kpi.reload()} />}
           <Section title="Trend">
             {k.values_restricted ? (
               <p className={cn(panel, "flex items-start gap-2 p-4 text-sm")}><Lock size={15} className="mt-0.5 shrink-0" aria-hidden="true" />This is a Finance KPI. Its values live in the Restricted Finance Control and are never stored in Company OS.</p>
@@ -91,7 +93,7 @@ export default function KpiPage({ params }: { params: Promise<{ id: string }> })
                 <Field label="Basis (optional)">{(fid) => <input id={fid} className={input} placeholder="Counted from the attendance sheet" value={log.value_basis} onChange={(e) => setLog({ ...log, value_basis: e.target.value })} />}</Field>
                 <Field label="Evidence link (optional)" className="sm:col-span-2">{(fid) => <input id={fid} className={input} value={log.evidence_link} onChange={(e) => setLog({ ...log, evidence_link: e.target.value })} />}</Field>
                 <div className="sm:col-span-2"><button type="button" className={btnPrimary} onClick={addValue}>Log value</button>
-                  <span className={cn("ml-2 text-xs", muted)}>The KPI owner and the division manager can log values.</span></div>
+                  <span className={cn("ml-2 text-xs", muted)}>{k.tier ? "Founders, the named person who logs actuals and the responsible division's manager can log values. Months: use 2027-01; weeks or days: any label with the period's end date." : "The KPI owner and the division manager can log values."}</span></div>
               </div>
             </Section>
           )}

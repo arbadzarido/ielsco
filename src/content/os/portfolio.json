@@ -525,6 +525,123 @@
     "Course campaign only after a cohort exists (Marketing → Creative)"
    ],
    "recruitment": null
+  },
+  {
+   "key": "stepup",
+   "rank": 5,
+   "name": "Step Up: Global Internship",
+   "os_project": "PRJ-0043",
+   "accent": "VIOLET",
+   "logo": null,
+   "one_liner": "English for careers and internship readiness, with a Global Internship placement track (IELSco product ecosystem).",
+   "what": [
+    "Four-week cohorts: Feb, May, Aug and Nov 2027 (2027 plan). Cohort SU-2027-01 runs 1–28 Feb, registration 10–29 Jan (OS)",
+    "Packages Starter Rp100,000, Professional Rp200,000, Elite Rp500,000; early bird 15% to 24 Jan; capacity 80, minimum 20 (OS, proposals SU-DEC-004/005)",
+    "Global Internship track: placements with host organisations, sold only after legal review and signed host agreements (2027 plan)",
+    "Registration, payment and participant home on ielsco.com/dashboard/step-up; operations at os.ielsco.com/os/step-up (SITE)"
+   ],
+   "audience": "University students and fresh graduates preparing for internships and first jobs (Step Up business plan, DOC-0162..0171).",
+   "status": "Fifth portfolio project from 20 Dec 2026 (founder directive). All launch switches are off; 0 registrations. Go/no-go gate 8 Jan 2027 (SU-DEC-008).",
+   "milestones": [
+    {
+     "date": "2027-01-08",
+     "label": "Go/no-go gate and registration opens (SU-DEC-008)",
+     "source": "OS"
+    },
+    {
+     "date": "2027-02-01",
+     "label": "Cohort 1 starts (1–28 Feb)",
+     "source": "OS"
+    },
+    {
+     "date": "2027-04-30",
+     "label": "Global Internship legal review and first host agreements",
+     "source": "PLAN"
+    },
+    {
+     "date": "2027-05-03",
+     "label": "Cohort 2 (May)",
+     "source": "PLAN"
+    },
+    {
+     "date": "2027-08-02",
+     "label": "Cohort 3 (Aug) with the first placements",
+     "source": "PLAN"
+    },
+    {
+     "date": "2027-11-01",
+     "label": "Cohort 4 (Nov)",
+     "source": "PLAN"
+    }
+   ],
+   "live": [
+    "Registrations by status, paid orders and cohort capacity (stepup_* tables)"
+   ],
+   "kpis": [
+    "Participants per cohort",
+    "Step Up revenue",
+    "Verified opportunities per cohort",
+    "Completion rate",
+    "Interview or placement within 90 days (internal only)",
+    "Global Internship track revenue"
+   ],
+   "divisions": {
+    "OPS": {
+     "role": "Lead",
+     "contribution": "Cohort calendar, sessions, attendance and participant support"
+    },
+    "PAR": {
+     "role": "Support",
+     "contribution": "Verified opportunities, speakers and Global Internship hosts"
+    },
+    "MKT": {
+     "role": "Support",
+     "contribution": "Launch and cohort campaigns"
+    },
+    "CRE": {
+     "role": "Support",
+     "contribution": "Campaign visuals"
+    },
+    "GRO": {
+     "role": "Support",
+     "contribution": "Distribution and sign-up attribution"
+    },
+    "PPL": {
+     "role": "Support",
+     "contribution": "Mentors and the 90-day follow-up"
+    }
+   },
+   "dependencies": [
+    "Founder decisions SU-DEC-004..010 (prices, timing, benefits, terms, programme manager)",
+    "Legal review before any Global Internship sale",
+    "Verified opportunities before each cohort"
+   ],
+   "risks": [
+    "Promising placements we cannot deliver",
+    "Cohort 1 timing overlaps the Elcourse launch and the GIF January push",
+    "Ramadan (about 8 Feb–9 Mar 2027) during Cohort 1"
+   ],
+   "tbc": [
+    "Programme Manager (SU-DEC-009)",
+    "Global Internship pricing and host terms",
+    "Cohort 2–4 dates"
+   ],
+   "background": [
+    "Step Up was built in Dec 2026 as \"English for Careers & Internship Readiness\" (PRJ-0043) and renamed \"Step Up: Global Internship\" on 20 Dec 2026 as the fifth portfolio project."
+   ],
+   "ops": [
+    "Cohort set-up and session calendar",
+    "Registration review and payment checks",
+    "Opportunity sourcing and verification",
+    "Attendance, assignments and submissions",
+    "90-day outcome follow-up"
+   ],
+   "next": [
+    "Founder decisions SU-DEC-004..010 by 8 Jan",
+    "Go/no-go and open registration",
+    "Shortlist Global Internship hosts and legal questions (no commitments)"
+   ],
+   "recruitment": null
   }
  ],
  "divisions": {
