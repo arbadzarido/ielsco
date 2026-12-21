@@ -10,13 +10,14 @@ import { useDefaultCompany } from "@/components/os/pickers";
 import { LinkedEvents } from "@/components/os/linked-events";
 import { RecordSheet } from "@/components/os/records";
 import { TableExport, type ExportColumn } from "@/components/os/table-export";
-import { Badge, Empty, ErrorLine, Loading, PageTitle, RowList, Select, Tabs, btnPrimary, input, muted, panel } from "@/components/os/ui";
+import { Empty, ErrorLine, Loading, PageTitle, RowList, Select, Tabs, btnPrimary, input, muted, panel } from "@/components/os/ui";
 import { EVIDENCE_STATUSES, SENSITIVITIES, WORKSPACES, companyName, fmtDate, personLabel, relativeDue } from "@/lib/os/meta";
 import { cn } from "@/lib/utils";
 import { PARTNER_CATEGORIES, partnerCategoryLabel } from "@/lib/os/org";
 import { CHANNELS, EMAIL_STATUS, LIFECYCLE, PIPELINE_VIEWS, isOpenStage, lifecycleOf, pipelineView } from "@/lib/os/partnerships";
 import { STREAMS, streamsLabel } from "@/lib/os/streams";
 import { PartnershipLifecycle } from "@/components/os/partnership-lifecycle";
+import { StageSelect } from "@/components/os/stage-select";
 
 type Opp = { id: string; company_code: string; division_id: string | null; opportunity_type: string | null; organisation: string; contact: string | null; source: string | null;
   stage: string; evidence_status: string | null; owner_person_id: string | null; estimated_value: number | null; value_basis: string | null; probability: number | null;
@@ -128,7 +129,7 @@ export default function PartnershipsPage() {
               <h2 className="mb-2 flex items-center justify-between text-sm font-semibold">{c === "none" ? "Uncategorised" : partnerCategoryLabel(c)}<span className="font-normal text-[#66768A]">{col.length}</span></h2>
               {col.length ? <ul className="divide-y divide-[#EEF1F5]">{col.map((o) => (
                 <li key={o.id} className="flex flex-wrap items-center gap-x-3 py-1.5 text-sm"><button type="button" className="min-w-0 flex-1 truncate text-left font-medium hover:underline" onClick={() => setOpenId(o.id)}>{o.organisation}</button>
-                  <span className="text-xs text-[#66768A]">{o.related_project_id ? projectName.get(o.related_project_id) ?? o.related_project_id : "No project"}</span><Badge tone={lifecycleOf(o.lifecycle_stage).tone}>{lifecycleOf(o.lifecycle_stage).label}</Badge><span className="w-24 text-xs">{personLabel(people, o.owner_person_id)}</span><span className="w-24 text-xs">{fmtDate(o.follow_up_date)}</span></li>
+                  <span className="text-xs text-[#66768A]">{o.related_project_id ? projectName.get(o.related_project_id) ?? o.related_project_id : "No project"}</span><span className="w-40"><StageSelect table="os_partnerships" column="lifecycle_stage" id={o.id} value={o.lifecycle_stage} options={LIFECYCLE} tone={lifecycleOf(o.lifecycle_stage).tone} onChanged={() => opps.reload()} /></span><span className="w-24 text-xs">{personLabel(people, o.owner_person_id)}</span><span className="w-24 text-xs">{fmtDate(o.follow_up_date)}</span></li>
               ))}</ul> : <p className={cn("text-xs", muted)}>None.</p>}
             </section>); })}
         </div>
@@ -139,7 +140,7 @@ export default function PartnershipsPage() {
             { key: "o", label: "Organisation", primary: true, render: (o) => <button type="button" className="block w-full truncate text-left font-medium hover:underline" title={o.organisation} onClick={() => setOpenId(o.id)}>{o.organisation}</button> },
             { key: "k", label: "Category", className: "w-36", render: (o) => <span className="block truncate text-xs">{partnerCategoryLabel(o.partner_category)}</span> },
             { key: "p", label: "Project", className: "w-44", hideOnMobile: true, render: (o) => <span className="block truncate text-xs text-[#66768A]" title={o.related_project_id ? projectName.get(o.related_project_id) ?? o.related_project_id : undefined}>{o.related_project_id ? projectName.get(o.related_project_id) ?? o.related_project_id : "—"}</span> },
-            { key: "s", label: "Stage", className: "w-36", render: (o) => <Badge tone={lifecycleOf(o.lifecycle_stage).tone}>{lifecycleOf(o.lifecycle_stage).label}</Badge> },
+            { key: "s", label: "Stage", className: "w-40", render: (o) => <StageSelect table="os_partnerships" column="lifecycle_stage" id={o.id} value={o.lifecycle_stage} options={LIFECYCLE} tone={lifecycleOf(o.lifecycle_stage).tone} onChanged={() => opps.reload()} testId={`os-opp-stage-${o.id}`} /> },
             { key: "e", label: "Contact", className: "w-36", hideOnMobile: true, render: (o) => <span className="block truncate text-xs text-[#66768A]" title={o.contact_email ?? o.contact_name ?? undefined}>{o.contact_name || o.contact_email || (o.website ? "Office route only" : "Not researched")}</span> },
             { key: "w", label: "Owner", className: "w-24", render: (o) => personLabel(people, o.owner_person_id) },
             { key: "n", label: "Follow up", className: "w-28", render: (o) => { const r = OPEN(o.lifecycle_stage) ? relativeDue(o.follow_up_date) : null; return <span className={cn("text-xs", r?.overdue && "font-medium text-[#A12D2F]")}>{r?.overdue ? r.label : fmtDate(o.follow_up_date)}</span>; } },

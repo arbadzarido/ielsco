@@ -27,11 +27,26 @@ const hrefFor = (n: { kind?: string; entity_type: string; entity_id: string }) =
   : n.entity_type === "scorecard" ? "/os/performance" : n.entity_type === "partnership" ? `/os/partnerships?open=${n.entity_id}` : ["decision", "objective", "product", "campaign"].includes(n.entity_type) ? "/os" : `/os/tasks/${n.entity_id}${n.kind?.startsWith("review_") ? "#review" : ""}`);
 const when = (iso: string) => { const p = zonedParts(iso, DEFAULT_TZ); return `${new Date(`${p.date}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })} ${p.time}`; };
 
+// Partner follow-ups only count once the partner has actually been contacted. Records still in Research,
+// Qualification or Ready carry a planning date, not a follow-up, so they stay off "Needs attention".
+const CONTACTED = ["approached", "follow_up", "meeting", "proposal", "negotiation", "agreement"];
+// Items hidden with "Done" stay hidden on this device. The key carries the due date, so a reminder that is moved
+// to a new date comes back on that date.
+const HIDDEN_KEY = "os-attention-hidden";
+const readHidden = () => { try { return new Set<string>(JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? "[]")); } catch { return new Set<string>(); } };
+const ATTENTION_SHOWN = 5;
+
 export function NotificationsButton({ compact }: { compact?: boolean }) {
   const { supabase, me } = useOsMe();
   const [open, setOpen] = useState(false);
   const [notes, setNotes] = useState<Note[]>([]);
   const [attention, setAttention] = useState<Attention[]>([]);
+  const [showAllAttention, setShowAllAttention] = useState(false);
+  const hideAttention = (key: string) => {
+    const h = readHidden(); h.add(key);
+    try { localStorage.setItem(HIDDEN_KEY, JSON.stringify([...h].slice(-500))); } catch { /* storage full or blocked: hide for this session only */ }
+    setAttention((cur) => cur.filter((a) => a.key !== key));
+  };
   const unread = notes.filter((n) => !n.read_at).length;
 
   // Legal reminders (60, 30 and 7 days before a deadline, and overdue) are written for the viewer here, once each,
@@ -56,8 +71,8 @@ export function NotificationsButton({ compact }: { compact?: boolean }) {
       // Work-model reminders (manager feedback matrix): reviews past their due time, partner follow-ups due, Business
       // manager escalation when a follow-up is 3+ days late, and posts live 7+ days with no results recorded.
       supabase.from("os_task_submissions").select("id, task_id, question").eq("status", "submitted").contains("reviewers", [me_]).lt("due_at", now).limit(20),
-      supabase.from("os_partnerships").select("id, organisation, follow_up_date").eq("owner_person_id", me_).lte("follow_up_date", today).not("lifecycle_stage", "in", "(active,completed,declined,lost,on_hold)").limit(20),
-      managesBusiness ? supabase.from("os_partnerships").select("id, organisation, follow_up_date, owner_person_id").eq("division_id", "DIV-06").lt("follow_up_date", threeDaysAgo).neq("owner_person_id", me_).not("lifecycle_stage", "in", "(active,completed,declined,lost,on_hold)").limit(20) : Promise.resolve({ data: [] }),
+      supabase.from("os_partnerships").select("id, organisation, follow_up_date").eq("owner_person_id", me_).lte("follow_up_date", today).in("lifecycle_stage", CONTACTED).limit(20),
+      managesBusiness ? supabase.from("os_partnerships").select("id, organisation, follow_up_date, owner_person_id").eq("division_id", "DIV-06").lt("follow_up_date", threeDaysAgo).neq("owner_person_id", me_).in("lifecycle_stage", CONTACTED).limit(20) : Promise.resolve({ data: [] }),
       supabase.from("os_campaign_items").select("id, title, actual_publish_date, os_content_results(id)").eq("workflow_stage", "published").lte("actual_publish_date", weekAgo).gte("actual_publish_date", addDays(today, -45)).or(`owner_person_id.eq.${me_},growth_person_id.eq.${me_}`).limit(40),
     ]);
     const out: Attention[] = [];
@@ -71,9 +86,9 @@ export function NotificationsButton({ compact }: { compact?: boolean }) {
     for (const r of (reviews.data ?? []) as { id: number; task_id: string; question: string | null }[])
       out.push({ key: `rv${r.id}`, text: `Overdue review on ${r.task_id}${r.question ? `: “${r.question}”` : ""}`, href: `/os/tasks/${r.task_id}#review`, tone: "red" });
     for (const p of (follow.data ?? []) as { id: string; organisation: string; follow_up_date: string }[])
-      out.push({ key: `f${p.id}`, text: `Follow up with ${p.organisation} (${p.id}): due ${p.follow_up_date}.`, href: `/os/partnerships?open=${p.id}`, tone: p.follow_up_date < today ? "red" : "amber" });
+      out.push({ key: `f${p.id}:${p.follow_up_date}`, text: `Follow up with ${p.organisation} (${p.id}): due ${p.follow_up_date}.`, href: `/os/partnerships?open=${p.id}`, tone: p.follow_up_date < today ? "red" : "amber" });
     for (const p of (escal.data ?? []) as { id: string; organisation: string; follow_up_date: string }[])
-      out.push({ key: `e${p.id}`, text: `${p.organisation} (${p.id}): follow-up was due ${p.follow_up_date}, more than 3 days ago.`, href: `/os/partnerships?open=${p.id}`, tone: "red" });
+      out.push({ key: `e${p.id}:${p.follow_up_date}`, text: `${p.organisation} (${p.id}): follow-up was due ${p.follow_up_date}, more than 3 days ago.`, href: `/os/partnerships?open=${p.id}`, tone: "red" });
     for (const c of (posted.data ?? []) as { id: string; title: string; actual_publish_date: string; os_content_results: unknown[] | null }[])
       if (!c.os_content_results?.length) out.push({ key: `p${c.id}`, text: `“${c.title}” (${c.id}) has been live since ${c.actual_publish_date}. Record its results.`, href: `/os/content/${c.id}`, tone: "amber" });
     // Clashes in my own next seven days (timed items only).
@@ -83,7 +98,8 @@ export function NotificationsButton({ compact }: { compact?: boolean }) {
       if (a.ref_id && a.ref_id === b.ref_id) continue;
       out.push({ key: `x${a.ref_id}${a.starts_at}${b.ref_id}`, text: `Clash on ${when(b.starts_at)}: “${a.title}” and “${b.title}”.`, href: a.source === "event" && a.ref_id ? `/os/calendar?event=${a.ref_id}` : `/os/calendar?view=day&d=${zonedParts(b.starts_at, DEFAULT_TZ).date}`, tone: "red" });
     }
-    setAttention(out.slice(0, 30));
+    const hidden = readHidden();
+    setAttention(out.filter((a) => !hidden.has(a.key)).slice(0, 30));
   }, [supabase, me.person.id, me.divisions]);
   useEffect(() => { if (open) loadAttention(); }, [open, loadAttention]);
 
@@ -106,9 +122,18 @@ export function NotificationsButton({ compact }: { compact?: boolean }) {
           <section>
             <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold"><AlertTriangle size={14} aria-hidden="true" className="text-[#865400]" />Needs attention</h3>
             {attention.length ? (
-              <ul className="space-y-1.5">{attention.map((a) => (
-                <li key={a.key}><Link href={a.href} onClick={() => setOpen(false)} className={cn("block rounded-lg border px-3 py-2 text-sm hover:bg-[#F7F9FB]", ring, a.tone === "red" ? "border-[#F1C9CA]" : "border-[#F1D5A6]")}>{a.text}</Link></li>
+              <>
+              <ul className="space-y-1.5">{(showAllAttention ? attention : attention.slice(0, ATTENTION_SHOWN)).map((a) => (
+                <li key={a.key} className={cn("flex items-stretch overflow-hidden rounded-lg border", a.tone === "red" ? "border-[#F1C9CA]" : "border-[#F1D5A6]")}>
+                  <Link href={a.href} onClick={() => setOpen(false)} className={cn("block min-w-0 flex-1 px-3 py-2 text-sm hover:bg-[#F7F9FB]", ring)}>{a.text}</Link>
+                  <button type="button" onClick={() => hideAttention(a.key)} className={cn("shrink-0 border-l border-[#EEF1F5] px-2.5 text-xs text-[#66768A] hover:bg-[#F7F9FB] hover:text-[#1F2D3D]", ring)} aria-label={`Done, hide: ${a.text}`} title="Done, hide this">Done</button>
+                </li>
               ))}</ul>
+              {attention.length > ATTENTION_SHOWN && (
+                <button type="button" className={cn(btnGhost, "mt-1.5")} onClick={() => setShowAllAttention((v) => !v)} data-testid="os-attention-more">
+                  {showAllAttention ? "Show fewer" : `Show ${attention.length - ATTENTION_SHOWN} more`}
+                </button>)}
+              </>
             ) : <p className={cn("text-sm", muted)}>Nothing needs your attention right now.</p>}
           </section>
           <section>
