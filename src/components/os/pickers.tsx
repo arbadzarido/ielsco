@@ -7,11 +7,22 @@ import { useOsMe } from "./OsProvider";
 import { Select } from "./ui";
 import { WORKSPACES } from "@/lib/os/meta";
 
-export function PersonSelect({ id, value, onChange, placeholder = "Unassigned", ariaLabel, staffOnly = true }: {
+/** Division codes used to keep person pickers relevant. */
+export const DIV = { OPS: "DIV-02", GROWTH: "DIV-03", CREATIVE: "DIV-04", PEOPLE: "DIV-05", PARTNERSHIPS: "DIV-06", MARKETING: "DIV-10" } as const;
+
+/**
+ * Person picker. With `divisions`, only founders and members of those divisions are offered (the current value always
+ * stays in the list). If memberships cannot be read, everyone is offered so the form never ends up empty.
+ */
+export function PersonSelect({ id, value, onChange, placeholder = "Unassigned", ariaLabel, staffOnly = true, divisions }: {
   id?: string; value: string; onChange: (v: string) => void; placeholder?: string; ariaLabel?: string; staffOnly?: boolean;
+  divisions?: (string | null | undefined)[];
 }) {
   const dir = useDirectory();
-  const people = (dir?.people ?? []).filter((p) => ["active", "onboarding"].includes(p.status) && (!staffOnly || p.org_role !== "guest"));
+  const only = (divisions ?? []).filter((d): d is string => !!d);
+  const filterByDivision = only.length > 0 && (dir?.divisionsByPerson.size ?? 0) > 0;
+  const people = (dir?.people ?? []).filter((p) => ["active", "onboarding"].includes(p.status) && (!staffOnly || p.org_role !== "guest"))
+    .filter((p) => !filterByDivision || p.id === value || p.org_role === "founder" || only.some((d) => dir?.divisionsByPerson.get(p.id)?.has(d)));
   return <Select id={id} ariaLabel={ariaLabel} value={value} onChange={onChange} placeholder={placeholder}
     options={people.map((p) => ({ value: p.id, label: p.short_name ? `${p.short_name} (${p.full_name})` : p.full_name }))} />;
 }

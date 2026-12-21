@@ -9,7 +9,7 @@ import { useMemo, useRef, useState } from "react";
 import { CheckCircle2, ExternalLink, FolderOpen, Loader2, Plus, Upload } from "lucide-react";
 import { useOsMe } from "@/components/os/OsProvider";
 import { announceDataChanged, friendlyError, useDirectory, useQuery } from "@/components/os/data";
-import { PersonSelect } from "@/components/os/pickers";
+import { DIV, PersonSelect } from "@/components/os/pickers";
 import { usePillars } from "@/components/os/content-workflow";
 import { Badge, ErrorLine, Field, Section, Select, Sheet, btn, btnPrimary, input, linkCls, muted, panel } from "@/components/os/ui";
 import { addDays, fmtDate, fmtDateTime, personLabel, todayJakarta } from "@/lib/os/meta";
@@ -59,7 +59,7 @@ export function NewContentSheet({ open, onClose }: { open: boolean; onClose: () 
         <Field label="Platform">{(id) => <Select id={id} value={f.platform ?? ""} onChange={(v) => setF({ ...f, platform: v })} placeholder="Choose" options={PLATFORMS} />}</Field>
         <Field label="Format">{(id) => <Select id={id} value={f.format ?? ""} onChange={(v) => setF({ ...f, format: v })} placeholder="Choose" options={FORMATS} />}</Field>
         <Field label="Proposed publication date">{(id) => <input id={id} type="date" className={input} value={f.date ?? ""} min={todayJakarta()} onChange={(e) => setF({ ...f, date: e.target.value })} />}</Field>
-        <Field label="Writer / PIC (default: you)">{(id) => <PersonSelect id={id} value={f.writer ?? ""} onChange={(v) => setF({ ...f, writer: v })} placeholder="Me" />}</Field>
+        <Field label="Writer / PIC (default: you)">{(id) => <PersonSelect id={id} value={f.writer ?? ""} onChange={(v) => setF({ ...f, writer: v })} placeholder="Me" divisions={[DIV.MARKETING]} />}</Field>
       </div>
       <ErrorLine message={err} />
       <p className={cn("mt-2 text-xs", muted)}>The draft opens next: fill the brief, then submit it for the Marketing Manager&apos;s review. Nothing goes to Creative before approval.</p>
@@ -249,7 +249,7 @@ export function ContentDetail({ id }: { id: string }) {
           {stage === "brief_review" && !has("reviewer") && <p className={muted}>Waiting for the Marketing Manager to review brief v{c.brief_version}.</p>}
           {["brief_approved", "assigned"].includes(stage) && has("reviewer") && (
             <div className="flex flex-wrap items-end gap-2" data-testid="os-content-assign">
-              <Field label="Creative PIC">{(fid) => <PersonSelect id={fid} value={creative || c.creative_person_id || ""} onChange={setCreative} placeholder="Choose" />}</Field>
+              <Field label="Creative PIC">{(fid) => <PersonSelect id={fid} value={creative || c.creative_person_id || ""} onChange={setCreative} placeholder="Choose" divisions={[DIV.CREATIVE]} />}</Field>
               <Field label="Deadline">{(fid) => <input id={fid} type="date" className={input} value={due} onChange={(e) => setDue(e.target.value)} />}</Field>
               <button type="button" className={btnPrimary} disabled={!!busy} onClick={() => act("assign_creative", { creative: creative || c.creative_person_id, due })} data-testid="os-content-assign-btn">{stage === "assigned" ? "Re-assign" : "Assign to Creative"}</button>
             </div>
@@ -282,7 +282,7 @@ export function ContentDetail({ id }: { id: string }) {
           {["final_approved", "scheduled"].includes(stage) && has("growth") && (<>
             <p>Final content is ready for distribution{c.caption ? " with the approved caption" : ""}.</p>
             <div className="flex flex-wrap items-end gap-2">
-              <Field label="Distribution PIC">{(fid) => <PersonSelect id={fid} value={growth || c.growth_person_id || ""} onChange={setGrowth} placeholder="Choose" />}</Field>
+              <Field label="Distribution PIC">{(fid) => <PersonSelect id={fid} value={growth || c.growth_person_id || ""} onChange={setGrowth} placeholder="Choose" divisions={[DIV.GROWTH]} />}</Field>
               <button type="button" className={btn} disabled={!!busy || !growth} onClick={() => act("assign_growth", { growth })}>Assign</button>
               <Field label="Publication date">{(fid) => <input id={fid} type="date" className={input} value={pubDate || c.planned_publish_date || ""} onChange={(e) => setPubDate(e.target.value)} />}</Field>
               <button type="button" className={btn} disabled={!!busy} onClick={() => act("schedule", { date: pubDate || c.planned_publish_date })} data-testid="os-content-schedule">Schedule</button>
