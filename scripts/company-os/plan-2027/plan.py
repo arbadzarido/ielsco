@@ -655,5 +655,25 @@ w("")
 w("  -- Member display names: collapse double spaces; title-case names typed in all capitals or all lower case (mixed case kept).")
 w("  update public.os_people set full_name = public.os_tidy_person_name(full_name) where full_name is distinct from public.os_tidy_person_name(full_name);")
 w("end $seed$;")
-open(OUT, "w").write("\n".join(L) + "\n")
+SQL = "\n".join(L) + "\n"
+
+
+def split(sql):
+    """Three migrations (each under ~60 KB so they can be applied one by one): project setup + first half of the KPIs,
+    second half of the KPIs, then timeline, assignments, decisions, update drafts and names. Each part is idempotent."""
+    i, k = sql.find("  -- KPIs (existing ones"), sql.find("  -- Master timeline items")
+    head, pre, kpi, rest = sql[:sql.find("  -- Step Up becomes")], sql[sql.find("  -- Step Up becomes"):i], sql[i:k], sql[k:]
+    a = kpi.find("$kpis$") + 6
+    b = kpi.find("$kpis$", a)
+    arr = json.loads(kpi[a:b])
+    n = len(arr) // 2
+    blk = lambda part: kpi[:a] + json.dumps(part, ensure_ascii=False, separators=(",", ":")) + kpi[b:]
+    close = "end $seed$;\n"
+    return head + pre + blk(arr[:n]) + close, head + blk(arr[n:]) + close, head + rest
+
+
+A, B, C = split(SQL)
+open(OUT, "w").write(A)
+open(OUT.replace("010000_company_os_2027_plan_seed", "010100_company_os_2027_plan_seed_kpis"), "w").write(B)
+open(OUT.replace("010000_company_os_2027_plan_seed", "010200_company_os_2027_plan_seed_plan"), "w").write(C)
 print(f"{len(K)} KPIs, {len(TL)} timeline items, {len(ASSIGN) + len(FOUNDER)} tasks, {len(DEC)} decisions, {len(CHG)} change drafts")

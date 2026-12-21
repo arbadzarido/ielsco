@@ -53,8 +53,11 @@ test("formatting and weeks", () => {
 });
 
 test("seed: founder targets, approved June path, Finance KPIs confidential, no individual targets", () => {
-  const sql = readFileSync(new URL("../supabase/migrations/20270124010000_company_os_2027_plan_seed.sql", import.meta.url), "utf8");
-  const doc = JSON.parse(sql.slice(sql.indexOf("$kpis$") + 6, sql.lastIndexOf("$kpis$")));
+  const parts = ["20270124010000_company_os_2027_plan_seed", "20270124010100_company_os_2027_plan_seed_kpis", "20270124010200_company_os_2027_plan_seed_plan"]
+    .map((f) => readFileSync(new URL(`../supabase/migrations/${f}.sql`, import.meta.url), "utf8"));
+  const sql = parts.join("\n");
+  const doc = parts.slice(0, 2).flatMap((p) => JSON.parse(p.slice(p.indexOf("$kpis$") + 6, p.lastIndexOf("$kpis$"))));
+  assert.equal(doc.length, 92);
   const by = Object.fromEntries(doc.map((k) => [k.k, k]));
   const per = (k, l) => by[k].per.find((p) => p[0] === l);
   assert.deepEqual(per("org.iel_users", "Y").slice(1, 2).concat(per("org.iel_users", "Y")[3]), [50000, "F"]);
