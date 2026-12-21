@@ -16,7 +16,7 @@ import { LevelFinder } from "@/components/courses/LevelFinder";
 
 export const metadata: Metadata = pageMetadata({
   title: "Elcourse: Live English Classes (A1–C1) | IELSco",
-  description: "Elcourse: live English classes by CEFR level (A1 to C1), daily practice with Elco AI and the IELS Circle community. Collective Rp199,000, Studio Rp399,000, One Rp549,000 a month.",
+  description: "Elcourse is IELSco's live online English course: classes by CEFR level (A1 to C1), daily practice with Elco AI and the IELS Circle community. Collective Rp199,000, Studio Rp399,000, One Rp549,000 a month.",
   path: "/products/courses",
 });
 
@@ -68,12 +68,12 @@ const FAQS: { q: string; a: string }[] = [
   { q: "Do you guarantee a score or level?", a: "No. We teach, practise with you and give feedback. Progress depends on your attendance and practice." },
 ];
 
-// Structured data so search engines read the product name "Elcourse: Live English Classes (A1–C1)" (Founder decision, 21 Dec 2026).
+// Structured data so search engines read the product name "Elcourse: Live English Classes (A1–C1)" (Founder decision OD-0050, 21 Dec 2026).
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "Course",
   name: "Elcourse: Live English Classes (A1–C1)",
-  alternateName: "Elcourse",
+  alternateName: ["Elcourse", "Elcourse by IELSco", "IELSco English course"],
   description: "Live online English classes by CEFR level from A1 to C1, with daily practice in Elco AI and the IELS Circle community.",
   url: "https://www.ielsco.com/products/courses",
   inLanguage: "en",

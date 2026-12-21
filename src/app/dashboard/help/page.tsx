@@ -33,8 +33,9 @@ const TOPICS = [
     id: "courses",
     title: "Courses & purchases",
     items: [
-      { q: "Do IELS courses renew automatically?", a: "No. IELS courses are one-time purchases. Nothing renews or charges you again." },
-      { q: "Where do I find my course?", a: "Once your enrolment is confirmed, the course appears in My Learning with your sessions and progress." },
+      { q: "What is Elcourse?", a: "Elcourse: Live English Classes (A1–C1) is IELSco's online English course: live classes by CEFR level, with Elco AI for daily practice and the IELS Circle community. Packages: Collective, Studio and One." },
+      { q: "Does Elcourse renew automatically?", a: "No. Each Elcourse month is a one-time payment. We remind you before your month ends, and nothing is charged automatically." },
+      { q: "Where do I find my classes?", a: "Once your payment is confirmed, your Elcourse classes, schedule and progress are in Learn → My Courses." },
       { q: "I paid but don't see my course.", a: "Email support@ielsco.com with your name and payment proof, and we'll check it." },
       ...(ELCO_ENABLED ? [{ q: "Where do I manage Elco AI?", a: "Elco is a separate app with its own account and plans. Manage those inside Elco." }] : []),
     ],
