@@ -5,9 +5,10 @@ import { FileText, Plus } from "lucide-react";
 import { useDirectory, useQuery } from "@/components/os/data";
 import { RecordSheet } from "@/components/os/records";
 import { TableExport, type ExportColumn } from "@/components/os/table-export";
-import { Badge, Empty, ErrorLine, Field, Loading, PageTitle, RowList, Select, Sheet, btn, btnPrimary, input, linkCls, muted } from "@/components/os/ui";
+import { Empty, ErrorLine, Field, Loading, PageTitle, RowList, Select, Sheet, btn, btnPrimary, input, linkCls, muted } from "@/components/os/ui";
 import { fmtDate, fmtDateTime, personLabel, relativeDue } from "@/lib/os/meta";
 import { TOR_FIELDS } from "@/lib/os/speaker-tor";
+import { StageSelect } from "@/components/os/stage-select";
 import { cn } from "@/lib/utils";
 
 type Speaker = { id: string; full_name: string; expertise: string | null; background: string | null; position: string | null; organization: string | null; linkedin_url: string | null; contact_phone: string | null; contact_email: string | null; source: string | null; notes: string | null };
@@ -98,7 +99,7 @@ export default function SpeakersPage() {
         columns={[
           { key: "s", label: "Speaker", primary: true, render: (a) => <button type="button" className="text-left font-medium hover:underline" onClick={() => setApp(a)}>{byId.get(a.speaker_id)?.full_name ?? a.speaker_id}</button> },
           { key: "p", label: "Programme", render: (a) => `${a.programme}${a.session_label ? ` · ${a.session_label}` : ""}` },
-          { key: "st", label: "Stage", render: (a) => <Badge tone={TONE[a.stage] ?? "neutral"}>{SPEAKER_STAGES.find((s) => s.value === a.stage)?.label ?? a.stage}</Badge> },
+          { key: "st", label: "Stage", className: "w-40", render: (a) => <StageSelect table="os_speaker_approaches" id={a.id} value={a.stage} options={SPEAKER_STAGES} tone={TONE[a.stage] ?? "neutral"} onChanged={() => approaches.reload()} testId={`os-speaker-stage-${a.id}`} /> },
           { key: "pic", label: "PIC", render: (a) => personLabel(people, a.pic_person_id, "—") },
           { key: "f", label: "Follow-up", render: (a) => { const r = relativeDue(a.follow_up_date); return a.follow_up_date ? <span className={cn(r?.overdue && "font-medium text-[#A12D2F]")}>{r?.overdue ? r.label : fmtDate(a.follow_up_date, { year: false })}</span> : "—"; } },
           { key: "n", label: "Next action", render: (a) => a.next_action ?? "—" },
