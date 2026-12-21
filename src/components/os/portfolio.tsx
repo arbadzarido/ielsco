@@ -1,6 +1,6 @@
 "use client";
 
-// Project dashboards for the four HQ projects. Static facts come from src/content/os/portfolio.json (sourced, with
+// Project dashboards for the five HQ portfolio projects. Static facts come from src/content/os/portfolio.json (sourced, with
 // "To be confirmed" where nothing was found); everything live is read as the signed-in person: the project row, its
 // tasks, members, Master Timeline items, linked documents and os_portfolio_live_stats (aggregate counts only).
 import Link from "next/link";
@@ -17,7 +17,7 @@ export const PORTFOLIO: PortfolioProject[] = portfolio.projects;
 export const portfolioByKey = (k: string) => PORTFOLIO.find((p) => p.key === k);
 const DIV_NAME: Record<string, string> = { OPS: "Operations", PAR: "Business", PPL: "People", GRO: "Growth", MKT: "Marketing", CRE: "Creative" };
 export const DIV_ORDER = ["OPS", "PAR", "PPL", "GRO", "MKT", "CRE"];
-const ACCENT: Record<string, string> = { circle: "#2F6FB5", gif: "#3E9396", elco: "#304156", course: "#E06C5A" };
+const ACCENT: Record<string, string> = { circle: "#2F6FB5", gif: "#3E9396", elco: "#304156", course: "#E06C5A", stepup: "#7A5AB8" };
 export const accentOf = (k: string) => ACCENT[k] ?? "#304156";
 
 export interface ProjectRowLite { id: string; name: string; status: string; owner_person_id: string | null; portfolio_key: string | null; next_action: string | null; start_date: string | null; due_date: string | null }

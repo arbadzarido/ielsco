@@ -22,7 +22,7 @@ const hrefFor = (n: { kind?: string; entity_type: string; entity_id: string }) =
   : n.entity_type === "transaction" ? `/os/finance/${n.entity_id}` : n.entity_type === "budget" ? "/os/d/fin?tab=budgets"
   : n.entity_type === "letter" || n.entity_type === "agreement" ? `/os/legal/${n.entity_id}` : n.entity_type === "compliance" ? "/os/d/leg?tab=compliance"
   : n.entity_type === "meeting" ? `/os/meetings/${n.entity_id}` : n.entity_type === "project" ? `/os/projects/${n.entity_id}` : n.entity_type === "document" ? `/os/documents/${n.entity_id}`
-  : n.entity_type === "kpi" ? `/os/kpis/${n.entity_id}` : n.entity_type === "timeline" ? `/os/timeline/${n.entity_id}` : n.entity_type === "campaign_plan" ? `/os/campaigns/${n.entity_id}`
+  : n.entity_type === "update" ? `/os/updates?week=${n.entity_id}` : n.entity_type === "kpi" ? `/os/kpis/${n.entity_id}` : n.entity_type === "timeline" ? `/os/timeline/${n.entity_id}` : n.entity_type === "campaign_plan" ? `/os/campaigns/${n.entity_id}`
   : n.entity_type === "campaign" && n.entity_id.startsWith("MKT-") ? `/os/content/${n.entity_id}`
   : n.entity_type === "scorecard" ? "/os/performance" : n.entity_type === "partnership" ? `/os/partnerships?open=${n.entity_id}` : ["decision", "objective", "product", "campaign"].includes(n.entity_type) ? "/os" : `/os/tasks/${n.entity_id}${n.kind?.startsWith("review_") ? "#review" : ""}`);
 const when = (iso: string) => { const p = zonedParts(iso, DEFAULT_TZ); return `${new Date(`${p.date}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })} ${p.time}`; };

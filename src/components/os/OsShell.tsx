@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   GraduationCap,
   ArrowLeft, BarChart3, Gauge, LifeBuoy, Sprout, BookOpen, Bot, Clapperboard, ClipboardCheck, Briefcase, CalendarDays, CalendarRange, CheckSquare, ChevronsLeft, ChevronsRight, ChevronDown, FileText, Handshake,
-  FolderKanban, Hash, History, Home, IdCard, LayoutDashboard, Lock, Mic, Sparkles, Flag, CircleDot, Inbox, KeyRound, Layers, LineChart, LogOut, Mail, Megaphone, Menu, PenLine, PiggyBank, Plane, ScrollText, Settings, Shield, Target, UserPlus, Users, Wallet, X, Rocket,
+  FolderKanban, Newspaper, Hash, History, Home, IdCard, LayoutDashboard, Lock, Mic, Sparkles, Flag, CircleDot, Inbox, KeyRound, Layers, LineChart, LogOut, Mail, Megaphone, Menu, PenLine, PiggyBank, Plane, ScrollText, Settings, Shield, Target, UserPlus, Users, Wallet, X, Rocket,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useEnterOnChange } from "@/lib/motion";
@@ -48,6 +48,7 @@ const NAV: { group?: string; items: NavItem[] }[] = [
   { group: "Organisation", items: [
     { href: "/os/departments", label: "Departments", icon: Layers, match: /^\/os\/departments/ },
     { href: "/os/portfolio", label: "Project dashboards", icon: FolderKanban, match: /^\/os\/portfolio/ },
+    { href: "/os/updates", label: "Weekly update", icon: Newspaper, match: /^\/os\/updates/ },
     { href: "/os/handbook", label: "Handbook", icon: BookOpen, match: /^\/os\/handbook/ },
   ] },
   { group: "Work", items: [
