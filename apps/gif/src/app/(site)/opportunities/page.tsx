@@ -25,7 +25,7 @@ export default async function Opportunities() {
   ];
   return (
     <>
-      <PageHero eyebrow="Opportunities" title="Three pathways to the same eight days."
+      <PageHero eyebrow="Opportunities" title="Three pathways to the same six days."
         lead="Compete for one of 10 Fully Funded or 10 Partial Funded places, get mentored and fast-tracked to the final phase, or register directly as a Self-Funded delegate.">
         <div className="btn-row"><Link className="btn btn-light" href="/apply" data-track="apply_click">Apply Now</Link></div>
       </PageHero>

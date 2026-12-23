@@ -24,7 +24,7 @@ export default async function SelfFunded() {
       <section className="section">
         <div className="wrap">
           <div className="head side"><div><Eyebrow>Allocations</Eyebrow><h2>Two allocations, one programme.</h2></div>
-            <div><p className="lead">Same eight days, same competition. Only the fee differs.</p><CurrencyToggle /></div></div>
+            <div><p className="lead">Same six days, same competition. Only the fee differs.</p><CurrencyToggle /></div></div>
           <Allocations s={s} />
         </div>
       </section>

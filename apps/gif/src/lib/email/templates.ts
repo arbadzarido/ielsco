@@ -167,7 +167,7 @@ export const resultEmail = (name: string, outcome: "fully_funded" | "partial_fun
 
 export const onboardingEmail = (name: string) => mail("Your GIF Summer 2027 seat is confirmed", {
   heading: "Your seat is confirmed",
-  paras: [`Hi ${name}, your seat for GIF Summer 2027 (27 July – 3 August 2027) is confirmed.`,
+  paras: [`Hi ${name}, your seat for GIF Summer 2027 (27 July – 1 August 2027) is confirmed.`,
     "Participant preparation starts on 8 June 2027: payment, visa, travel, insurance and orientation. Your GIF dashboard lists each step."],
   cta: { label: "Open participant preparation", href: participantUrl("/portal/onboarding") },
 });
@@ -192,7 +192,7 @@ export const announcementEmail = (name: string, title: string, body: string) => 
 
 export const guardianConsentEmail = (guardian: string, applicant: string, token: string) => mail(`Parent or guardian consent needed for ${applicant} (GIF Summer 2027)`, {
   heading: `Dear ${guardian}`,
-  paras: [`${applicant} has applied to the Global Impact Fellowship Summer 2027, an 8-day programme from Singapore through Malaysia to Thailand (27 July – 3 August 2027) organised by IELSco (PT English Space Berkah Indonesia).`,
+  paras: [`${applicant} has applied to the Global Impact Fellowship Summer 2027, a 6-day programme from Singapore through Malaysia to Thailand (27 July – 1 August 2027) organised by IELSco (PT English Space Berkah Indonesia).`,
     `Because ${applicant} will be under 18 on the first programme day, they can take part only with your written consent. Please review the programme terms and give or decline consent using the secure link below. No payment is taken before you consent.`],
   cta: { label: "Review and give consent", href: `${SITE()}/guardian-consent/${token}` },
   note: "This link is personal and works once. If you did not expect this email, reply and we will remove your details.",

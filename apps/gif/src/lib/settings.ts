@@ -143,7 +143,7 @@ export const DEFAULT_SETTINGS: Settings = {
     self_funded_includes: [
       "The full competition programme: Business Model Blueprint (Singapore) and the ASEAN Youth SDGs Semi-Final Pitching Battle (Malaysia), judged against the published criteria",
       "For the Top 10: the Public Innovation Booth Expo & Live Demo and the Grand Finale in Thailand",
-      "Attendance at the Global Impact Conference & Innovation Expo, Thailand, 2 August 2027",
+      "Attendance at the Global Impact Conference & Innovation Expo, Thailand, 31 July 2027",
       "Project workshops for each competition stage",
       "A GIF Summer 2027 certificate of participation",
     ],

@@ -29,7 +29,7 @@ export default function Competition() {
         <div className="wrap">
           <div className="head side" style={{ marginBottom: 32 }}>
             <div><Eyebrow>Grand Finale · Day {COMPETITION.finale.day}</Eyebrow><h2>{COMPETITION.finale.name}</h2>
-              <ul className="finale-date" aria-label="Grand Finale"><li>2 August 2027</li><li>{COMPETITION.finale.country}</li><li>Planned open to the public</li></ul></div>
+              <ul className="finale-date" aria-label="Grand Finale"><li>31 July 2027</li><li>{COMPETITION.finale.country}</li><li>Planned open to the public</li></ul></div>
             <p className="lead">A conference, a live pitching showcase and an innovation expo in one day.</p>
           </div>
           <GrandFinale />

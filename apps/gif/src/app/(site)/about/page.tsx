@@ -28,14 +28,14 @@ export default async function About() {
         <div className="wrap grid split-r" style={{ alignItems: "center" }}>
           <div>
             <Eyebrow n="02">Summer 2027</Eyebrow>
-            <h2>27 July – 3 August 2027.</h2>
+            <h2>27 July – 1 August 2027.</h2>
             <dl className="kv" style={{ marginTop: 24 }}>
-              <dt>Length</dt><dd>8 days, 7 nights</dd>
+              <dt>Length</dt><dd>6 days, 5 nights</dd>
               <dt>Route</dt><dd>Singapore → Malaysia → Thailand</dd>
               <dt>Delegates</dt><dd>Up to {s.slots.capacity} individual delegates</dd>
               <dt>Eligibility</dt><dd>High school, undergraduate and college students</dd>
               <dt>Applying</dt><dd>Individually, or as a team of 2–3 (maximum 3)</dd>
-              <dt>Competition</dt><dd>Three weighted stages; the Top {COMPETITION.finalists} reach the Grand Finale in Thailand on 2 August 2027, with a USD {COMPETITION.prizePoolUsd.toLocaleString("en-US")} total prize pool</dd>
+              <dt>Competition</dt><dd>Three weighted stages; the Top {COMPETITION.finalists} reach the Grand Finale in Thailand on 31 July 2027, with a USD {COMPETITION.prizePoolUsd.toLocaleString("en-US")} total prize pool</dd>
               <dt>Joining</dt><dd>{promoted(s, "fully_funded") || promoted(s, "mentoring") ? "Fully Funded application, Project Mentoring Program, Self-Funded" : `Self-Funded: ${s.slots.self_funded_early} Super Early Bird places, then ${s.slots.self_funded_regular} Regular places`}</dd>
             </dl>
             <div className="btn-row" style={{ marginTop: 24 }}><Link className="btn btn-primary" href="/apply?pathway=self_funded" data-track="apply_click">Apply Now</Link><Link className="btn btn-secondary" href="/program">The programme</Link></div>
