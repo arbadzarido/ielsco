@@ -1,7 +1,7 @@
 # IELSco Community Ecosystem & Discord: audit, structure and plan
 
-Workstream of PRJ-0042 · prepared 19 Dec 2026 · status: **proposal**. The Founder decisions in §7 are still open.
-Nothing in this document has been posted to Discord, and no Discord channel or role has been changed.
+Workstream of PRJ-0042 · prepared 19 Dec 2026 · status: **approved 23 Dec 2026** (OD-0027 to OD-0034, see §7).
+The Discord restructure (D1, D4) was carried out on 24 Dec 2026; see §9 for exactly what changed. Messages A–D (D3) are posted on the schedule in §9.
 
 ## 1. Discord audit (read-only, 19 Dec 2026)
 
@@ -147,18 +147,18 @@ The community is the layer that connects programmes and opportunities; it never 
 - The feed's side panel shows the newest open opportunities and links to GIF, Step Up, Elcourse and Elco AI.
 - Not built: Discord event links and summaries (Phase 4, D6); tutor announcements stay in the Elcourse classroom; Step Up's private opportunity pipeline (stepup_opportunities) is not surfaced in the community.
 
-## 7. Founder decisions needed
+## 7. Founder decisions (all approved 23 Dec 2026, "Approve as proposed")
 
-| # | Decision | Recommendation |
+| # | Decision | Recommendation (approved) |
 |---|---|---|
-| D1 | Approve the lean Discord structure and the Archive list (§1, §3) | Approve; archive, never delete |
-| D2 | Approve the weekly rhythm and who hosts Thu/weekend voice | Start with Mon/Wed/Fri posts only until a host is confirmed |
-| D3 | Approve messages A–D (edit freely) | Post A first; B–C 2–3 days later; D only after D2 |
-| D4 | Retire the Discord "Premium/Insider" zone in favour of IELSco membership | Yes; Discord roles must not depend on payment |
-| D5 | Public tier names for Elco plans | Pathfinder (starter) / Trailblazer (pro) |
-| D6 | Discord bot for account linking and role sync (Phase 4) | Create a dedicated bot application with only Manage Roles, below the moderator roles. The token is stored only as a server secret, never in the repo or the browser. |
-| D7 | Who are the first Circle Moderators | 1 per Circle from the current team |
-| D8 | Switch on programme Circles (OD-0034) | GIF Delegates first, with a named moderator; Step Up and Elcourse once they have participants |
+| D1 · OD-0027 | Approve the lean Discord structure and the Archive list (§1, §3) | Approve; archive, never delete |
+| D2 · OD-0028 | Approve the weekly rhythm and who hosts Thu/weekend voice | Start with Mon/Wed/Fri posts only until a host is confirmed |
+| D3 · OD-0029 | Approve messages A–D (edit freely) | Post A first; B–C 2–3 days later; D only after D2 |
+| D4 · OD-0030 | Retire the Discord "Premium/Insider" zone in favour of IELSco membership | Yes; Discord roles must not depend on payment |
+| D5 · OD-0031 | Public tier names for Elco plans | Pathfinder (starter) / Trailblazer (pro) |
+| D6 · OD-0032 | Discord bot for account linking and role sync (Phase 4) | Create a dedicated bot application with only Manage Roles, below the moderator roles. The token is stored only as a server secret, never in the repo or the browser. |
+| D7 · OD-0033 | Who are the first Circle Moderators | 1 per Circle from the current team |
+| D8 · OD-0034 | Switch on programme Circles (OD-0034) | GIF Delegates first, with a named moderator; Step Up and Elcourse once they have participants |
 
 ## 8. Phase 4: IELSco ↔ Discord integration (design)
 
@@ -175,3 +175,33 @@ The community is the layer that connects programmes and opportunities; it never 
   - The bot token stays in Vercel/Supabase secrets.
   - The bot role sits below every staff role and has only Manage Roles.
   - Paid tiers never map to permissions.
+
+## 9. Implementation log
+
+### 24 Dec 2026: Discord restructure (D1, D4), done from the Founder's account
+
+Server: IELS Circle | SEA English Community (id 1367074800387752006), about 505 members per the invite count.
+
+| Category | Channels (in order) |
+|---|---|
+| Staff (uncategorised, private) | set-up, moderator-only (unchanged) |
+| START HERE (was Welcome Zone) | #start-here, #rules, #introduce-yourself |
+| COMMUNITY (was Announcement) | #announcement, #polls, #general-chat, #bot-command, #music-request |
+| VOICE ROOMS (was Community) | Lounge (was general voice), Practice Room (was pronounciation practice), Karaoke Night, Gaming |
+| PROGRAMMES (was Chill Room) | Speaking Club (stage) |
+| ARCHIVE (was Premium Zone) | 👋welcome, principal-welcoming, about-iels, social-media, subscription, partner-opportunities, member-stories, report-issues, word-of-the-day, english-resources, english-task, grammar-discussion, pronounciation-practice (text), and the Premium Zone channels: announcement, exclusive-opportunity, insider-chat, ask-mentors, speaking class |
+
+- ARCHIVE is private: only admin roles (Principal, staff, bots with Administrator) and Teachers can see it. The Insider [Premium], Visionary and Mayar access was removed, so no Discord permission depends on payment any more (D4). Every archived channel is synced to the category. Nothing was deleted; all history is kept.
+- The empty English Learning category header was removed after its channels moved to ARCHIVE.
+- Onboarding (Server Guide): removed the "Say Hi to the Principals" to-do and the resource pages that pointed at archived channels (Get to Know IELS, Stay Connected, Membership Tiers, Success Stories). The Rules resource stays. The welcome sign still says "IELS Lounge"; changing it needs the author re-selected in Discord, so it was left for the Founder.
+- #start-here: the April message (Insider for 25k/month, Friday 20:00 speaking club, links to archived channels) was edited to the new guide: IELSco is home base (ielsco.com/dashboard/community), Discord is for voice, get-started steps, channel map. No session time is promised.
+- #rules: two references to channels that don't exist (#english-questions, #iels-911) were replaced with plain instructions (report through Discord's Report Message or a moderator DM).
+
+### Still open
+
+- **D3 messages:** A is posted at the time the Founder picks; B and C two to three days later; D only after D2 has a confirmed host (TSK-0271 is blocked on hosts).
+- **Insider role:** 98 members still hold Insider [Premium]. It no longer grants any access. Check Mayar for any active Insider subscription before deciding whether to stop selling it or refund; that is a finance decision, not a Discord one.
+- **Bot permissions:** MEE6, GhostBuddy, Jockie Music and the "Bot" role have Administrator. D6 asks for least privilege; reduce these to the permissions each bot needs.
+- **D6 role sync (Phase 4, §8):** needs a Discord application created by the Founder (Developer Portal → New Application → Bot; invite with only Manage Roles; place its role below every staff role; store the token only in Vercel/Supabase secrets). The linking and sync code is not built yet.
+- **D7 moderators:** names not chosen yet.
+- **Invite link:** the site's invite (discord.gg/apFxnhvhWr, permanent) targets the private #set-up channel; Discord falls back to onboarding, so it works, but a new invite on #start-here would be cleaner.

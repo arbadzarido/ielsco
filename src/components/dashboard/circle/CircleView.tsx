@@ -186,7 +186,7 @@ export function CircleView({ supabase }: { supabase: SupabaseClient }) {
         <div className={cn(cardGloss, "space-y-3 p-6")}>
           <MessagesSquare size={24} className="text-[#577E90]" aria-hidden="true" />
           <h3 className="text-[19px] font-bold">Discord</h3>
-          <p className="text-[15px] text-[#2F4157]/70">Voice rooms for the weekly sessions and community channels. Create a free Discord account, then introduce yourself in the welcome channel.</p>
+          <p className="text-[15px] text-[#2F4157]/70">Voice rooms for the weekly sessions: Lounge, Practice Room and the Speaking Club stage. Create a free Discord account, read #start-here, then say hi in #introduce-yourself. Discussions stay here on IELSco.</p>
           <a href={LINKS.circleDiscord} target="_blank" rel="noopener noreferrer" data-testid="circle-discord-link" className={btnPrimary}>Join Discord <ExternalLink size={15} /></a>
         </div>
         <div className={cn(cardGloss, "space-y-3 p-6")}>
