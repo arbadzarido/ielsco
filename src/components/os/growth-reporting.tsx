@@ -9,7 +9,7 @@ import { Plus } from "lucide-react";
 import { useOsMe } from "@/components/os/OsProvider";
 import { friendlyError, useDirectory, useQuery } from "@/components/os/data";
 import { PERF_STATUS } from "@/components/os/content-results";
-import { PersonSelect } from "@/components/os/pickers";
+import { DIV, PersonSelect } from "@/components/os/pickers";
 import { Badge, Empty, ErrorLine, Field, Loading, Section, Select, Stat, btn, btnPrimary, input, linkCls, muted, panel } from "@/components/os/ui";
 import { fmtDate, personLabel, relativeDue, todayJakarta } from "@/lib/os/meta";
 import { cn } from "@/lib/utils";
@@ -173,7 +173,7 @@ export function CommunityDistribution({ itemId, campaignId }: { itemId?: string;
         {!itemId && !campaignId && <input className={input} aria-label="Content id" placeholder="Content id (MKT-…)" value={f.item_id} onChange={(e) => setF({ ...f, item_id: e.target.value.trim() })} />}
         <Select ariaLabel="Channel" value={f.channel_key} onChange={(v) => setF({ ...f, channel_key: v })} options={(channels.data ?? []).map((c) => ({ value: c.key, label: c.label }))} />
         <input className={input} aria-label="Group" placeholder="Group / channel name" value={f.target_label} onChange={(e) => setF({ ...f, target_label: e.target.value })} />
-        <PersonSelect ariaLabel="PIC" value={f.pic_person_id} onChange={(v) => setF({ ...f, pic_person_id: v })} placeholder="PIC" />
+        <PersonSelect ariaLabel="PIC" value={f.pic_person_id} onChange={(v) => setF({ ...f, pic_person_id: v })} placeholder="PIC" divisions={[DIV.GROWTH]} />
         <input className={input} type="date" aria-label="Planned on" value={f.planned_on} onChange={(e) => setF({ ...f, planned_on: e.target.value })} />
         <button type="button" className={btnPrimary} disabled={!f.item_id && !f.campaign_id} onClick={() => run(supabase.from("os_content_distributions").insert({ item_id: f.item_id || null, campaign_id: f.campaign_id || null, channel_key: f.channel_key, target_label: f.target_label.trim() || null, pic_person_id: f.pic_person_id || null, planned_on: f.planned_on || null }))}><Plus size={14} aria-hidden="true" />Plan</button>
       </div>

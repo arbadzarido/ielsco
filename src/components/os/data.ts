@@ -12,18 +12,26 @@ export interface Directory {
   peopleById: Map<string, DirPerson>;
   divisions: OsDivision[];
   divisionById: Map<string, OsDivision>;
+  /** Division ids each person belongs to (empty when the signed-in person cannot read memberships). */
+  divisionsByPerson: Map<string, Set<string>>;
 }
 
 const cache = new WeakMap<SupabaseClient, Promise<Directory>>();
 
 async function loadDirectory(supabase: SupabaseClient): Promise<Directory> {
-  const [p, d] = await Promise.all([
+  const [p, d, m] = await Promise.all([
     supabase.from("os_people").select("id, full_name, short_name, org_role, status").order("full_name"),
     supabase.from("os_divisions").select("id, code, name, owner_person_id, drive_folder_id").order("id"),
+    supabase.from("os_person_divisions").select("person_id, division_id"),
   ]);
   const people = (p.data ?? []) as DirPerson[];
   const divisions = (d.data ?? []) as OsDivision[];
-  return { people, peopleById: new Map(people.map((x) => [x.id, x])), divisions, divisionById: new Map(divisions.map((x) => [x.id, x])) };
+  const divisionsByPerson = new Map<string, Set<string>>();
+  for (const r of (m.data ?? []) as { person_id: string; division_id: string }[]) {
+    const set = divisionsByPerson.get(r.person_id) ?? new Set<string>();
+    set.add(r.division_id); divisionsByPerson.set(r.person_id, set);
+  }
+  return { people, peopleById: new Map(people.map((x) => [x.id, x])), divisions, divisionById: new Map(divisions.map((x) => [x.id, x])), divisionsByPerson };
 }
 
 export function useDirectory(): Directory | null {
