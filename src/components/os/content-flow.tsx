@@ -13,7 +13,8 @@ import { DIV, PersonSelect } from "@/components/os/pickers";
 import { usePillars } from "@/components/os/content-workflow";
 import { Badge, ErrorLine, Field, Section, Select, Sheet, btn, btnPrimary, input, linkCls, muted, panel } from "@/components/os/ui";
 import { addDays, fmtDate, fmtDateTime, personLabel, todayJakarta } from "@/lib/os/meta";
-import { PLATFORMS } from "@/lib/os/content";
+import { type ChannelRow, PLATFORMS } from "@/lib/os/content";
+import { ContentChannels } from "@/components/os/content-channels";
 import { ContentResults } from "@/components/os/content-results";
 import { cn } from "@/lib/utils";
 
@@ -204,6 +205,8 @@ export function ContentDetail({ id }: { id: string }) {
       <ErrorLine message={err} />
       {progress && <p className="flex items-center gap-2 text-sm"><Loader2 size={14} className="animate-spin" aria-hidden="true" />{progress}</p>}
 
+      <ContentChannels id={id} plan={(c.channel_plan ?? []) as ChannelRow[]} people={(c.featured_people as string | null) ?? null} canEdit={["founder", "reviewer", "marketing", "growth"].some(has) && !["rejected", "cancelled"].includes(stage)} onSaved={reload} />
+
       {/* ── Brief ── */}
       <Section title={editable ? "Brief (draft)" : "Brief"}>
         <div className={cn(panel, "grid gap-3 p-4 sm:grid-cols-2")} data-testid="os-content-brief">
@@ -280,13 +283,14 @@ export function ContentDetail({ id }: { id: string }) {
           </>)}
           {stage === "delivery_review" && !has("reviewer") && <p className={muted}>Round {c.delivery_round} is with the Marketing Manager for review.</p>}
           {["final_approved", "scheduled"].includes(stage) && has("growth") && (<>
-            <p>Final content is ready for distribution{c.caption ? " with the approved caption" : ""}.</p>
-            <div className="flex flex-wrap items-end gap-2">
+            {stage === "scheduled" ? <p className="rounded-lg bg-[#EAF4F1] px-3 py-2" data-testid="os-content-scheduled-note"><b>Already scheduled for {fmtDate(c.planned_publish_date)}.</b> It posts by itself, so nobody needs to post it again. After it goes live, add the links under “Where it goes”, then mark it published below.</p>
+              : <p>Final content is ready for distribution{c.caption ? " with the approved caption" : ""}.</p>}
+            {stage !== "scheduled" && <div className="flex flex-wrap items-end gap-2">
               <Field label="Distribution PIC">{(fid) => <PersonSelect id={fid} value={growth || c.growth_person_id || ""} onChange={setGrowth} placeholder="Choose" divisions={[DIV.GROWTH]} />}</Field>
               <button type="button" className={btn} disabled={!!busy || !growth} onClick={() => act("assign_growth", { growth })}>Assign</button>
               <Field label="Publication date">{(fid) => <input id={fid} type="date" className={input} value={pubDate || c.planned_publish_date || ""} onChange={(e) => setPubDate(e.target.value)} />}</Field>
               <button type="button" className={btn} disabled={!!busy} onClick={() => act("schedule", { date: pubDate || c.planned_publish_date })} data-testid="os-content-schedule">Schedule</button>
-            </div>
+            </div>}
             <div className="flex flex-wrap items-center gap-2">
               <input className={cn(input, "w-80")} value={pubUrl} onChange={(e) => setPubUrl(e.target.value)} placeholder="Live post link (https://…)" data-testid="os-content-pub-url" />
               <button type="button" className={btnPrimary} disabled={!!busy} onClick={() => act("publish", { url: pubUrl.trim() })} data-testid="os-content-publish">Mark published</button>

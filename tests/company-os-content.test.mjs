@@ -1,7 +1,7 @@
 // Content workflow helpers (src/lib/os/content.ts): Drive naming convention and the distribution planner.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkPlan, contentFolderName, deliverableName, monthWeeks, projectCode, suggestSlots, titleSlug } from "../src/lib/os/content.ts";
+import { checkPlan, cleanPlan, planProblem, contentFolderName, deliverableName, monthWeeks, projectCode, suggestSlots, titleSlug } from "../src/lib/os/content.ts";
 
 test("folder names follow [PROJECT]_[YYYY-MM-DD]_[PLATFORM]_[Title]_[REQ-ID]", () => {
   assert.equal(contentFolderName({ project: projectCode("circle", "IELS Circle"), date: "2026-12-05", platform: "Instagram", title: "Community Introduction!", requestId: "REQ-0012" }),
@@ -42,4 +42,23 @@ test("gaps and conflicts", () => {
   assert.equal(r.gaps.length, 4, "every week except 7–13 Dec lacks pillar A");
   assert.deepEqual(r.conflicts, [{ date: "2026-12-09", platform: "Instagram", count: 3 }]);
   assert.equal(r.unplanned, 3);
+});
+
+test("channel plan: handles are tidied, the posting account is never its own collaborator", () => {
+  const [ig, tt] = cleanPlan([
+    { channel: "Instagram", account: "@elco.ai", collab: [" iels.co", "@iels.co", "@elco.ai", ""], status: "planned" },
+    { channel: "TikTok", account: "@iels_co", collab: ["@iels.co"], status: "planned", url: " " },
+  ]);
+  assert.deepEqual(ig.collab, ["@iels.co"]);
+  assert.deepEqual(tt.collab, []);
+  assert.equal(tt.url, null);
+});
+
+test("channel plan: posted needs a link, scheduled needs a time, no duplicate accounts", () => {
+  const row = { channel: "Instagram", account: "@elco.ai", collab: [], status: "planned", at: null, url: null };
+  assert.equal(planProblem([row]), null);
+  assert.match(planProblem([{ ...row, status: "posted" }]), /live link/);
+  assert.match(planProblem([{ ...row, status: "scheduled" }]), /scheduled time/);
+  assert.match(planProblem([{ ...row, url: "http://x.test" }]), /https/);
+  assert.match(planProblem([row, row]), /twice/);
 });

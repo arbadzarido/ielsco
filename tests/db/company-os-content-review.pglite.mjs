@@ -159,5 +159,27 @@ await t("the history has every step", () => sys(`select string_agg(action, ',' o
   is("created,brief_submitted,revise_brief,brief_submitted,approve_brief,creative_assigned,production_started,delivery_submitted,delivery_revision_requested,delivery_submitted,delivery_revision_requested,delivery_submitted,revision_limit_changed,final_approved,scheduled,published"));
 await t("calendar items outside the workflow still edit normally", () => one(DI, `insert into public.os_campaign_items (company_code, division_id, title, status) values ('IEL', 'DIV-03', 'Legacy', 'Planned') returning status`), is("Planned"));
 
+// ── Where it goes: channel plan, collabs and live links (20270126000000)
+const CHANNELS = "20270126000000_company_os_content_channels.sql";
+await db.exec(`alter table public.os_campaign_items add column if not exists pillar_version int;
+  create table if not exists public.os_content_performance (item_id text primary key, status text, due_on date, below_target boolean);
+  drop view public.os_content_tracker;`); // the later tracker (20270110010000) reads these; the older view has fewer columns
+for (let i = 0; i < 2; i++) await db.exec(readFileSync(join(dir, CHANNELS), "utf8"));
+ok("channel plan migration applies (twice)");
+ID = await one(SH, `select public.os_content_create('IEL', 'Duel reel', '{"channel":"Instagram","format":"Reel only"}'::jsonb)`);
+await db.exec(`begin; select public.os_content_flow(true); update public.os_campaign_items set workflow_stage = 'final_approved', status = 'Ready to publish', growth_person_id = 'PPL-0003', planned_publish_date = '2099-12-27' where id = '${ID}'; commit;`);
+const IG = { channel: "Instagram", account: "@elco.ai", collab: ["@iels.co"], status: "scheduled", at: "2099-12-27T19:00:00+07:00", url: null }, TT = { channel: "TikTok", account: "@iels_co", collab: [], status: "planned", at: null, url: null };
+const plan = (uid, rows, who = "None") => one(uid, `select public.os_content_channels($1, $2::jsonb, $3)`, [ID, JSON.stringify(rows), who]);
+const next = () => one(DI, `select next_action from public.os_content_tracker where id = $1`, [ID]);
+await te("an Elco-only member can't change the channels", () => plan(U.elco, [IG]), /not found|Only Marketing or Growth/);
+await te("posted needs a live link", () => plan(DI, [{ ...IG, status: "posted" }]), /live https/);
+await te("an account is required", () => plan(DI, [{ ...IG, account: "" }]), /account/);
+await te("the plan isn't written around the action", () => user(SH, `update public.os_campaign_items set channel_plan = '[{"channel":"X"}]' where id = $1`, [ID]), /permission denied|check constraint/);
+await t("one channel still to schedule: stays Final approved", () => plan(DI, [IG, TT]), is("final_approved"));
+await t("every channel scheduled: moves to Scheduled", () => plan(DI, [IG, { ...TT, status: "scheduled", at: IG.at }]), is("scheduled"));
+await t("…and nobody is asked to post it again", next, (v) => (/Nothing to do yet/.test(v) ? null : v));
+await t("the collab and people are on the tracker", () => one(MO, `select (channel_plan -> 0 -> 'collab' ->> 0) || ':' || featured_people from public.os_content_tracker where id = $1`, [ID]), is("@iels.co:None"));
+await t("after it goes live, Growth adds the links", async () => { await plan(DI, [{ ...IG, at: "2020-01-01T19:00:00+07:00" }]); return next(); }, is("Growth: add the live links"));
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

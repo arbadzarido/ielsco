@@ -4,13 +4,40 @@
 // The request ID makes every name unique, so a folder is found again instead of being created twice.
 
 export const PROJECT_CODES: Record<string, string> = { circle: "IELSCIRCLE", gif: "GIF", elco: "ELCOAI", course: "IELSCOURSE" };
-export const PLATFORMS = ["Instagram", "TikTok", "LinkedIn", "YouTube", "X", "Website", "WhatsApp", "Email", "Other"] as const;
+export const PLATFORMS = ["Instagram", "TikTok", "LinkedIn", "Threads", "YouTube", "X", "Website", "WhatsApp", "Email", "Other"] as const;
 export const CONTENT_TYPES = ["Carousel", "Single post", "Reel / short video", "Story", "Poster", "Article", "Deck", "Certificate", "Other"] as const;
 export const DISTRIBUTION_KINDS = [
   { value: "story", label: "Partner Instagram Story" }, { value: "feed", label: "Partner feed post" }, { value: "collab", label: "Collaboration post" },
   { value: "kol", label: "KOL post" }, { value: "ugc", label: "UGC creator post" }, { value: "other", label: "Other" },
 ] as const;
 export const DISTRIBUTION_STATUSES = ["requested", "confirmed", "declined", "published", "cancelled"] as const;
+
+// ── Where a post goes ─────────────────────────────────────────────────────────────────────────────────────────────
+// @iels.co and @elco.ai are the main accounts; @gif.ielsco and @ielsco.inside mostly post collabs that invite those two.
+// There is one TikTok and one Threads account for both brands.
+export const ACCOUNTS: Record<string, string[]> = {
+  Instagram: ["@iels.co", "@elco.ai", "@gif.ielsco", "@ielsco.inside"], TikTok: ["@iels_co"], LinkedIn: ["IELSco page", "Elco AI page"], Threads: ["@iels_co"], Other: [],
+};
+export const CHANNEL_STATUSES = ["planned", "scheduled", "posted", "skipped"] as const;
+export interface ChannelRow { channel: string; account: string; collab?: string[] | null; status: (typeof CHANNEL_STATUSES)[number]; at?: string | null; url?: string | null }
+
+/** Trimmed rows, one leading @ on collaborators, no duplicates and never the posting account itself. */
+export function cleanPlan(rows: ChannelRow[]): ChannelRow[] {
+  return rows.map((r) => {
+    const collab = r.channel === "Instagram" ? [...new Set((r.collab ?? []).map((a) => a.trim().replace(/^@*/, "")).filter(Boolean).map((a) => `@${a}`))].filter((a) => a !== r.account) : [];
+    return { channel: r.channel.trim(), account: r.account.trim(), collab, status: r.status, at: r.at || null, url: r.url?.trim() || null };
+  });
+}
+export function planProblem(rows: ChannelRow[]): string | null {
+  for (const r of rows) {
+    if (!r.channel || !r.account) return "Give every channel an account.";
+    if (r.url && !r.url.startsWith("https://")) return `${r.channel}: the live link must start with https://`;
+    if (r.status === "posted" && !r.url) return `${r.channel}: add the live link before marking it posted.`;
+    if (r.status === "scheduled" && !r.at) return `${r.channel}: add the scheduled time.`;
+  }
+  const keys = rows.map((r) => `${r.channel}|${r.account}`);
+  return new Set(keys).size === keys.length ? null : "The same channel and account is listed twice.";
+}
 
 /** Upper-case letters and digits only, for the project part of a name. */
 export function projectCode(portfolioKey: string | null | undefined, projectName: string | null | undefined): string {
