@@ -263,8 +263,10 @@ export async function executeAction(supabase: SupabaseClient, type: SimpleAction
     case "create_recruitment_task": {
       const [{ data: me }, { data: brief }] = await Promise.all([supabase.rpc("os_current_person"), supabase.rpc("os_recruitment_candidate_brief", { p_app: p.candidate_id })]);
       if (!brief) return { ok: false, error: "You don't have recruitment access to that candidate." };
+      // Only founders and managers review tasks: anyone else creates it without a reviewer.
+      const { data: canReview } = me ? await supabase.rpc("os_can_review_tasks", { p_person: me }) : { data: false };
       return done(await supabase.from("os_tasks").insert({ company_code: "HQ", title: `${p.kind}: ${(brief as { full_name: string }).full_name}`.slice(0, 200), owner_person_id: p.owner_person_id,
-        reviewer_person_id: me ?? null, due_date: p.due_date ?? null, status: "Ready", candidate_id: p.candidate_id }).select("id").maybeSingle());
+        reviewer_person_id: canReview ? me : null, due_date: p.due_date ?? null, status: "Ready", candidate_id: p.candidate_id }).select("id").maybeSingle());
     }
     case "schedule_interview": {
       const { data: brief } = await supabase.rpc("os_recruitment_candidate_brief", { p_app: p.candidate_id });

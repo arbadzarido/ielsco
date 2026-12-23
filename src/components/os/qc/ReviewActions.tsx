@@ -58,7 +58,7 @@ export function ReviewActions({ taskId, request, onDone }: { taskId: string; req
       {more === "escalate" && (
         <div className="flex flex-wrap items-center gap-2">
           <Select ariaLabel="Escalate to" value={to} onChange={setTo} options={[{ value: "founders", label: "The founders" }, { value: "person", label: "Someone else" }]} className="w-40" />
-          {to === "person" ? <div className="w-48"><PersonSelect ariaLabel="New reviewer" value={person} onChange={setPerson} placeholder="Choose a person" /></div>
+          {to === "person" ? <div className="w-48"><PersonSelect ariaLabel="New reviewer" value={person} onChange={setPerson} placeholder="Choose a person" reviewers /></div>
             : <Select ariaLabel="Who decides?" value={both} onChange={setBoth} options={[{ value: "any", label: "Either can decide" }, { value: "all", label: "Both must give input" }]} className="w-48" />}
           <button type="button" className={btn} disabled={busy || (to === "person" && !person)} onClick={() => decide("escalate", { reviewers: to === "person" ? [person] : ["founders"], mode: to === "person" ? "any" : both })} data-testid="os-review-escalate-send"><CornerUpRight size={14} aria-hidden="true" />Escalate</button>
           <span className={cn("w-full text-xs", muted)}>Write above why it needs someone else. The question and the discussion go with it.</span>

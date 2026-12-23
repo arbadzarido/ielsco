@@ -112,7 +112,7 @@ export function ReviewRequestSheet({ taskId, title, mandatory, open, onClose, on
           {cands.loading && <p className={cn("text-xs", muted)}>Finding the right reviewer…</p>}
           <div className="mt-2 flex flex-wrap items-center gap-2">
             {founders.length > 1 && !founders.every((f) => chosen.includes(f)) && <button type="button" className={btn} onClick={() => setPeople(founders)} data-testid="os-qc-founders">Ask both founders</button>}
-            <div className="w-56"><PersonSelect ariaLabel="Someone else" value="" onChange={(v) => { if (v) toggle(v, true); }} placeholder="Someone else" /></div>
+            <div className="w-56"><PersonSelect ariaLabel="Someone else" value="" onChange={(v) => { if (v) toggle(v, true); }} placeholder="Someone else" reviewers /></div>
           </div>
           {chosen.length > 1 && (
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
