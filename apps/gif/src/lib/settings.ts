@@ -111,7 +111,7 @@ export const DEFAULT_SETTINGS: Settings = {
     mentoring_start: "2027-02-02T00:00:00+07:00",
     mentoring_end: "2027-05-11T23:59:59+07:00",
     programme_start: "2027-07-27T00:00:00+07:00",
-    programme_end: "2027-08-03T23:59:59+07:00",
+    programme_end: "2027-08-01T23:59:59+07:00",
     mentoring_early_bird_until: "2026-12-31T23:59:59+07:00",
     mentoring_registration_close: null,
     self_funded_registration_close: null,

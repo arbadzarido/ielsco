@@ -144,7 +144,7 @@ export async function run({ base, mt, env, db: dbc }) {
       check("home shows Apply Now + See the competition", text.includes("Apply Now") && text.includes("See the competition"));
       check("home leads with the Self-Funded campaign: 20 Super Early Bird + 50 Regular places, live counts", text.includes("Super Early Bird") && /20 of 20 places left/.test(text) && /50 of 50 places left/.test(text));
       check("home shows the USD 5,000 TOTAL prize pool, Top 10 and four award levels", text.includes("USD 5,000") && /total prize pool/i.test(text) && text.includes("Grand Award") && text.includes("Bronze Award") && text.includes("Top 10"));
-      check("home: the Grand Finale in Thailand on 2 August 2027 (Day 7)", text.includes("2 August 2027") && text.includes("Thailand") && /Day 7/i.test(text));
+      check("home: the Grand Finale in Thailand on 31 July 2027 (Day 5)", text.includes("31 July 2027") && text.includes("Thailand") && /Day 5/i.test(text));
       check("home: no Fully Funded or Mentoring promotion", !/Fully Funded|Project Mentoring|Join mentoring/.test(text));
       check("nav: no Selection, Mentorship or Opportunities links", (await page.locator("header nav a", { hasText: /Selection|Mentorship|Opportunities/ }).count()) === 0);
       check("/opportunities sends visitors to Self-Funded during the campaign", (await (await newPage()).goto("/opportunities")).url().endsWith("/self-funded"));

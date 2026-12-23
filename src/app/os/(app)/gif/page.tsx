@@ -726,7 +726,7 @@ function RunSheet({ p, edit }: Ctx) {
   const days = [...new Set((rows.data ?? []).map((r) => r.day))];
   return (
     <div>
-      <p className={cn("mb-4 max-w-3xl text-sm", muted)}>A skeleton for 27 July – 3 August. Which country each day is in waits for GIF-DEC-004; sessions come from the approved itinerary. Daily on-site checks are in Checklists.</p>
+      <p className={cn("mb-4 max-w-3xl text-sm", muted)}>A skeleton for 27 July – 1 August. Which country each day is in waits for GIF-DEC-004; sessions come from the approved itinerary. Daily on-site checks are in Checklists.</p>
       {edit && <button type="button" className={cn(btnPrimary, "mb-4")} onClick={() => setCreating(true)}><Plus size={16} aria-hidden="true" />Run sheet item</button>}
       <ErrorLine message={rows.error} />
       <div className="space-y-4">

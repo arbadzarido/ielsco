@@ -18,13 +18,13 @@ export const EARLY_BIRD_END = "2026-11-20T23:59:00+07:00";
 export const GIF_PROGRAMME = {
   name: "Global Impact Fellowship",
   edition: "Summer 2027",
-  dates: "27 July – 3 August 2027",
-  shortDates: "27 Jul – 3 Aug 2027",
+  dates: "27 July – 1 August 2027",
+  shortDates: "27 Jul – 1 Aug 2027",
   route: ["Singapore", "Malaysia", "Thailand"] as const,
   startsAt: "2027-07-27T00:00:00+07:00",
-  endsAt: "2027-08-03T23:59:59+07:00",
-  // Facts only (apps/gif content): eight days, three countries in that order, a project idea developed with peers and mentors.
-  description: "An eight-day international youth programme from Singapore through Malaysia to Thailand. Develop a social-impact project through a three-stage competition; ten finalists pitch and exhibit at the Grand Finale in Thailand, with a USD 5,000 total prize pool.",
+  endsAt: "2027-08-01T23:59:59+07:00",
+  // Facts only (apps/gif content): six days, three countries in that order, a project idea developed with peers and mentors.
+  description: "A six-day international youth programme from Singapore through Malaysia to Thailand. Develop a social-impact project through a three-stage competition; ten finalists pitch and exhibit at the Grand Finale in Thailand, with a USD 5,000 total prize pool.",
   logo: "/images/logos/events/gif.png", // official GIF logo (238×87, same file as gif.ielsco.com brand/gif-logo.png)
 } as const;
 
