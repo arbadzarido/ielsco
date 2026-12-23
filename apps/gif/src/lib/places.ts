@@ -54,7 +54,7 @@ export const DESTINATIONS = [
 export const CAMPUS_PHOTOS: Record<string, Place> = {
   "National University of Singapore (NUS)": PLACES.nus,
   "Universiti Malaya": PLACES.um,
-  "Universiti Teknologi Malaysia (UTM)": PLACES.utm,
+  // No photo for "UTM Kuala Lumpur": PLACES.utm shows the Skudai (Johor) campus, which is not on the route (GIF-DEC-002).
 };
 
 export const ALL_CREDITS: Place[] = Object.values(PLACES);

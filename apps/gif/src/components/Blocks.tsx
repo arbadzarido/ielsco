@@ -195,7 +195,7 @@ export function MentorPlaceholders({ mentors }: { mentors: Mentor[] }) {
   return (
     <>
       <div className="grid g4" style={{ gridTemplateColumns: undefined }}>
-        {[1, 2, 3, 4, 5].map((i) => (
+        {[1, 2, 3, 4].map((i) => (
           <div className="placeholder" key={i}>
             <span className="ph-mark" aria-hidden="true" />
             <strong>Mentor profile coming soon</strong>
@@ -203,7 +203,7 @@ export function MentorPlaceholders({ mentors }: { mentors: Mentor[] }) {
           </div>
         ))}
       </div>
-      <p className="small muted" style={{ marginTop: 18 }}>Five mentors, all student startup founders, from NUS, UTM and Chulalongkorn. Names and profiles are published once each mentor confirms.</p>
+      <p className="small muted" style={{ marginTop: 18 }}>Two to four recruited mentors, all student startup founders, from NUS, UTM and Chulalongkorn, leading online sessions for the whole cohort. Names and profiles are published once each mentor confirms in writing.</p>
     </>
   );
 }

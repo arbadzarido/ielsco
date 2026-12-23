@@ -47,9 +47,9 @@ export default async function Program() {
           <div className="head side"><div><Eyebrow>Participant preparation</Eyebrow><h2>About seven weeks to get ready.</h2></div>
             <div className="with-elco"><p className="lead">From 8 June 2027, step by step in your portal.</p><Elco pose="writing" /></div></div>
           <div className="grid g3">
-            {[["Payment", "Settle your balance in the portal."], ["Visa", "We provide documents; embassies decide."],
-              ["Travel", "Arrive in Singapore, leave from Thailand."], ["Insurance", "Travel and health cover is required."],
-              ["Orientation", "Logistics, conduct and your project."], ["Documents", "Passport, emergency contacts, guardian consent (under-18s)."]].map(([t, d]) => (
+            {[["Payment", "Settle your balance in the portal."], ["Visa", "A supporting letter and itinerary on request; embassies decide."],
+              ["Travel", "Arrive in Singapore, leave from Thailand."], ["Insurance", "Required. A group policy is planned for Indonesians; others bring their own."],
+              ["Orientation", "Logistics, conduct, your project and your room: hostel or dorm-style, 4–6 per room."], ["Documents", "Passport, emergency contacts, guardian consent (under-18s)."]].map(([t, d]) => (
               <div className="item" key={t}><h4>{t}</h4><p className="muted">{d}</p></div>
             ))}
           </div>
