@@ -107,3 +107,16 @@ test("eligibility CSV lists every team delegate", () => {
   assert.match(csv, /P1,Ana,Team 1,0,/);
   assert.doesNotMatch(csv, /TEST/);
 });
+
+test("campaign timeline: grouped deadlines, Reels windows in WIB, late only while the delegate must act", async () => {
+  const { campaignTimeline, isOverdue, requirementDates } = await import("../src/lib/gif/eligibility.ts");
+  const as = [{ id: "a-r1", opens_at: "2027-01-08T17:00:00Z", due_at: "2027-01-15T16:59:00Z" }];
+  const rs = [{ ...reqs[0], title: "Reels 1" }, { ...reqs.find((r) => r.key === "elco_ai"), title: "Elco AI", due_at: "2027-01-08T16:59:00Z" }, { ...reqs.find((r) => r.key === "elco_pass"), title: "Elco-Pass", due_at: "2027-01-08T16:59:00Z" }];
+  const t = campaignTimeline({ milestones: [{ from: "2027-01-09", to: "2027-01-09", title: "Launch day" }] }, rs, as);
+  assert.deepEqual(t.map((x) => [x.from, x.to, x.title]), [["2027-01-08", "2027-01-08", "2 tasks due"], ["2027-01-09", "2027-01-09", "Launch day"], ["2027-01-09", "2027-01-15", "Reels 1"]]);
+  const due = requirementDates(rs[0], as).due, after = Date.parse("2027-01-16T00:00:00Z");
+  assert.equal(isOverdue("not_started", due, after), true);
+  assert.equal(isOverdue("revision_required", due, after), true);
+  assert.equal(isOverdue("submitted", due, after), false);
+  assert.equal(isOverdue("not_started", due, Date.parse("2027-01-15T16:00:00Z")), false);
+});

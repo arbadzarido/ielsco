@@ -317,5 +317,6 @@ export function toCsv(header: string[], rows: unknown[][]): string {
 export const isProgramme = (a: Pick<Assignment, "track" | "day_number">) => (a.track ?? "programme") === "programme" && a.day_number !== null;
 export const assignmentLabel = (a: Pick<Assignment, "day_number" | "title" | "track">) => (a.day_number ? `Day ${a.day_number}` : "Summer 2027");
 
-export const fmtDateTime = (iso: string | null | undefined, tz = "Asia/Singapore") =>
-  iso ? new Date(iso).toLocaleString("en-GB", { timeZone: tz, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " SGT" : "—";
+// Every GIF date is shown in WIB, where the team works and the deadlines are set.
+export const fmtDateTime = (iso: string | null | undefined) =>
+  iso ? new Date(iso).toLocaleString("en-GB", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " WIB" : "—";

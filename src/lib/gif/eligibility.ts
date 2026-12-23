@@ -6,7 +6,7 @@ export type Source = "assignment" | "messages" | "elco_ai" | "elco_pass" | "publ
 export interface Category { edition: string; key: string; title: string; description: string | null; weight: number | string; sort_order: number }
 export interface Requirement {
   id: string; edition: string; category_key: string; key: string; title: string; description: string | null; source: Source;
-  assignment_id: string | null; share: number | string; window_label: string | null; sort_order: number; is_active: boolean;
+  assignment_id: string | null; share: number | string; window_label: string | null; due_at?: string | null; sort_order: number; is_active: boolean;
 }
 export interface Review { id: string; requirement_id: string; delegate_id: string; assessor_id: string; status: "under_review" | "approved" | "revision_required"; feedback: string | null; created_at: string }
 export interface VerificationRequest { id: string; requirement_id: string; delegate_id: string; url: string | null; note: string | null; created_at: string }
@@ -155,4 +155,40 @@ export function eligibilityCsv(
   const rows = results.map(({ r, e }) => [r.participant_id, r.full_name, r.team_name, round1(e.percent), ...e.categories.map((c) => round1(c.earned)),
     ...e.categories.flatMap((c) => c.items.map((i) => i.status.replace("_", " "))), e.pendingReview, e.revision, e.incomplete]);
   return toCsv(header, rows);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Delegate campaign: schedule, lateness and progress. Dates are shown in WIB (Asia/Jakarta), where the team works.
+// --------------------------------------------------------------------------------------------------------------------
+export interface Milestone { from: string; to: string; title: string; detail?: string }
+export interface Campaign { key: string; title: string; summary: string | null; launch_on: string; ends_on: string; milestones: Milestone[]; rules: { link?: string; do?: string[]; dont?: string[]; facts?: string[] } }
+export interface Reimbursement { id: string; delegate_id: string; kind: "cash" | "mentoring_credit"; currency: string; amount: number | string; status: "pending" | "settled"; settled_on: string | null; confirmed_at: string | null; funded_by?: string }
+
+export const wib = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { timeZone: "Asia/Jakarta", day: "numeric", month: "short" });
+export const wibDay = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+export const dayLabel = (ymd: string) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short" });
+
+export function requirementDates(r: Requirement, assignments: Pick<Assignment, "id" | "opens_at" | "due_at">[]): { opens: string | null; due: string | null } {
+  const a = r.assignment_id ? assignments.find((x) => x.id === r.assignment_id) : null;
+  return { opens: a?.opens_at ?? null, due: a ? a.due_at : r.due_at ?? null };
+}
+// The delegate still has to act: nothing sent yet, or a revision was asked for.
+export const needsDelegate = (s: DisplayStatus) => s === "not_started" || s === "in_progress" || s === "revision_required";
+export const isOverdue = (s: DisplayStatus, due: string | null, now = Date.now()) => !!due && needsDelegate(s) && Date.parse(due) < now;
+
+export interface TimelineEntry { from: string; to: string; title: string; detail?: string; keys: string[] }
+/** Milestones and requirement deadlines on one line, in date order. Requirements that share a deadline are grouped. */
+export function campaignTimeline(c: Campaign | null, reqs: Requirement[], assignments: Pick<Assignment, "id" | "opens_at" | "due_at">[]): TimelineEntry[] {
+  const out: TimelineEntry[] = (c?.milestones ?? []).map((m) => ({ ...m, keys: [] }));
+  const byDue = new Map<string, TimelineEntry>();
+  for (const r of reqs.filter((x) => x.is_active)) {
+    const d = requirementDates(r, assignments);
+    if (!d.due) continue;
+    const to = wibDay(d.due);
+    if (d.opens) { out.push({ from: wibDay(d.opens), to, title: r.title, keys: [r.key] }); continue; }
+    const e = byDue.get(to);
+    if (e) { e.keys.push(r.key); e.title = `${e.title}, ${r.title}`; } else byDue.set(to, { from: to, to, title: r.title, keys: [r.key] });
+  }
+  for (const e of byDue.values()) out.push({ ...e, detail: e.title, title: e.keys.length > 1 ? `${e.keys.length} tasks due` : `${e.title} due` });
+  return out.sort((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to));
 }

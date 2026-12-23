@@ -9,9 +9,9 @@ import { validateFieldsConfig, validateRubricConfig, type Assignment, type Progr
 import { TypeBadge } from "../shared";
 import type { AdminData } from "./GifAdmin";
 
-// Times are entered and shown in Singapore time (UTC+8), where the programme runs.
-const toSgtInput = (iso: string | null) => (iso ? new Date(Date.parse(iso) + 8 * 3600000).toISOString().slice(0, 16) : "");
-const fromSgtInput = (v: string) => (v ? new Date(`${v}:00+08:00`).toISOString() : null);
+// Times are entered and shown in WIB (UTC+7), like every GIF deadline.
+const toWibInput = (iso: string | null) => (iso ? new Date(Date.parse(iso) + 7 * 3600000).toISOString().slice(0, 16) : "");
+const fromWibInput = (v: string) => (v ? new Date(`${v}:00+07:00`).toISOString() : null);
 const input = cn(inputClass, "py-2.5 text-base");
 
 export function AssignmentEditor({ supabase, data: d, onSaved }: { supabase: SupabaseClient; data: AdminData; onSaved: () => Promise<void> }) {
@@ -92,7 +92,7 @@ function DayEditor({ supabase, day, onSaved }: { supabase: SupabaseClient; day: 
 function AssignmentForm({ supabase, a, hasSubmissions, onSaved }: { supabase: SupabaseClient; a: Assignment; hasSubmissions: boolean; onSaved: () => Promise<void> }) {
   const [v, setV] = useState({
     title: a.title, window_label: a.window_label ?? "", purpose: a.purpose ?? "", instructions: a.instructions ?? "", deliverables: a.deliverables.join("\n"),
-    submission_format: a.submission_format ?? "", submission_type: a.submission_type, opens_at: toSgtInput(a.opens_at), due_at: toSgtInput(a.due_at),
+    submission_format: a.submission_format ?? "", submission_type: a.submission_type, opens_at: toWibInput(a.opens_at), due_at: toWibInput(a.due_at),
     allow_late: a.allow_late, is_active: a.is_active, fields: JSON.stringify(a.fields, null, 2), rubric: JSON.stringify(a.rubric, null, 2),
   });
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -108,7 +108,7 @@ function AssignmentForm({ supabase, a, hasSubmissions, onSaved }: { supabase: Su
     const { error } = await supabase.from("gif_assignments").update({
       title: v.title.trim(), window_label: v.window_label.trim() || null, purpose: v.purpose.trim() || null, instructions: v.instructions.trim() || null,
       deliverables: v.deliverables.split("\n").map((x) => x.trim()).filter(Boolean), submission_format: v.submission_format.trim() || null,
-      submission_type: v.submission_type, opens_at: fromSgtInput(v.opens_at), due_at: fromSgtInput(v.due_at), allow_late: v.allow_late, is_active: v.is_active,
+      submission_type: v.submission_type, opens_at: fromWibInput(v.opens_at), due_at: fromWibInput(v.due_at), allow_late: v.allow_late, is_active: v.is_active,
       fields: fv.value, rubric: rv.value,
     }).eq("id", a.id);
     setBusy(false);
@@ -126,8 +126,8 @@ function AssignmentForm({ supabase, a, hasSubmissions, onSaved }: { supabase: Su
           {hasSubmissions && <span className="mt-1 block text-[12px] text-[#2F4157]/60">Locked: submissions already exist.</span>}
         </label>
         {a.track === "eligibility" && <label className="md:col-span-2"><span className={labelClass}>Submission window label</span><input className={input} value={v.window_label} onChange={(e) => setV({ ...v, window_label: e.target.value })} placeholder="e.g. Week 2 · December 2026" /></label>}
-        <label><span className={labelClass}>Opens (Singapore time)</span><input type="datetime-local" className={input} value={v.opens_at} onChange={(e) => setV({ ...v, opens_at: e.target.value })} /></label>
-        <label><span className={labelClass}>Deadline (Singapore time)</span><input type="datetime-local" className={input} value={v.due_at} onChange={(e) => setV({ ...v, due_at: e.target.value })} /></label>
+        <label><span className={labelClass}>Opens (WIB)</span><input type="datetime-local" className={input} value={v.opens_at} onChange={(e) => setV({ ...v, opens_at: e.target.value })} /></label>
+        <label><span className={labelClass}>Deadline (WIB)</span><input type="datetime-local" className={input} value={v.due_at} onChange={(e) => setV({ ...v, due_at: e.target.value })} /></label>
       </div>
       <div className="flex flex-wrap gap-5">
         <label className="flex items-center gap-2 text-[15px]"><input type="checkbox" className="h-5 w-5 accent-[#2F4157]" checked={v.is_active} onChange={(e) => setV({ ...v, is_active: e.target.checked })} /> Active (visible to delegates)</label>

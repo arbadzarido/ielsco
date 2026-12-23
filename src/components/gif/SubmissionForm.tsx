@@ -6,7 +6,7 @@ import { AlertCircle, CheckCircle2, ImagePlus, Info, Loader2, Lock, Paperclip, S
 import { btnPrimary, btnSecondary, inputClass } from "@/components/dashboard/ui";
 import { cn } from "@/lib/utils";
 import {
-  RETENTION_NOTE, acceptList, canDelegateEdit, describeTypes, isHttpUrl, missingRequired, sniffType, storagePath, validateUpload,
+  RETENTION_NOTE, acceptList, canDelegateEdit, describeTypes, fmtDateTime, isHttpUrl, missingRequired, sniffType, storagePath, validateUpload,
   type Assignment, type FieldDef, type Submission, type SubmissionFile,
 } from "@/lib/gif/portal";
 import { FileTile, useSignedUrls } from "./shared";
@@ -162,6 +162,12 @@ export function SubmissionForm({
 
   return (
     <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); void save(true); }} data-testid={`gif-form-${assignment.slug}`}>
+      {!editable && !status && (
+        <p className="flex items-start gap-2 rounded-xl bg-[#F7F8FA] p-3 text-[14px] text-[#2F4157]/80" data-testid="gif-not-open">
+          <Lock size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+          {assignment.opens_at && Date.parse(assignment.opens_at) > Date.now() ? `Opens ${fmtDateTime(assignment.opens_at)}. Read the brief now so you can plan your clips.` : "This task is closed."}
+        </p>
+      )}
       {!editable && status && (
         <p className="flex items-start gap-2 rounded-xl bg-[#F7F8FA] p-3 text-[14px] text-[#2F4157]/80">
           <Lock size={16} className="mt-0.5 shrink-0" aria-hidden="true" />

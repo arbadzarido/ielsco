@@ -20,7 +20,7 @@ import { fmtDate, fmtDateTime, personLabel, relativeDue, todayJakarta } from "@/
 import { cn } from "@/lib/utils";
 
 const TABS = [
-  { key: "overview", label: "Overview" }, { key: "decisions", label: "Decisions" }, { key: "tasks", label: "Tasks" }, { key: "facts", label: "Programme facts" },
+  { key: "overview", label: "Overview" }, { key: "delegates", label: "2026 delegates" }, { key: "decisions", label: "Decisions" }, { key: "tasks", label: "Tasks" }, { key: "facts", label: "Programme facts" },
   { key: "timeline", label: "Timeline" }, { key: "research", label: "Research" }, { key: "risks", label: "Risks" }, { key: "budget", label: "Budget" },
   { key: "countries", label: "Countries" }, { key: "people", label: "People" }, { key: "partners", label: "Local support" }, { key: "outputs", label: "Outputs" },
   { key: "changes", label: "Changes" }, { key: "onsite", label: "Run sheet" }, { key: "checklists", label: "Checklists" }, { key: "findings", label: "Findings" },
@@ -29,7 +29,7 @@ type Ctx = { p: Programme; edit: boolean; approve: boolean };
 
 export default function GifWorkspacePage() {
   const params = useSearchParams();
-  const tab = TABS.some((t) => t.key === params.get("tab")) ? params.get("tab")! : "overview";
+  const tab = TABS.some((t) => t.key === params.get("tab") && t.key !== "delegates") ? params.get("tab")! : "overview";
   const prog = useProgramme();
   const rights = useProgrammeRights(prog.data?.project_id);
   if (prog.loading && !prog.data) return <Loading />;
@@ -39,8 +39,8 @@ export default function GifWorkspacePage() {
   return (
     <div>
       <PageTitle title={p.name} crumbs={[{ href: `/os/projects/${p.project_id}`, label: `Project ${p.project_id}` }]}
-        description={<>27 July – 3 August 2027 · {p.countries.join(" → ")} · Facts and decisions show their status: only items marked Decided or Confirmed are settled.{rights.approve ? " You can answer decisions." : rights.edit ? " You can edit the registers; Arba and Farrel answer decisions." : ""}</>} />
-      <Tabs label="GIF workspace" current={tab} hrefFor={(k) => `/os/gif${k === "overview" ? "" : `?tab=${k}`}`} tabs={TABS} />
+        description={<>27 July – 1 August 2027 · {p.countries.join(" → ")} · Facts and decisions show their status: only items marked Decided or Confirmed are settled.{rights.approve ? " You can answer decisions." : rights.edit ? " You can edit the registers; Arba and Farrel answer decisions." : ""}</>} />
+      <Tabs label="GIF workspace" current={tab} hrefFor={(k) => k === "delegates" ? "/os/gif/delegates" : `/os/gif${k === "overview" ? "" : `?tab=${k}`}`} tabs={TABS} />
       {tab === "overview" && <Overview {...ctx} />}
       {tab === "decisions" && <Decisions {...ctx} />}
       {tab === "tasks" && <TasksTab {...ctx} />}
