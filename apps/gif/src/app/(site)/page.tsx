@@ -44,7 +44,7 @@ export default async function Home() {
             <span className="amt">USD {COMPETITION.prizePoolUsd.toLocaleString("en-US")}</span>
             <span className="lbl">total prize pool · Grand Finale in Thailand</span>
           </div>
-          <p className="eyebrow">27 July – 3 August 2027 · Singapore → Malaysia → Thailand</p>
+          <p className="eyebrow">27 July – 1 August 2027 · Singapore → Malaysia → Thailand</p>
           <div className="btn-row">
             <a className="btn btn-sky" href={apply} data-track="apply_click" data-pathway="self_funded">Apply Now <span aria-hidden="true">→</span></a>
             <Link className="btn btn-secondary" href="/competition" data-track="explore_click">See the competition</Link>
@@ -109,7 +109,7 @@ export default async function Home() {
             <div>
               <Eyebrow>Grand Finale · Day {COMPETITION.finale.day}</Eyebrow>
               <h2>The Top {COMPETITION.finalists} take the stage in Thailand.</h2>
-              <ul className="finale-date" aria-label="Grand Finale"><li>2 August 2027</li><li>{COMPETITION.finale.country}</li><li>Planned open to the public</li></ul>
+              <ul className="finale-date" aria-label="Grand Finale"><li>31 July 2027</li><li>{COMPETITION.finale.country}</li><li>Planned open to the public</li></ul>
             </div>
             <ul className="finale-parts-mini">
               <li><b>Main stage</b>Live pitches to the public, guests and judges.</li>

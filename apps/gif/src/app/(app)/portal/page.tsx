@@ -43,7 +43,7 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
           Status: <span className="badge maroon">{STATUS_LABEL[app.status]}</span>
           {app.mode === "team" && <> · Team {app.team_name}{!c.isOwner && " (you are a member)"}</>}
         </p>
-        <div className="route-mini" aria-label="Programme route"><span>🇸🇬 Singapore</span><span>🇲🇾 Malaysia</span><span>🇹🇭 Thailand</span><span className="when">27 Jul – 3 Aug 2027</span></div>
+        <div className="route-mini" aria-label="Programme route"><span>🇸🇬 Singapore</span><span>🇲🇾 Malaysia</span><span>🇹🇭 Thailand</span><span className="when">27 Jul – 1 Aug 2027</span></div>
       </section>
 
       <div className="grid g2" style={{ alignItems: "start" }}>

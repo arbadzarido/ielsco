@@ -4,15 +4,15 @@ import { COMPETITION, PHOTOS, keyDates } from "@/lib/content";
 import { fmtRange } from "@/lib/format";
 import { DeadlineStrip, Elco, Eyebrow, Figure, FinalCta, PageHero, Universities } from "@/components/Blocks";
 
-export const metadata: Metadata = { title: "Program", description: "GIF Summer 2027: 8 days and 7 nights from Singapore through Malaysia to Thailand, 27 July – 3 August 2027." };
+export const metadata: Metadata = { title: "Program", description: "GIF Summer 2027: 6 days and 5 nights from Singapore through Malaysia to Thailand, 27 July – 1 August 2027." };
 export const revalidate = 300;
 
 export default async function Program() {
   const s = await currentSettingsSafe();
   return (
     <>
-      <PageHero eyebrow="Program" title="Eight days on the road, one project in your hands."
-        lead="27 July – 3 August 2027. Singapore → Malaysia → Thailand, ending at the Grand Finale." />
+      <PageHero eyebrow="Program" title="Six days on the road, one project in your hands."
+        lead="27 July – 1 August 2027. Singapore → Malaysia → Thailand, ending at the Grand Finale." />
       <DeadlineStrip s={s} />
       <section className="section alt">
         <div className="wrap">
@@ -24,7 +24,7 @@ export default async function Program() {
               <tbody>
                 {COMPETITION.stages.map((st) => (
                   <tr key={st.n}><td style={{ fontWeight: 700, whiteSpace: "nowrap" }}><span aria-hidden="true">{st.flag}</span> {st.country}</td><td>Stage {st.n}</td>
-                    <td>{st.title}{st.n === 3 ? ` (Top ${COMPETITION.finalists}). Day ${COMPETITION.finale.day}, 2 August 2027, Thailand: the ${COMPETITION.finale.name}.` : ""}{st.n === 2 ? `. The Top ${COMPETITION.finalists} are then selected for Thailand.` : ""}</td><td style={{ fontWeight: 700 }}>{st.weight}%</td></tr>
+                    <td>{st.title}{st.n === 3 ? ` (Top ${COMPETITION.finalists}). Day ${COMPETITION.finale.day}, 31 July 2027, Thailand: the ${COMPETITION.finale.name}.` : ""}{st.n === 2 ? `. The Top ${COMPETITION.finalists} are then selected for Thailand.` : ""}</td><td style={{ fontWeight: 700 }}>{st.weight}%</td></tr>
                 ))}
               </tbody>
             </table>

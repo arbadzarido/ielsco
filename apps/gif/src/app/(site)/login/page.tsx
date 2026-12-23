@@ -55,7 +55,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
           <div className="ph" aria-hidden="true"><Image src={PLACES.petronas.src} alt="" fill sizes="50vw" /></div>
           <span className="photo-credit">{PLACES.petronas.credit.author} · {PLACES.petronas.credit.license}</span>
           <div className="eyebrow" style={{ color: "var(--gif-sky-soft)" }}>Summer 2027 · Stop 02 · Kuala Lumpur</div>
-          <h2>Singapore, Malaysia and Thailand in eight days.</h2>
+          <h2>Singapore, Malaysia and Thailand in six days.</h2>
           <p>Your application, payments, tasks and results, all in one place.</p>
         </aside>
       </div>

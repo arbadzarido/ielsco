@@ -18,7 +18,7 @@ export default async function Onboarding() {
     ["Balance paid", !balanceOpen, balanceOpen ? <Link href="/portal/payments">Pay the balance</Link> : "Nothing outstanding."],
     ["Passport uploaded", has("passport"), <Link key="p" href="/portal/documents">Upload a passport scan (valid at least 6 months after the programme)</Link>],
     ["Visa checked", false, <Link key="v" href="/travel-visa-disclaimer">Check what your passport needs for Singapore, Malaysia and Thailand</Link>],
-    ["Travel insurance", has("onboarding"), "Upload proof of travel and health insurance covering 27 July – 3 August 2027 (as an onboarding document)."],
+    ["Travel insurance", has("onboarding"), "Upload proof of travel and health insurance covering 27 July – 1 August 2027 (as an onboarding document)."],
     ...(minor ? [["Guardian consent", has("onboarding"), "You are under 18: upload a signed parent or guardian consent form (template sent by email)."] as [string, boolean, React.ReactNode]] : []),
     ["Orientation", false, "Orientation dates are announced in your portal during preparation."],
   ];
