@@ -12,7 +12,7 @@ test("GIF destinations: the programme site and its application", () => {
   assert.equal(GIF_APPLY_URL, "/dashboard/gif");
   assert.equal(GIF_REGISTER_URL, GIF_APPLY_URL);
   assert.equal(gifApplyHref("mentoring"), "/dashboard/gif?pathway=mentoring");
-  assert.equal(GIF_PROGRAMME.dates, "27 July – 3 August 2027");
+  assert.equal(GIF_PROGRAMME.dates, "27 July – 1 August 2027");
   assert.deepEqual([...GIF_PROGRAMME.route], ["Singapore", "Malaysia", "Thailand"]);
 });
 

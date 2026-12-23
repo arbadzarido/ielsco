@@ -35,7 +35,7 @@ export function GifFeatureCard({ className }: { className?: string }) {
           <p className="mt-2 text-[15px] leading-relaxed text-white/80">
             {gifDelegate
               ? "Check your screening status, manage your project submissions and read the latest announcements."
-              : `Six months of incubation, then Singapore, Malaysia and Thailand by bus (27 July to 3 August 2027, tentative).${earlyBird ? " Early Bird USD 800 until 20 November 2026." : ""}`}
+              : `Six months of incubation, then Singapore, Malaysia and Thailand by bus (27 July to 1 August 2027).${earlyBird ? " Early Bird USD 800 until 20 November 2026." : ""}`}
           </p>
         </div>
         <div className="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:justify-self-start lg:col-span-1 lg:flex-col">

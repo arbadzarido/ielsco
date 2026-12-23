@@ -239,11 +239,11 @@ function Hero({ ws }: { ws: Workspace | null }) {
   const app = ws?.application ?? null;
   const destinations = ws?.cohort.destinations ?? ["Singapore", "Malaysia", "Thailand"];
   const tone = app ? TONE_OF[app.status] ?? "review" : null;
-  // "27 Jul – 3 Aug 2027 · 8 days" from the cohort's own dates (fallback while loading).
+  // "27 Jul – 1 Aug 2027 · 6 days" from the cohort's own dates (fallback while loading).
   const start = ws?.cohort.startsOn, end = ws?.cohort.endsOn;
   const dates = start && end
     ? `${fmt(start, { day: "numeric", month: "short" })} – ${fmt(end, { day: "numeric", month: "short", year: "numeric" })} · ${Math.floor((Date.parse(end) - Date.parse(start)) / 86_400_000) + 1} days`
-    : "27 Jul – 3 Aug 2027";
+    : "27 Jul – 1 Aug 2027";
   return (
     <section className="relative overflow-hidden rounded-[24px] text-white shadow-[0_18px_40px_rgba(16,33,41,0.22)]" style={{ background: GIF_GRADIENT }}>
       {/* Layered light: a soft sky glow behind the status card and a faint top sheen. */}

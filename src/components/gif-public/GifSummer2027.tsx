@@ -15,7 +15,7 @@ const jsonLd = {
   description:
     "International youth incubation and competition program across Singapore, Malaysia and Thailand, travelling overland by bus, with six months of mentoring and incubation and a Final Pitch for a USD 5,000 project funding pool. Dates are tentative.",
   startDate: "2027-07-27",
-  endDate: "2027-08-03",
+  endDate: "2027-08-01",
   eventStatus: "https://schema.org/EventScheduled",
   eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
   location: [
@@ -141,7 +141,7 @@ export default function GifSummer2027() {
                 </li>
               ))}
             </ol>
-            <p className="mt-4 text-[22px] font-semibold">27 July – 3 August 2027 <span className="text-[16px] font-normal text-white/70">(tentative)</span></p>
+            <p className="mt-4 text-[22px] font-semibold">27 July – 1 August 2027 <span className="text-[16px] font-normal text-white/70">(tentative)</span></p>
 
             <div className="mt-8 grid max-w-[760px] gap-4 rounded-[20px] bg-white p-5 text-[#1A2534] sm:grid-cols-[auto_1fr] sm:items-center sm:gap-8 sm:p-6">
               <div className="border-l-[6px] border-[#F9E15B] pl-4">
@@ -340,7 +340,7 @@ export default function GifSummer2027() {
           <div className={container}>
             <p className={eyebrow}>Tentative program overview</p>
             <h2 id="program-h" className={`${h2} mt-3`}>The proposed journey</h2>
-            <p className="mt-4 inline-block rounded-full bg-[#284055] px-5 py-2 text-[14px] font-bold uppercase tracking-[0.1em] text-white">27 July – 3 August 2027 · Tentative</p>
+            <p className="mt-4 inline-block rounded-full bg-[#284055] px-5 py-2 text-[14px] font-bold uppercase tracking-[0.1em] text-white">27 July – 1 August 2027 · Tentative</p>
             <ol className="mt-8 grid gap-4 lg:grid-cols-3">
               {stages.map(([st, c, sub, items]) => (
                 <li key={st} className={`${card} p-6`}>

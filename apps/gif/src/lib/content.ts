@@ -76,8 +76,8 @@ export const KEY_DATES = [
   { date: "2027-06-01", label: "Final results: Fully Funded, Partial Funded or Not Selected", key: true, pathway: "fully_funded" },
   { date: "2027-06-08", end: "2027-07-26", label: "Pre-departure preparation: payment, visa, travel, insurance, orientation", key: false },
   { date: "2027-06-30", label: "Balance payment deadline", key: false },
-  { date: "2027-07-27", end: "2027-08-03", label: "GIF Summer 2027: Singapore → Malaysia → Thailand", key: true },
-  { date: "2027-08-02", label: "Grand Finale in Thailand: the Top 10 at the Global Impact Conference & Innovation Expo", key: true },
+  { date: "2027-07-27", end: "2027-08-01", label: "GIF Summer 2027: Singapore → Malaysia → Thailand", key: true },
+  { date: "2027-07-31", label: "Grand Finale in Thailand: the Top 10 at the Global Impact Conference & Innovation Expo", key: true },
 ] as const;
 
 export function keyDates(s: Settings) {

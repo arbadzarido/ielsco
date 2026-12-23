@@ -101,7 +101,7 @@ test("competition facts (24 Nov 2026): USD 5,000 total pool, Top 10, four award 
   assert.equal(COMPETITION.awards.reduce((n, a) => n + a.recipients, 0), 10);
   assert.deepEqual(COMPETITION.stages.map((st) => [st.country, st.weight]), [["Singapore", 25], ["Malaysia", 35], ["Thailand", 40]]);
   assert.equal(COMPETITION.stages.reduce((n, st) => n + st.weight, 0), 100);
-  assert.equal(COMPETITION.finale.date, "2027-08-02");
+  assert.equal(COMPETITION.finale.date, "2027-07-31");
   const faq = JSON.stringify(defaultFaq(s));
   assert.ok(faq.includes("total prize pool") && faq.includes("not a single USD 5,000 prize"), "the pool is never described as one prize");
   assert.ok(!/USD 5,000 (grand )?prize(?! pool)/i.test(faq.replace("not a single USD 5,000 prize", "")), "never a single USD 5,000 prize");
