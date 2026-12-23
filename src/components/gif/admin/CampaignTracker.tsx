@@ -18,7 +18,7 @@ import { StatusPill } from "../shared";
 
 interface Snapshot {
   campaign: Campaign | null; roster: RosterRow[]; assignments: Assignment[]; submissions: Submission[]; assessments: Assessment[];
-  categories: Category[]; requirements: Requirement[]; reviews: Review[]; requests: VerificationRequest[]; signals: Signals[]; reimbursements: Reimbursement[];
+  categories: Category[]; requirements: Requirement[]; reviews: Review[]; requests: VerificationRequest[]; signals: Signals[]; reimbursements?: Reimbursement[]; // founders and GIF admins only
 }
 interface Row { r: RosterRow; el: Eligibility; items: RequirementState[]; late: RequirementState[]; prep: DisplayStatus; work: DisplayStatus; community: DisplayStatus; reels: (RequirementState | undefined)[] }
 const PREP = ["elco_ai", "elco_pass", "public_profile"];
@@ -53,21 +53,21 @@ export function CampaignTracker({ supabase, canPay = false, openSubmission }: { 
   const approved = rows.flatMap((x) => x.reels).filter((i) => i?.verified).length;
   // A group project counts once in the review queue, not once per member.
   const queue = new Set(rows.flatMap((x) => x.items.filter((i) => i.status === "submitted" || i.status === "under_review").map((i) => i.submission?.id ?? `${i.r.id}:${x.r.delegate_id}`)));
-  const cash = d.reimbursements.filter((b) => b.kind === "cash"), credit = d.reimbursements.filter((b) => b.kind === "mentoring_credit");
+  const money = d.reimbursements, cash = (money ?? []).filter((b) => b.kind === "cash"), credit = (money ?? []).filter((b) => b.kind === "mentoring_credit");
   const kpis: [string, string, string?][] = [
     ["Delegates ready", `${rows.filter((x) => !needsDelegate(x.prep)).length}/${rows.length}`, "Elco AI, Elco-Pass, profile"],
     ["Reels sent", `${sent}/${rows.length * 4}`, `${approved} approved`],
     ["Delegates with late work", String(rows.filter((x) => x.late.length).length)],
     ["Waiting for Arba's review", String(queue.size)],
-    ["Cash sent", `${cash.filter((b) => b.status === "settled").length}/${cash.length}`, "SGD 20 each"],
+    ...(money ? [["Cash sent", `${cash.filter((b) => b.status === "settled").length}/${cash.length}`, "SGD 20 each"] as [string, string, string]] : []),
   ];
   const shown = rows.filter((x) => show === "all" || (show === "late" ? x.late.length > 0 : show === "review" ? x.el.pendingReview > 0 : !x.r.linked));
   const timeline = campaignTimeline(d.campaign, d.requirements, d.assignments);
   const csv = () => {
-    const text = toCsv(["ID", "Delegate", "Team", "Signed in", "Verified %", "Late tasks", ...d.requirements.map((q) => q.title), "Cash SGD 20", "Credit SGD 30"],
+    const text = toCsv(["ID", "Delegate", "Team", "Signed in", "Verified %", "Late tasks", ...d.requirements.map((q) => q.title), ...(money ? ["Cash SGD 20", "Credit SGD 30"] : [])],
       rows.map((x) => [x.r.participant_id, x.r.full_name, x.r.team_name, x.r.linked ? "Yes" : "No", round1(x.el.percent), x.late.map((i) => i.r.title).join("; "),
         ...d.requirements.map((q) => STATUS_LABEL[x.items.find((i) => i.r.id === q.id)?.status ?? "not_started"]),
-        ...[cash, credit].map((l) => { const b = l.find((y) => y.delegate_id === x.r.delegate_id); return b?.confirmed_at ? "Received" : b?.status === "settled" ? "Sent or applied" : "Pending"; })]));
+        ...(money ? [cash, credit] : []).map((l) => { const b = l.find((y) => y.delegate_id === x.r.delegate_id); return b?.confirmed_at ? "Received" : b?.status === "settled" ? "Sent or applied" : "Pending"; })]));
     const url = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
     const a = document.createElement("a"); a.href = url; a.download = `gif-delegate-campaign-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
@@ -130,7 +130,7 @@ export function CampaignTracker({ supabase, canPay = false, openSubmission }: { 
             })}
           </ol>
         </section>
-        <Money supabase={supabase} rows={rows} list={d.reimbursements} canPay={canPay} onSaved={load} />
+        {money && <Money supabase={supabase} rows={rows} list={money} canPay={canPay} onSaved={load} />}
       </div>
     </div>
   );

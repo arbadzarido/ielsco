@@ -27,6 +27,7 @@ select set_config('request.jwt.claims', (select v from c_ctx where k = 'admin'),
 select pg_temp.cerr($q$select public.gif_admin_set_reimbursement((select v::uuid from c_ctx where k='cash_philip'), true, current_date + 5, null)$q$, 'Payment date cannot be in the future');
 select public.gif_admin_set_reimbursement((select v::uuid from c_ctx where k='cash_philip'), true, null, 'test');
 select pg_temp.cok((public.gif_monitor_snapshot() -> 'roster') is not null, 'Arba can open the monitoring view');
+select pg_temp.cok(jsonb_array_length(public.gif_monitor_snapshot() -> 'reimbursements') = 24, 'Arba sees the reimbursements');
 reset role;
 select set_config('request.jwt.claims', (select v from c_ctx where k = 'denver'), true); set local role authenticated;
 select pg_temp.cerr($q$select public.gif_confirm_reimbursement((select v::uuid from c_ctx where k='cash_philip'))$q$, 'Cannot confirm someone else''s payment'); reset role;

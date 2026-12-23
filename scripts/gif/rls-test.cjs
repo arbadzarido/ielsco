@@ -9,7 +9,7 @@ const root = path.join(__dirname, "..", "..");
 // submission for real delegates, so run them only on an empty copy: node scripts/gif/rls-test.cjs gif_portal_rls gif_eligibility_rls
 const suites = process.argv.slice(2);
 const files = suites.length ? suites.map((n) => `supabase/tests/${n}.sql`)
-  : ["supabase/migrations/20270125000000_gif_delegate_campaign.sql", "supabase/tests/gif_campaign_rls.sql"];
+  : ["supabase/migrations/20270125000000_gif_delegate_campaign.sql", "supabase/migrations/20270125000100_gif_reimbursement_founders_only.sql", "supabase/tests/gif_campaign_rls.sql"];
 (async () => {
   const url = process.env.DATABASE_URL;
   if (!url) { console.error("Set DATABASE_URL"); process.exit(2); }
