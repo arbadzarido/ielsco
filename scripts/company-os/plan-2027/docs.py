@@ -124,7 +124,7 @@ These are strategic targets, not forecasts. The plan shows them next to what the
 |---|---|---|---|
 | GIF sponsorship | Rp100M → Rp362M signed in writing | {m(tot(a,'rev_gif_sponsor')-tot(b,'rev_gif_sponsor'))} | Sponsor pipeline from Jan; founders approve the sponsor deck |
 | Elcourse | 100 → 250 paying students by Dec | {m(tot(a,'rev_course')-tot(b,'rev_course'))} | Tutor rates (TSK-0283), cohort calendar |
-| Elco B2B | 600 → 1,500 campus seats, plus 3 annual licences | {m(tot(a,'rev_elco_b2b')-tot(b,'rev_elco_b2b'))} | Pilot price A-06 and terms page |
+| Elco B2B | 600 → 1,500 campus seats, plus 3 annual licences | {m(tot(a,'rev_elco_b2b')-tot(b,'rev_elco_b2b'))} | Pilot price set in OD-0112 (Rp49k launch, Rp79k renewals); terms page |
 | Elco B2C | 7,500 → 15,000 users, 3% → 4% first-month conversion | {m(tot(a,'rev_elco_b2c')-tot(b,'rev_elco_b2c'))} | Paid test results in Feb |
 | Institutional and other sponsorship | 4 → 12 contracts; Rp25M → Rp100M | {m(tot(a,'rev_institutional')+tot(a,'rev_sponsor_other')-tot(b,'rev_institutional')-tot(b,'rev_sponsor_other'))} | Business pipeline |
 | Global Internship | 1 → 2 placement cohorts | {m(tot(a,'rev_global_internship')-tot(b,'rev_global_internship'))} | Legal review and host agreements first |
@@ -233,7 +233,7 @@ IELSco account and dashboard (all IELSco products). Midtrans merchant (Elcourse 
 | F-5 attribution live | All paid tests, ambassadors, channel KPIs | Arba | 3 Jan |
 | Tutor rates (TSK-0283 revision) | Elcourse cohorts, One pricing | Ren → Founders | 15 Jan |
 | Step Up go/no-go SU-DEC-008 | Step Up Cohort 1 | Founders | 8 Jan |
-| Pilot price A-06 | Elco campus pilots | Founders | 10 Jan |
+| Pilot price (decided 24 Dec, OD-0112: Rp49k launch) | Elco campus pilots | Founders | Done |
 | GIF Gate 1 | GIF delivery spend | Founders | 31 Mar |
 | Legal review | Global Internship sales, Circle premium | Founders + counsel | 30 Apr |
 
@@ -504,7 +504,7 @@ Q1 2027 Growth Plan (DOC-0174) and June Channel Plan (DOC-0175). Step Up platfor
 2. Apply the production migrations for PR #145, then merge.
 3. Step Up SU-DEC-004..010 and go/no-go (8 Jan).
 4. Tutor rates after the TSK-0283 revision (15 Jan).
-5. Elco pilot price A-06 (10 Jan).
+5. Elco pilot price: decided 24 Dec (OD-0112, Rp49k a student for the first cohort).
 6. Compensation proposals CMP-0008..0027.
 7. GIF cohort cap and gates (31 Mar, 31 May).
 8. F-4 Hostinger plan.
@@ -556,7 +556,7 @@ DOCS["P3 Elco AI 2027 Project Plan"] = proj_doc("PRJ-0037", "Elco AI", f"""**Ide
 **Targets [DECISION]:** 5,000 users by 30 Jun, 15,000 by 31 Dec. Path from DOC-0175.
 
 **Plan.**
-- Q1: bio link to the placement test (TSK-0415); "know your level" Reels and creators; 2 campus exit-test pilot proposals (needs price A-06); in-product card from IELSco (TSK-0443).
+- Q1: bio link to the placement test (TSK-0415); "know your level" Reels and creators; 2 campus exit-test pilot proposals at Rp49k a student (OD-0112); in-product card from IELSco (TSK-0443).
 - Q2: 6 campus pilots; paid test Rp3M.
 - H2: subscription conversion and B2B renewals.
 

@@ -509,7 +509,7 @@ TL = [
     ("WS10", "GIF Summer 2027", "tl27.gif_gate1", "GIF Gate 1: paid delegates and sponsor pipeline review before delivery spend (proposed)", "2027-03-24", "2027-03-31", "DIV-02", REN, "Gate 1", True, "P1 Critical"),
     ("WS10", "GIF Summer 2027", "tl27.gif_gate2", "GIF Gate 2: final cohort size, venue and sponsor confirmation (proposed)", "2027-05-24", "2027-05-31", "DIV-02", REN, "Gate 2", True, "P1 Critical"),
     ("WS5", "IELSco Circle & community", "tl27.circle_c_next", "Next Circle cohort starts (after the TSK-0270 revision is approved)", "2027-02-01", "2027-04-30", "DIV-05", YASMINE, None, False, "P2 High"),
-    ("WS6", "Elco AI product & conversion journey", "tl27.elco_pilots", "Six campus exit-test pilots running (OD-0049)", "2027-01-15", "2027-05-31", "DIV-06", SHAFIRA, "Pilot price A-06", True, "P1 Critical"),
+    ("WS6", "Elco AI product & conversion journey", "tl27.elco_pilots", "Six campus exit-test pilots running (OD-0049)", "2027-01-15", "2027-05-31", "DIV-06", SHAFIRA, "Pilot price decided (OD-0112)", True, "P1 Critical"),
 ]
 PROJ = {"WS11": None, "WS12": "PRJ-0038", "WS13": "PRJ-0043", "WS14": "PRJ-0044", "WS15": None, "WS10": "PRJ-0033", "WS5": "PRJ-0032", "WS6": "PRJ-0037"}
 w("  -- Master timeline items")
