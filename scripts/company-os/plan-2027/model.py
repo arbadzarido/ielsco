@@ -41,9 +41,10 @@ ASSUMPTIONS = [
     ("elco_repeat", "Paying Elco customers who pay again next month", "%", 50, 65, 75, "P", "Company OS assumption model.churn_pct 50/35/25."),
     ("elco_arpu", "Average Elco B2C order value", "IDR", 110_000, 110_000, 115_000, "E", "Mix of Pro Rp99k, TOEFL pass Rp119k, bundle Rp289k, Starter Rp69k (live prices)."),
     ("elco_unit_cost", "Elco variable cost per order (AI + payment fee)", "IDR", 15_000, 15_000, 15_000, "E", "Elco cost model Oct 2026 + Rp4k fee."),
-    ("elco_seats", "Elco campus exam-prep seats sold (B2B)", "seats", 100, 600, 1_500, "P", "A-06 price Rp79k/student, min 20. 0 signed."),
-    ("elco_seat_price", "Elco campus seat price", "IDR", 79_000, 79_000, 79_000, "P", "A-06 (not approved)."),
-    ("elco_seat_cost", "Elco cost per campus seat", "IDR", 16_500, 16_500, 16_500, "E", "Rp12.5k AI over 6 months + Rp4k fee."),
+    ("elco_seats", "Elco campus exam-prep seats sold (B2B)", "seats", 100, 600, 1_500, "P", "Min 20 students a pilot (OD-0112). 0 signed."),
+    ("elco_seat_price", "Elco campus seat price, first cohort (launch)", "IDR", 49_000, 49_000, 49_000, "C", "OD-0112 (24 Dec 2026): Rp49k for a campus's first cohort, pilots signed by 30 Jun 2027."),
+    ("elco_seat_price_renewal", "Elco campus seat price, later cohorts and renewals", "IDR", 79_000, 79_000, 79_000, "C", "OD-0112: Rp79k from the second cohort; applied to seats from July."),
+    ("elco_seat_cost", "Elco cost per campus seat", "IDR", 12_500, 12_500, 12_500, "E", "Rp12.5k AI over 6 months at worst case; invoiced and paid by transfer, so no Midtrans fee."),
     ("elco_licences", "Elco annual campus licences (H2)", "licences", 0, 0, 3, "P", "Upsell noted in os_fin_products; no licence product exists yet."),
     ("elco_licence_price", "Elco annual campus licence value", "IDR", 30_000_000, 30_000_000, 30_000_000, "P", "Placeholder for pricing work; needs founder decision."),
     # ── Elcourse (IELSco) ──
@@ -156,7 +157,8 @@ def run(s: str) -> dict:
         r[m] = ep[m] * v["elco_arpu"]; c[m] = ep[m] * v["elco_unit_cost"]
     rs = line("rev_elco_b2b"); cs = line("cost_elco_b2b")
     for m in range(12):
-        rs[m] = v["elco_seats"] * SEAT_PHASE[m] * v["elco_seat_price"]; cs[m] = v["elco_seats"] * SEAT_PHASE[m] * v["elco_seat_cost"]
+        price = v["elco_seat_price"] if m < 6 else v["elco_seat_price_renewal"]   # launch price H1, renewals H2 (OD-0112)
+        rs[m] = v["elco_seats"] * SEAT_PHASE[m] * price; cs[m] = v["elco_seats"] * SEAT_PHASE[m] * v["elco_seat_cost"]
     for m in (8, 9, 10):
         rs[m] += v["elco_licences"] / 3 * v["elco_licence_price"]; cs[m] += v["elco_licences"] / 3 * v["elco_licence_price"] * 0.15
 
