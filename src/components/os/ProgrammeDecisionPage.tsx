@@ -5,7 +5,7 @@
 // why, writes the company decision log, updates the facts the option settles, releases waiting tasks and flags
 // dependent outputs for revision. Nothing is published.
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { useOsMe } from "@/components/os/OsProvider";
 import { useDirectory, useQuery } from "@/components/os/data";
 import { Empty, ErrorLine, Field, KeyValue, Loading, PageTitle, Section, Select, btn, btnPrimary, input, linkCls, muted, panel } from "@/components/os/ui";
@@ -68,6 +68,16 @@ export function ProgrammeDecisionPage({ code, base, label }: { code: string; bas
     setText(""); setReason(""); setOption("");
     dec.reload(); log.reload(); impact.reload();
   }
+  // Tapping an option card fills in the answer: the recommended option approves the recommendation, any other
+  // option is "Choose another option" with that option selected.
+  const canPick = open && rights.approve;
+  const picked = cur?.key === "approve_recommendation" ? d.recommended_option : cur?.key === "select_option" ? option : null;
+  function pick(key: string) {
+    setErr(null); setResult(null);
+    if (key === d!.recommended_option) { setAction("approve_recommendation"); setOption(""); }
+    else { setAction("select_option"); setOption(key); }
+    document.querySelector('[data-testid="gif-decide"]')?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
   const missing = !cur || (cur.needs.includes("option") && !option) || (cur.key === "custom" && text.trim().length < 3) || (cur.reasonRequired && reason.trim().length < 3)
     || (["request_research", "reject_option", "defer", "not_applicable", "needs_external", "awaiting_approval"].includes(cur.key) && reason.trim().length < 3);
 
@@ -103,8 +113,10 @@ export function ProgrammeDecisionPage({ code, base, label }: { code: string; bas
         {d.options.length > 0 && (
           <Section title="Options">
             <div className="grid gap-3 md:grid-cols-2">
-              {d.options.map((o) => <OptionCard key={o.key} o={o} recommended={o.key === d.recommended_option} chosen={o.key === d.final_option} />)}
+              {d.options.map((o) => <OptionCard key={o.key} o={o} recommended={o.key === d.recommended_option} chosen={o.key === d.final_option}
+                selectable={canPick && !o.rejected} selected={canPick && o.key === picked} onSelect={() => pick(o.key)} />)}
             </div>
+            {canPick && <p className={cn("mt-2 text-xs", muted)}>Tap an option to choose it, then confirm under Answer.</p>}
           </Section>
         )}
         {d.recommendation && (
@@ -166,13 +178,16 @@ export function ProgrammeDecisionPage({ code, base, label }: { code: string; bas
   );
 }
 
-function OptionCard({ o, recommended, chosen }: { o: DecisionOption; recommended: boolean; chosen: boolean }) {
+function OptionCard({ o, recommended, chosen, selectable = false, selected = false, onSelect }: { o: DecisionOption; recommended: boolean; chosen: boolean; selectable?: boolean; selected?: boolean; onSelect?: () => void }) {
   const rows = [["Pros", o.pros], ["Cons", o.cons], ["Cost", o.cost], ["Operations", o.operations], ["Participants", o.participant]].filter(([, v]) => v);
   return (
-    <article className={cn(panel, "p-3", recommended && "border-[#9FB8C6]", o.rejected && "opacity-60")}>
+    <article className={cn(panel, "p-3", recommended && !selected && "border-[#9FB8C6]", o.rejected && "opacity-60",
+        selectable && "cursor-pointer transition hover:border-[#2F4157] focus-visible:outline-2 focus-visible:outline-[#2F4157]", selected && "border-[#2F4157] ring-1 ring-[#2F4157]")}
+      {...(selectable ? { role: "radio", "aria-checked": selected, tabIndex: 0, onClick: onSelect,
+        onKeyDown: (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect?.(); } } } : {})}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h3 className="text-sm font-semibold">{o.key}. {o.label}</h3>
-        <span className="flex gap-1">{recommended && <ToneBadge tone="blue">Recommended</ToneBadge>}{chosen && <ToneBadge tone="green">Chosen</ToneBadge>}{o.rejected && <ToneBadge tone="neutral">Ruled out</ToneBadge>}</span>
+        <span className="flex gap-1">{selected && <ToneBadge tone="blue">Selected</ToneBadge>}{recommended && <ToneBadge tone="blue">Recommended</ToneBadge>}{chosen && <ToneBadge tone="green">Chosen</ToneBadge>}{o.rejected && <ToneBadge tone="neutral">Ruled out</ToneBadge>}</span>
       </div>
       {o.summary && <p className="mt-1 text-sm">{o.summary}</p>}
       {rows.length > 0 && <dl className="mt-2 space-y-1 text-sm">{rows.map(([k, v]) => <div key={k}><dt className="inline font-medium">{k}: </dt><dd className="inline text-[#3A4B60]">{v}</dd></div>)}</dl>}
