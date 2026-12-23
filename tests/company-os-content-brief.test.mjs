@@ -26,3 +26,12 @@ test("the brief follows the eight TPL-D23 sections and escapes input", () => {
 test("video formats get the script section, carousels the slides", () => {
   assert.notEqual(renderBriefHtml({ ...base, format: "Reel/TikTok" }), renderBriefHtml(base));
 });
+
+test("the brief says which account posts it, the collab and the real people", () => {
+  const html = renderBriefHtml({ ...base, people: "None", channels: [
+    { channel: "Instagram", account: "@elco.ai", collab: ["@iels.co"], status: "planned", at: "2026-12-27T19:00:00+07:00" },
+    { channel: "LinkedIn", account: "Elco AI page", status: "skipped" }] });
+  assert.ok(html.includes("<b>@elco.ai</b> · collab with @iels.co · 2026-12-27 19:00 WIB"));
+  assert.ok(html.includes("Not used"));
+  assert.ok(html.includes("Real people shown or tagged"));
+});

@@ -46,6 +46,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       firstCutDue: c.creative_due, publishDate: c.planned_publish_date, approver: name(c.reviewer_person_id), objective: c.objective, audience: c.audience, keyMessage: c.key_message,
       hook: c.hook, cta: c.call_to_action, copy: c.copy_direction, visual: c.visual_direction, references: c.reference_links, assets: c.required_assets, caption: c.caption,
       project: (project as { name?: string } | null)?.name ?? null, campaign: c.campaign,
+      channels: c.channel_plan, people: c.featured_people,
     });
     const doc = await createDocFromHtml(briefDocName(c.id, version, c.title, brand), html, sub.id);
     await service.rpc("os_content_set_drive", { p_item: c.id, p_folder_id: null, p_folder_url: null, p_folder_name: null, p_brief_url: doc.webViewLink });

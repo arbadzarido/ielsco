@@ -10,6 +10,8 @@ export interface BriefInput {
   publishDate: string | null; approver: string | null; objective: string | null; audience: string | null; keyMessage: string | null; hook: string | null;
   cta: string | null; copy: string | null; visual: string | null; references: string | null; assets: string | null; caption: string | null;
   project: string | null; campaign: string | null;
+  /** Where it goes: one row per channel and account. */
+  channels?: { channel: string; account: string; collab?: string[] | null; status: string; at?: string | null }[] | null; people?: string | null;
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
@@ -54,7 +56,10 @@ ${h("5. Caption and posting copy")}
 ${table([row("Caption (final)", val(b.caption, "[Full caption. First line = hook + search phrase.]")), row("Hashtags", val(null, "[3 to 5, relevant only]")), row("Alt text", val(null, "[Plain-English description]")),
   row("Link", `<span style="color:#8593A3">[Destination with UTM: utm_content=${esc(b.id)}]</span>`)].join(""))}
 ${h("6. Platform adaptations")}
-${table(row("Platforms", val(b.platform, "[Instagram / TikTok / LinkedIn / Threads: use it? what changes?]")))}
+${table([...(b.channels?.length
+    ? b.channels.map((c) => row(c.channel, c.status === "skipped" ? "Not used" : `Posts from <b>${esc(c.account)}</b>${c.collab?.length ? ` · collab with ${esc(c.collab.join(", "))}` : c.channel === "Instagram" ? " · no collab" : ""}${c.at ? ` · ${esc(new Date(Date.parse(c.at) + 7 * 3_600_000).toISOString().slice(0, 16).replace("T", " "))} WIB` : ""}`))
+    : [row("Platforms", val(b.platform, "[Which account posts it on Instagram, TikTok, LinkedIn and Threads? Collab with which account?]"))]),
+  row("Real people shown or tagged", val(b.people, "[Names, @handles and consent, or None]"))].join(""))}
 ${h("7. Reference and inspiration")}
 <p>${val(b.references, "[Formats or patterns to study. Describe what to learn; never copy another brand's assets, characters or look.]")}</p>
 ${h("8. Fact check and approvals")}
