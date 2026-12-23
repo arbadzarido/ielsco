@@ -9,12 +9,13 @@ import { ErrorState, LoadingState } from "@/components/dashboard/PageStates";
 import { cn } from "@/lib/utils";
 import { STATUS_LABEL, fmtDateTime } from "@/lib/gif/portal";
 import {
-  SCHOLARSHIP_NOTE, computeEligibility, fmtPts, passChecks, round1, statusWording,
+  SCHOLARSHIP_NOTE, computeEligibility, fmtPts, isOverdue, passChecks, requirementDates, round1, statusWording, wib,
   type CategoryState, type RequirementState, type Source,
 } from "@/lib/gif/eligibility";
 import { StatusPill } from "./shared";
 import { Part } from "./DelegateAssignments";
 import { useDelegatePortal, type PortalData } from "./useDelegatePortal";
+import { CampaignPanel, ReimbursementCard } from "./CampaignPanel";
 import { WordsWeLeaveBehind } from "./messages/WordsWeLeaveBehind";
 
 export function DelegateJourney({ supabase, delegateId, delegateName, view, onView, onOpenDay }: {
@@ -60,6 +61,7 @@ export function DelegateJourney({ supabase, delegateId, delegateName, view, onVi
   const pct = round1(e.percent);
   return (
     <div className="min-w-0 space-y-6" data-testid="gif-journey">
+      <CampaignPanel data={d} items={items} onOpen={(k) => onView(k)} />
       <section className={cn(cardGloss, "overflow-hidden")}>
         <div className="space-y-5 p-5 sm:p-7">
           <div>
@@ -87,7 +89,9 @@ export function DelegateJourney({ supabase, delegateId, delegateName, view, onVi
         </div>
       </section>
 
-      {e.categories.map((c, i) => <CategoryCard key={c.c.key} n={i + 1} c={c} onOpen={(k) => onView(k)} />)}
+      <ReimbursementCard supabase={supabase} rows={d.reimbursements} onChanged={reload} />
+
+      {e.categories.map((c, i) => <CategoryCard key={c.c.key} n={i + 1} c={c} data={d} onOpen={(k) => onView(k)} />)}
     </div>
   );
 }
@@ -108,7 +112,13 @@ function Ring({ pct }: { pct: number }) {
   );
 }
 
-function CategoryCard({ n, c, onOpen }: { n: number; c: CategoryState; onOpen: (key: string) => void }) {
+function dueText(it: RequirementState, d: PortalData) {
+  const { due } = requirementDates(it.r, d.allAssignments);
+  if (!due) return it.r.window_label ? `${it.r.window_label} · ` : "";
+  return `${isOverdue(it.status, due) ? "Late, was due" : "Due"} ${wib(due)} · `;
+}
+
+function CategoryCard({ n, c, data, onOpen }: { n: number; c: CategoryState; data: PortalData; onOpen: (key: string) => void }) {
   return (
     <section className={cn(cardGloss, "min-w-0 p-5 sm:p-6")} data-testid={`gif-cat-${c.c.key}`}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -129,7 +139,7 @@ function CategoryCard({ n, c, onOpen }: { n: number; c: CategoryState; onOpen: (
               {it.verified ? <CheckCircle2 size={20} className="shrink-0 text-[#2E6B4F]" /> : <Circle size={20} className="shrink-0 text-[#C9D2DD]" />}
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold leading-snug">{it.r.title}</span>
-                <span className="block truncate text-[13px] text-[#2F4157]/60">{it.r.window_label ? `${it.r.window_label} · ` : ""}{fmtPts(it.maxPoints)} pts</span>
+                <span className="block truncate text-[13px] text-[#2F4157]/60">{dueText(it, data)}{fmtPts(it.maxPoints)} pts</span>
               </span>
               <span className="flex shrink-0 items-center gap-1"><StatusPill status={it.status} className="hidden min-[400px]:inline-flex" /><StatusDot it={it} /><ArrowRight size={16} className="text-[#2F4157]/40" /></span>
             </button>

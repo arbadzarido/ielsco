@@ -783,7 +783,7 @@ export default function GIFDelegatePortalPage() {
               <div className="flex flex-wrap gap-2.5 text-sm text-white">
                 <span className="inline-flex items-center gap-2 bg-white/10 border border-white/10 px-3.5 py-1.5 rounded-full"><MapPin className="w-4 h-4" /> Singapore</span>
                 <span className="inline-flex items-center gap-2 bg-white/10 border border-white/10 px-3.5 py-1.5 rounded-full"><Calendar className="w-4 h-4" /> 17–20 November 2026</span>
-                <span className="inline-flex items-center gap-2 bg-white/10 border border-white/10 px-3.5 py-1.5 rounded-full"><Users className="w-4 h-4" /> 20 Delegates</span>
+                <span className="inline-flex items-center gap-2 bg-white/10 border border-white/10 px-3.5 py-1.5 rounded-full"><Users className="w-4 h-4" /> 12 Delegates</span>
               </div>
             </div>
             <div className="hidden shrink-0 md:block rounded-2xl bg-white px-5 py-3 shadow-xl md:px-7 md:py-4">

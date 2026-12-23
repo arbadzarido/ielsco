@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
-import { AlertTriangle, ArrowLeft, ArrowRight, Award, Download, FileClock, Inbox, LayoutGrid, Search, Settings2, Users } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Award, Download, Megaphone, FileClock, Inbox, LayoutGrid, Search, Settings2, Users } from "lucide-react";
 import { ErrorState, LoadingState, PageHeader } from "@/components/dashboard/PageStates";
 import { btnLink, btnSecondary, card, cardGloss, focusRing, inputClass } from "@/components/dashboard/ui";
 import { cn } from "@/lib/utils";
@@ -14,6 +14,7 @@ import { REPORTS, delegateProgress, kpis, type RosterRow } from "@/lib/gif/repor
 import { ProgressBar, StatusPill, TypeBadge } from "../shared";
 import { SubmissionReview } from "./SubmissionReview";
 import { AssignmentEditor } from "./AssignmentEditor";
+import { CampaignTracker } from "./CampaignTracker";
 import { EligibilityAdmin } from "./EligibilityAdmin";
 
 export interface AdminData {
@@ -26,12 +27,14 @@ export interface AdminData {
   assessments: Assessment[];
   runs: { id: number; started_at: string; finished_at: string | null; scanned: number; deleted: number; failed: number; orphans_deleted: number }[];
 }
-type Tab = "overview" | "teams" | "inbox" | "eligibility" | "retention" | "assignments";
+type Tab = "campaign" | "overview" | "teams" | "inbox" | "eligibility" | "retention" | "assignments";
 type View = { kind: "tab" } | { kind: "submission"; id: string } | { kind: "delegate"; id: string };
 
-export function GifAdmin({ supabase, user }: { supabase: SupabaseClient; user: User }) {
+// `embedded`: inside Company OS, which brings its own page title and serves the exports from /os/api.
+export function GifAdmin({ supabase, user, embedded = false }: { supabase: SupabaseClient; user: User; embedded?: boolean }) {
+  const Shell = embedded ? Embedded : Page;
   const [state, setState] = useState<{ s: "loading" } | { s: "error"; message: string } | { s: "ready"; data: AdminData }>({ s: "loading" });
-  const [tab, setTab] = useState<Tab>("overview");
+  const [tab, setTab] = useState<Tab>("campaign");
   const [view, setView] = useState<View>({ kind: "tab" });
 
   const load = useCallback(async () => {
@@ -64,7 +67,7 @@ export function GifAdmin({ supabase, user }: { supabase: SupabaseClient; user: U
     const read = () => {
       const q = new URLSearchParams(window.location.search);
       const sid = q.get("submission"), did = q.get("delegate"), t = q.get("tab") as Tab | null;
-      if (t && ["overview", "teams", "inbox", "eligibility", "retention", "assignments"].includes(t)) setTab(t);
+      if (t && ["campaign", "overview", "teams", "inbox", "eligibility", "retention", "assignments"].includes(t)) setTab(t);
       setView(sid ? { kind: "submission", id: sid } : did ? { kind: "delegate", id: did } : { kind: "tab" });
     };
     read();
@@ -74,7 +77,7 @@ export function GifAdmin({ supabase, user }: { supabase: SupabaseClient; user: U
   const nav = (next: View, t: Tab = tab) => {
     setView(next); setTab(t);
     const q = new URLSearchParams();
-    if (t !== "overview") q.set("tab", t);
+    if (t !== "campaign") q.set("tab", t);
     if (next.kind === "submission") q.set("submission", next.id);
     if (next.kind === "delegate") q.set("delegate", next.id);
     window.history.pushState(null, "", `${window.location.pathname}${q.size ? `?${q}` : ""}`);
@@ -105,6 +108,7 @@ export function GifAdmin({ supabase, user }: { supabase: SupabaseClient; user: U
   }
 
   const tabs: { t: Tab; label: string; icon: typeof Inbox; badge?: number }[] = [
+    { t: "campaign", label: "Campaign", icon: Megaphone },
     { t: "overview", label: "Delegates", icon: LayoutGrid },
     { t: "teams", label: "Teams", icon: Users },
     { t: "inbox", label: "Assessment inbox", icon: Inbox, badge: d.submissions.filter((s) => s.status === "submitted" || s.status === "under_review").length },
@@ -114,10 +118,11 @@ export function GifAdmin({ supabase, user }: { supabase: SupabaseClient; user: U
   ];
   return (
     <Shell>
-      <PageHeader title="GIF 2026 Assessment Dashboard" description="Track every delegate and team across Day 1–4, review submissions, give feedback and export reports.">
-        <ExportMenu />
-      </PageHeader>
-      <Kpis data={d} />
+      {embedded ? <div className="mb-4 flex justify-end"><ExportMenu base="/os/api/gif/export" /></div> : (
+        <PageHeader title="GIF 2026 Assessment Dashboard" description="Track every delegate, review their work, give feedback and export reports. Also in Company OS under GIF Summer 2027.">
+          <ExportMenu base="/api/gif/admin/export" />
+        </PageHeader>
+      )}
       <div className="my-6 flex gap-1 overflow-x-auto rounded-2xl border border-[#E3E7ED] bg-white p-1" role="tablist" aria-label="Admin sections">
         {tabs.map(({ t, label, icon: Icon, badge }) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => nav({ kind: "tab" }, t)} data-testid={`gif-admin-tab-${t}`}
@@ -127,25 +132,28 @@ export function GifAdmin({ supabase, user }: { supabase: SupabaseClient; user: U
           </button>
         ))}
       </div>
+      {tab === "campaign" && <CampaignTracker supabase={supabase} canPay openSubmission={(id) => nav({ kind: "submission", id })} />}
+      {tab === "overview" && <div className="mb-6"><Kpis data={d} /></div>}
       {tab === "overview" && <Tracking data={d} openDelegate={(id) => nav({ kind: "delegate", id })} />}
       {tab === "teams" && <Teams data={d} open={(id) => nav({ kind: "submission", id })} />}
       {tab === "inbox" && <InboxView data={d} open={(id) => nav({ kind: "submission", id })} />}
       {tab === "retention" && <Retention data={d} open={(id) => nav({ kind: "submission", id })} />}
-      {tab === "eligibility" && <EligibilityAdmin supabase={supabase} user={user} data={d} openSubmission={(id) => nav({ kind: "submission", id }, "eligibility")} />}
+      {tab === "eligibility" && <EligibilityAdmin supabase={supabase} user={user} data={d} exportBase={embedded ? "/os/api/gif/export" : "/api/gif/admin/export"} openSubmission={(id) => nav({ kind: "submission", id }, "eligibility")} />}
       {tab === "assignments" && <AssignmentEditor supabase={supabase} data={d} onSaved={load} />}
     </Shell>
   );
 }
 
-const Shell = ({ children }: { children: React.ReactNode }) => <div className="iels-page" data-testid="gif-admin">{children}</div>;
+const Page = ({ children }: { children: React.ReactNode }) => <div className="iels-page" data-testid="gif-admin">{children}</div>;
+const Embedded = ({ children }: { children: React.ReactNode }) => <div className="min-w-0 text-[#2F4157]" data-testid="gif-admin">{children}</div>;
 
-function ExportMenu() {
+function ExportMenu({ base }: { base: string }) {
   return (
     <details className="relative">
       <summary className={cn(btnSecondary, "cursor-pointer list-none")} data-testid="gif-export-menu"><Download size={18} /> Export CSV</summary>
       <div className="absolute right-0 z-20 mt-2 w-72 rounded-2xl border border-[#E3E7ED] bg-white p-2 shadow-[0_16px_40px_rgba(47,65,87,0.14)]">
         {REPORTS.map((r) => (
-          <a key={r.kind} href={`/api/gif/admin/export?report=${r.kind}`} className={cn("block rounded-xl px-3 py-2.5 text-[15px] hover:bg-[#F7F8FA]", focusRing)} data-testid={`gif-export-${r.kind}`}>{r.label}</a>
+          <a key={r.kind} href={`${base}?report=${r.kind}`} className={cn("block rounded-xl px-3 py-2.5 text-[15px] hover:bg-[#F7F8FA]", focusRing)} data-testid={`gif-export-${r.kind}`}>{r.label}</a>
         ))}
       </div>
     </details>

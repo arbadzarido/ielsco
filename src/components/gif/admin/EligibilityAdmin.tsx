@@ -21,7 +21,7 @@ interface AdminMessage { id: string; sender_delegate_id: string; sender_name: st
 interface EData { categories: Category[]; requirements: Requirement[]; reviews: Review[]; requests: VerificationRequest[]; signals: Signals[]; messages: AdminMessage[] }
 type Sub = "overview" | "weights" | "messages";
 
-export function EligibilityAdmin({ supabase, user, data: d, openSubmission }: { supabase: SupabaseClient; user: User; data: AdminData; openSubmission: (id: string) => void }) {
+export function EligibilityAdmin({ supabase, user, data: d, openSubmission, exportBase }: { supabase: SupabaseClient; user: User; data: AdminData; exportBase: string; openSubmission: (id: string) => void }) {
   const [e, setE] = useState<EData | null>(null);
   const [err, setErr] = useState("");
   const [sub, setSub] = useState<Sub>("overview");
@@ -67,7 +67,7 @@ export function EligibilityAdmin({ supabase, user, data: d, openSubmission }: { 
               className={cn("rounded-full border px-4 py-2 text-[14px] font-semibold", focusRing, sub === k ? "border-[#2F4157] bg-[#2F4157] text-white" : "border-[#E3E7ED] bg-white")}>{l}</button>
           ))}
         </div>
-        <a href="/api/gif/admin/export?report=eligibility" className={cn(btnSecondary, "px-4 py-2 text-[14px]")} data-testid="gif-export-eligibility"><Download size={16} /> Eligibility CSV</a>
+        <a href={`${exportBase}?report=eligibility`} className={cn(btnSecondary, "px-4 py-2 text-[14px]")} data-testid="gif-export-eligibility"><Download size={16} /> Eligibility CSV</a>
       </div>
       {sub === "overview" && <Overview rows={rows} onOpen={setDelegate} />}
       {sub === "weights" && <Weights supabase={supabase} data={e} onSaved={load} />}

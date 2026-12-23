@@ -5,15 +5,11 @@ const fs = require("fs");
 const path = require("path");
 const { Client } = require("pg");
 const root = path.join(__dirname, "..", "..");
-const files = [
-  "supabase/migrations/20261122000000_gif_assessment_portal.sql",
-  "supabase/migrations/20261122000100_gif_story_retention_cron.sql",
-  "supabase/migrations/20261124000000_gif_fully_funded_eligibility.sql",
-  "supabase/migrations/20261124000100_gif_eligibility_activate.sql",
-  "supabase/migrations/20261125000000_gif_arba_inbox.sql",
-  "supabase/tests/gif_portal_rls.sql",
-  "supabase/tests/gif_eligibility_rls.sql",
-];
+// Default: the delegate-campaign migration and its checks, safe with real submissions present. The two older suites insert a
+// submission for real delegates, so run them only on an empty copy: node scripts/gif/rls-test.cjs gif_portal_rls gif_eligibility_rls
+const suites = process.argv.slice(2);
+const files = suites.length ? suites.map((n) => `supabase/tests/${n}.sql`)
+  : ["supabase/migrations/20270125000000_gif_delegate_campaign.sql", "supabase/tests/gif_campaign_rls.sql"];
 (async () => {
   const url = process.env.DATABASE_URL;
   if (!url) { console.error("Set DATABASE_URL"); process.exit(2); }
