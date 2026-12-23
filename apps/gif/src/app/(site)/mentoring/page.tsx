@@ -56,7 +56,7 @@ export default async function Mentoring() {
         </div>
       </section>
       <section className="section alt">
-        <div className="wrap"><div className="head"><Eyebrow n="04">Mentors</Eyebrow><h2>Five student startup founders.</h2></div><MentorPlaceholders mentors={mentors} /></div>
+        <div className="wrap"><div className="head"><Eyebrow n="04">Mentors</Eyebrow><h2>Two to four student startup founders, online.</h2></div><MentorPlaceholders mentors={mentors} /></div>
       </section>
       <FinalCta title="Start mentoring on 2 February 2027." body="Enrol now: register, pay the mentoring fee, and your sessions and Phase 3 access appear in your portal." />
     </>

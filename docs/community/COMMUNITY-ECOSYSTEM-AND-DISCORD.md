@@ -106,7 +106,7 @@ Plain and short, one message per channel, spread over several days so the server
 
 ## 6. Identity, membership tiers and badges (Phase 2: built 19 Dec 2026, migration 20270117000000)
 
-Status: roles, the role history, badges, profile display choices and sounds are live. Membership identity is built but **off** until the Founder approves the names in Company OS → Community safety (D5).
+Status: roles, the role history, badges, profile display choices and sounds are live. Membership identity is **on**: the Founder approved the names Pathfinder and Trailblazer (D5, OD-0031, 23 Dec 2026).
 
 Three separate concepts, never merged:
 

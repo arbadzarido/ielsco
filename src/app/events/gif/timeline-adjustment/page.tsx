@@ -171,7 +171,7 @@ export default function TimelineAdjustmentPage() {
               Next Stop: Thailand!
             </h3>
             <p className="text-blue-100 text-sm md:text-base max-w-lg">
-              For those looking ahead, we are officially preparing our Batch 3 expansion in collaboration with <strong>Chulalongkorn University, Thailand</strong>. Stay tuned for more details!
+              For those looking ahead, GIF Summer 2027 (27 July – 1 August 2027) travels from Singapore through Malaysia to <strong>Thailand</strong>. University engagement is planned, subject to confirmation. Details are on <a href="https://gif.ielsco.com" className="underline">gif.ielsco.com</a>.
             </p>
           </div>
         </div>

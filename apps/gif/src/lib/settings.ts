@@ -126,8 +126,7 @@ export const DEFAULT_SETTINGS: Settings = {
     // Regular Self-Funded fee (24 Nov 2026; was USD 899 / IDR 14,999,000 from 20 Nov). Registrations made before a price
     // change keep the amount recorded on their fee.
     self_funded_total: { IDR: 17000000, USD: 999 },
-    // Deposit carried over from the original programme brief (USD 300 / IDR 5,000,000); not re-confirmed with the
-    // 20 Nov price change, so it stays an admin setting (docs/gif-platform/DECISIONS.md).
+    // Deposit USD 300 / IDR 5,000,000, confirmed by the Founder on 23 Dec 2026 (GIF-DEC-001). Still an admin setting.
     self_funded_deposit: { IDR: 5000000, USD: 300 },
     partial_funded_payable: { IDR: 10999000, USD: 699 },
     self_funded_early_total: { IDR: 13000000, USD: 799 }, // Super Early Bird (24 Nov 2026; was IDR 13,999,000)
@@ -175,7 +174,9 @@ export const DEFAULT_SETTINGS: Settings = {
   instagram: { ielsco: "https://www.instagram.com/iels.co", elco: "https://www.instagram.com/elco.ai", recruitment_post: null },
   universities: [
     { name: "National University of Singapore (NUS)", country: "Singapore", status: "planned" },
+    // Kuala Lumpur with Universiti Malaya and UTM's Kuala Lumpur campus (GIF-DEC-002, 23 Dec 2026).
     { name: "Universiti Malaya", country: "Malaysia", status: "planned" },
+    { name: "UTM Kuala Lumpur", country: "Malaysia", status: "planned" },
     { name: "Prince of Songkla University", country: "Thailand", status: "planned" },
   ],
   contact: { email: "hello@ielsco.com", whatsapp: "+62 882-9725-3491" },

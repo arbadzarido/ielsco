@@ -27,6 +27,29 @@ Implemented in `apps/gif` (settings defaults in `src/lib/settings.ts`, editable 
 | Phase 1 social tasks | 5 tasks, reported by applicants, verified per task by staff (Verified / Not found / Pending review); Phase 1 completes only when Elco Pro is paid and every task is verified for every delegate | `phase1_tasks`, `instagram.recruitment_post` |
 | Timeline | Recruitment 25 Nov 2026 · Early Bird 31 Dec 2026 · Mentoring 2 Feb–11 May 2027 · Phase 1 to 10 May · Phase 2 11–24 May · Phase 3 25–31 May · Results 1 Jun · Preparation 8 Jun–26 Jul · Balance 30 Jun · Programme 27 Jul–3 Aug 2027 | `dates`, KEY_DATES |
 
+## Decided 23 Dec 2026 (Company OS programme decisions, applied 24 Dec)
+
+| Decision | What was decided | Where it is applied |
+|---|---|---|
+| GIF-DEC-001 | Deposit stays USD 300 / IDR 5,000,000 | `prices.self_funded_deposit` (no change) |
+| GIF-DEC-002 | Malaysia: Kuala Lumpur, approaching Universiti Malaya and UTM Kuala Lumpur | `universities` default, FAQ, Terms §1. The UTM photo shows Skudai (Johor), so UTM Kuala Lumpur has no photo |
+| GIF-DEC-007 | Minimum age 15; minors room by gender and age band, curfew, never alone with an adult, safeguarding lead | Code of Conduct, Parental Consent |
+| GIF-DEC-008 | Insurance: group policy for Indonesians, own policy for others; minimum cover with the insurer | Travel terms, FAQ, /program |
+| GIF-DEC-015 | Hostel or dorm-style rooms, 4–6 per room | FAQ, /program |
+| GIF-DEC-019 | University names kept as "planned, subject to confirmation", no logos, no "in partnership with" | Campus cards, FAQ, Terms §1 |
+| GIF-DEC-021 | Mentoring: online cohort sessions with 2–4 recruited mentors | /mentoring, Mentoring Terms, FAQ |
+| GIF-DEC-023 | Cashback within 30 days of verification | Mentoring Terms (brackets removed), FAQ |
+| GIF-DEC-024 | Proposed bracketed values accepted for counsel review | Refund Policy, Privacy Policy. The dispute forum and PSE status stay bracketed until counsel answers (GIF-DEC-025) |
+| GIF-DEC-027 | Invoice payments to the designated personal BCA account | Cohort setting `payments.invoice_bank_details` (database, not code) |
+| GIF-DEC-028 | Two evaluators per application; 1–2 external evaluators | Selection Terms §4 |
+| GIF-DEC-029 | Waitlist with 7-day offer windows | Selection Terms §7, FAQ |
+| GIF-DEC-033, 034 | IELSco certificates, partners only with written permission; alumni inside IELS Circle | FAQ |
+| GIF-DEC-035 | Supporting letter and itinerary on request; no visa guarantee | Travel terms, FAQ, /program |
+| GIF-DEC-037 | Code-based Elco Pro activation only if Elco can issue codes; it can't yet, so the server grant stays | Privacy Policy now names Elco as a recipient |
+| GIF-DEC-039 | A host that falls through is replaced by another activity in the same city; dropping a country is a major change | Terms §8, FAQ |
+
+Legal version bumped to `2026-12-24-draft-3`, so candidates accept the revised terms again before their next payment.
+
 ## Still open (need the founder)
 
 | # | Item | Why it matters | Current behaviour |
