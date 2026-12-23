@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
+  Scale,
   GraduationCap,
   ArrowLeft, BarChart3, Gauge, LifeBuoy, Sprout, BookOpen, Bot, Clapperboard, ClipboardCheck, Briefcase, CalendarDays, CalendarRange, CheckSquare, ChevronsLeft, ChevronsRight, ChevronDown, FileText, Handshake,
   FolderKanban, Newspaper, Hash, History, Home, IdCard, LayoutDashboard, Lock, Mic, Sparkles, Flag, CircleDot, Inbox, KeyRound, Layers, LineChart, LogOut, Mail, Megaphone, Menu, PenLine, PiggyBank, Plane, ScrollText, Settings, Shield, Target, UserPlus, Users, Wallet, X, Rocket,
@@ -215,6 +216,7 @@ function SidebarBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
   ];
   const leaderNav: NavItem[] = viewer && viewer.manager ? [
     { href: "/os/overview", label: "Organisation overview", icon: LayoutDashboard, match: /^\/os\/overview/ },
+    { href: "/os/decisions", label: "Decision Center", icon: Scale, match: /^\/os\/decisions/ },
     { href: "/os/history", label: "Change history", icon: History, match: /^\/os\/history/ },
   ] : [];
   const peopleDb: NavItem[] = peopleDbAccess ? [{ href: "/os/people-db", label: "People database", icon: Lock, match: /^\/os\/people-db/ }] : [];
