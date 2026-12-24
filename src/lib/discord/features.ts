@@ -198,14 +198,15 @@ export async function postOpportunityDrop(db: SupabaseClient, channel: string): 
   const opp = (opps ?? []).find((o) => !done.has(o.slug));
   if (!opp) return "none";
   const rawHook = await elcoGenerate(
-    `Write a 1–2 sentence hook (max 35 words) to make young people click on this opportunity. Playful, a bit sarcastic, no invented facts, no dates or money unless given here. Title: ${opp.title}. Organizer: ${opp.organizer ?? ""}. Summary: ${(opp.summary ?? "").slice(0, 400)}. Funding: ${opp.funding ?? ""}.`,
+    `Write a 1–2 sentence hook (max 35 words) to make young people click on this opportunity. Playful, a bit sarcastic, no invented facts, no dates or money unless given here, and no links or URLs (a button with the link is added below). Title: ${opp.title}. Organizer: ${opp.organizer ?? ""}. Summary: ${(opp.summary ?? "").slice(0, 400)}. Funding: ${opp.funding ?? ""}.`,
     { maxTokens: 90 },
   );
-  const hook = isFallback(rawHook) ? "this one's actually good. go look before the deadline sneaks up on you 👀" : rawHook;
+  const cleaned = rawHook.replace(/<?https?:\/\/\S+>?/g, "").replace(/\s{2,}/g, " ").trim();
+  const hook = isFallback(rawHook) || cleaned.length < 10 ? "this one's actually good. go look before the deadline sneaks up on you 👀" : cleaned;
   const deadline = opp.deadline ? `\n⏰ Deadline: **${new Date(`${opp.deadline}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}**` : "";
   const url = `${SITE}/opportunities/${encodeURIComponent(opp.slug)}`;
   const content = [`📢 **OPPORTUNITY DROP:** ${opp.title}${opp.organizer ? ` · ${opp.organizer}` : ""}`, hook, `${deadline}`, "Details, eligibility and how to apply are on IELSco 👇"].filter(Boolean).join("\n");
-  const id = await postMessage(channel, { content, components: linkButton("See it on IELSco", url) });
+  const id = await postMessage(channel, { content, flags: 4, components: linkButton("See it on IELSco", url) }); // 4 = no link previews
   await db.from("discord_posts").insert({ kind: "opportunity", ref: opp.slug, content: opp.title, channel_id: channel, message_id: id });
   return "posted";
 }
