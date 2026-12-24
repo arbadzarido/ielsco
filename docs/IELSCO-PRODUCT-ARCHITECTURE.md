@@ -44,8 +44,8 @@ Sidebar structure (2026-11-05, from `components/dashboard/nav.ts`). Exactly:
 | Events | NavGroup | **Circle** (`/dashboard/circle`, official C logo icon), **IELSco Events** (`/dashboard/events/ielsco`), **Other Events** (`/dashboard/connect/rooms`) |
 | Admin pages | NavItem | staff only |
 
-- **People** includes, through one in-page link row (`components/connect/PeopleTabs.tsx`): Discover, Connections,
-  Intro requests and **My Elco-Pass** (`/dashboard/passport`, plus the Social profile editor, Elco link and My Learning).
+- **People** includes, through the section tabs at the top of the page (`components/dashboard/WorkspaceTabs.tsx`): Discover, Connections,
+  Requests, Inbox and **My Elco-Pass** (`/dashboard/connect/passport`, linked to `/dashboard/passport`, plus the Social profile editor, Elco link and My Learning).
 - **Circle** is the ongoing IELS Circle English speaking community (recurring sessions, Speaking Club for Elco Starter/Pro,
   member stories, current cohort agenda) and has its own sidebar item. The 2025 "IELS Circle" event is historical only.
 - **IELSco Events** = official one-time events plus IELSco Talks (`components/events/IelscoEventsSections.tsx`, with a

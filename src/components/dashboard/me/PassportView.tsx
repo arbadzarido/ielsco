@@ -6,7 +6,6 @@ import type { DashboardCtx } from "../DashboardPage";
 import { ErrorState, LoadingState } from "../PageStates";
 import { useMyRecords } from "../useMyRecords";
 import { ElcoProgressCard } from "./ElcoProgressCard";
-import { PeopleTabs } from "@/components/connect/PeopleTabs";
 import { RecruitmentJourney } from "@/components/careers/RecruitmentJourney";
 import { RECRUITMENT_JOURNEY_VISIBLE } from "@/lib/careers/visibility";
 import { PassportCover } from "./passport/PassportCover";
@@ -52,7 +51,6 @@ export function PassportView({ user, profile }: DashboardCtx) {
 
   return (
     <div className="iels-page space-y-8">
-      <PeopleTabs />
       {RECRUITMENT_JOURNEY_VISIBLE && <RecruitmentJourney />}
       <PassportCover name={profile.display_name || "Member"} />
       <PassportBook pages={[
