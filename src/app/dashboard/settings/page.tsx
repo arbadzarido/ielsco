@@ -13,6 +13,7 @@ import { PageHeader } from "@/components/dashboard/PageStates";
 import { btnPrimary, btnSecondary, cardGloss, focusRing, inputClass, labelClass } from "@/components/dashboard/ui";
 import { LanguageSelect } from "@/components/i18n/LanguageSelect";
 import { ConnectedApps } from "@/components/dashboard/settings/ConnectedApps";
+import { DiscordConnection } from "@/components/dashboard/settings/DiscordConnection";
 import { ELCO_ENABLED } from "@/lib/elco";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
@@ -250,6 +251,8 @@ function SettingsView({ user, supabase }: { user: User; supabase: SupabaseClient
         </Section>
 
         {ELCO_ENABLED && <ConnectedApps supabase={supabase} />}
+
+        <DiscordConnection />
 
         <section className={cn(cardGloss, "flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between md:p-8")}>
           <div>

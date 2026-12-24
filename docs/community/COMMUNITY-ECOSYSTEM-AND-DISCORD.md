@@ -197,11 +197,20 @@ Server: IELS Circle | SEA English Community (id 1367074800387752006), about 505 
 - #start-here: the April message (Insider for 25k/month, Friday 20:00 speaking club, links to archived channels) was edited to the new guide: IELSco is home base (ielsco.com/dashboard/community), Discord is for voice, get-started steps, channel map. No session time is promised.
 - #rules: two references to channels that don't exist (#english-questions, #iels-911) were replaced with plain instructions (report through Discord's Report Message or a moderator DM).
 
+### 24 Dec 2026 night: Mayar removed, Elco AI bot (D4, D6)
+
+- Mayar removed from the server, and the Insider [Premium], Visionary and Explorer roles deleted (Founder's call: nobody has paid through Mayar for a long time). Nothing inside Mayar itself was changed.
+- Message A posted in #announcement. B and C are scheduled for 27 Dec, 19:00 WIB.
+- Discord application **Elco AI** (id 1585685969820983389): private bot (only the owner can install it), guild install only, invited with Manage Roles only. OAuth redirect: https://www.ielsco.com/api/discord/oauth/callback.
+- Code (PR #158): HTTP interactions endpoint with Ed25519 verification; commands /ask, /fix, /link, /sync, /circle and /help; a playful, sarcastic teen persona on Gemini that stays kind and safe for minors; account linking from Settings (identify scope only); role sync of Verified Member, Mentor, Programme Ambassador, Opportunity Contributor, Alumni and IELSco Member; a nightly cron at 01:30 WIB.
+- Tables `discord_links` and `discord_sync_log` are applied in Supabase. Both have RLS on and no grants.
+- Elco's bot role must sit below every staff role so that it can only manage the roles it mirrors.
+
 ### Still open
 
 - **D3 messages:** A is posted at the time the Founder picks; B and C two to three days later; D only after D2 has a confirmed host (TSK-0271 is blocked on hosts).
 - **Insider role:** 98 members still hold Insider [Premium]. It no longer grants any access. Check Mayar for any active Insider subscription before deciding whether to stop selling it or refund; that is a finance decision, not a Discord one.
 - **Bot permissions:** MEE6, GhostBuddy, Jockie Music and the "Bot" role have Administrator. D6 asks for least privilege; reduce these to the permissions each bot needs.
-- **D6 role sync (Phase 4, §8):** needs a Discord application created by the Founder (Developer Portal → New Application → Bot; invite with only Manage Roles; place its role below every staff role; store the token only in Vercel/Supabase secrets). The linking and sync code is not built yet.
+- **D6 Elco AI bot:** see the 24 Dec night entry below. The Founder still has to add `DISCORD_BOT_TOKEN` and `DISCORD_CLIENT_SECRET` in Vercel. After deploy, set the Interactions Endpoint URL to https://www.ielsco.com/api/discord/interactions and run the discord-sync cron once to register commands.
 - **D7 moderators:** names not chosen yet.
 - **Invite link:** the site's invite (discord.gg/apFxnhvhWr, permanent) targets the private #set-up channel; Discord falls back to onboarding, so it works, but a new invite on #start-here would be cleaner.
