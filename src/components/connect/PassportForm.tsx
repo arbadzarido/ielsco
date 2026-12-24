@@ -4,14 +4,13 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import type { DashboardCtx } from "@/components/dashboard/DashboardPage";
 import { AvatarField } from "@/components/dashboard/profile/AvatarField";
-import { btnLink, btnPrimary, cardGloss, inputClass, labelClass } from "@/components/dashboard/ui";
+import { btnLink, btnPrimary, btnSecondary, cardGloss, inputClass, labelClass } from "@/components/dashboard/ui";
 import { connectApi } from "@/lib/connect/api";
 import { ACTIVITIES, DAYS, ENGLISH_LEVELS, GOALS, LANGUAGES, TIMES, TIMEZONES, TOPICS } from "@/lib/connect/options";
 import type { Passport } from "@/lib/connect/types";
 import { ORIGIN_OPTIONS } from "@/lib/dashboard/options";
 import { track } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
-import { PeopleTabs } from "./PeopleTabs";
 import { Chips, ConnectFrame, LoadGate, useLoad } from "./shared";
 
 export const GUIDELINES = [
@@ -179,8 +178,8 @@ function PassportEditor({ ctx, initial }: { ctx: DashboardCtx; initial: Passport
 export function PassportView(ctx: DashboardCtx) {
   const data = useLoad(() => connectApi.myPassport(ctx.supabase), [ctx.supabase]);
   return (
-    <ConnectFrame title="IELSco Passport" description="Your Connect identity: who you are, the languages you speak and what you'd like to find here.">
-      <PeopleTabs />
+    <ConnectFrame title="IELSco Passport" description="Your Connect identity: who you are, the languages you speak and what you'd like to find here."
+      actions={<Link href="/dashboard/passport" className={btnSecondary}>View my Elco-Pass</Link>}>
       <LoadGate state={data.state} onRetry={data.reload} label="Loading your Passport…" />
       {data.state.s === "ready" && (
         <PassportEditor ctx={ctx} initial={{ ...data.state.data, display_name: data.state.data.display_name || ctx.profile.display_name }} />

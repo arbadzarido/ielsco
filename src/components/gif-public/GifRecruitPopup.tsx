@@ -115,7 +115,7 @@ export function GifRecruitPopup() {
             Take your ideas beyond borders.
           </h2>
           <p id="gif-popup-desc" className="mt-2 text-[14px] leading-relaxed text-[#2F4157]/80 sm:text-[15px]">
-            Eight days, three countries and young changemakers from across Southeast Asia. Bring a project idea for your community and grow it with peers and mentors.
+            Six days, three countries and young changemakers from across Southeast Asia. Bring a project idea for your community and grow it with peers and mentors.
           </p>
           <div className="mt-3 flex flex-col gap-0.5 text-[14px] font-semibold text-[#1A2534] sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3">
             <span>{GIF_PROGRAMME.dates}</span>

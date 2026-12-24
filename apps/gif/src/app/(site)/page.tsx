@@ -64,7 +64,7 @@ export default async function Home() {
             <p className="intro-who">For high school and university students · solo or in teams of 2–3</p>
           </div>
           <dl className="numbers">
-            <div><dt>Days on the road</dt><dd>8</dd></div>
+            <div><dt>Days on the road</dt><dd>6</dd></div>
             <div><dt>Countries</dt><dd>3</dd></div>
             <div><dt>Competition stages</dt><dd>3</dd></div>
             <div><dt>Finalists in Thailand</dt><dd>{COMPETITION.finalists}</dd></div>
