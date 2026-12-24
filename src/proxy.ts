@@ -53,7 +53,9 @@ export async function proxy(request: NextRequest) {
   // Redirect .vercel.app URLs langsung ke main domain
   // ===========================================================================
   // Preview deployments stay reachable on their own URL so changes can be checked before they reach production.
-  if (host.includes('.vercel.app') && process.env.VERCEL_ENV !== 'preview') {
+  // Vercel Cron (and "Run" in the dashboard) calls the deployment's own .vercel.app URL and does not follow redirects,
+  // so cron routes answer there. They are protected by CRON_SECRET.
+  if (host.includes('.vercel.app') && process.env.VERCEL_ENV !== 'preview' && !url.pathname.startsWith('/api/cron/')) {
     url.host     = 'www.ielsco.com'; // the primary host: one redirect, not two (ielsco.com itself redirects to www)
     url.protocol = 'https:';
     url.port     = '';
