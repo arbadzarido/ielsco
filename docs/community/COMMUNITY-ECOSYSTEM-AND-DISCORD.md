@@ -206,11 +206,22 @@ Server: IELS Circle | SEA English Community (id 1367074800387752006), about 505 
 - Tables `discord_links` and `discord_sync_log` are applied in Supabase. Both have RLS on and no grants.
 - Elco's bot role must sit below every staff role so that it can only manage the roles it mirrors.
 
+### 25 Dec 2026: Elco AI goes live, plus its community features
+
+- Live checks: the bot is in the server, the endpoint is verified, 11 slash commands are registered, and 6 mirrored roles were created. `/help` and `/fix` were tested in #bot-command. Fixes: crons now work on the .vercel.app host (#159), and the model moved to gemini-3.5-flash-lite (#160).
+- Features the Founder chose (all five):
+  - **Daily Roast:** an IELTS-style question goes to #general-chat at 19:00 WIB. Members answer with `/roast`, typed or as a voice note, and Elco gives a band vibe, a glow and a fix.
+  - **Speaking Club co-host:** `/topic` gives hosts 3 prompts for the room, and `/recap` turns the session's words into a recap.
+  - **Elco Streak:** `/streak` shows Elco practice stats for members who linked Elco and Discord. A Monday shout-out lists the top 3. `/streak hide` opts out.
+  - **Opportunity drops:** one published opportunity a day in #general-chat, nearest deadline first, each only once, linking back to IELSco.
+  - **/duel:** two members answer the same prompt through a button and modal, and Elco judges.
+- The bot reads no messages. It only sees what members send through its commands, so it needs no Message Content intent.
+
 ### Still open
 
 - **D3 messages:** A is posted at the time the Founder picks; B and C two to three days later; D only after D2 has a confirmed host (TSK-0271 is blocked on hosts).
 - **Insider role:** 98 members still hold Insider [Premium]. It no longer grants any access. Check Mayar for any active Insider subscription before deciding whether to stop selling it or refund; that is a finance decision, not a Discord one.
 - **Bot permissions:** MEE6, GhostBuddy, Jockie Music and the "Bot" role have Administrator. D6 asks for least privilege; reduce these to the permissions each bot needs.
 - **D6 Elco AI bot:** see the 24 Dec night entry below. The Founder still has to add `DISCORD_BOT_TOKEN` and `DISCORD_CLIENT_SECRET` in Vercel. After deploy, set the Interactions Endpoint URL to https://www.ielsco.com/api/discord/interactions and run the discord-sync cron once to register commands.
-- **D7 moderators:** names not chosen yet.
+- **D7 moderators:** the Founder (Arbadza) is the Circle moderator (24 Dec).
 - **Invite link:** the site's invite (discord.gg/apFxnhvhWr, permanent) targets the private #set-up channel; Discord falls back to onboarding, so it works, but a new invite on #start-here would be cleaner.

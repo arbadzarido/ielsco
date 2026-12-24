@@ -55,7 +55,7 @@ export function DiscordConnection() {
         <span className="mt-0.5 text-[#577E90]" aria-hidden="true"><MessageCircle size={22} /></span>
         <div>
           <h2 id="discord-title" className="text-xl font-bold">IELS Circle Discord</h2>
-          <p className="mt-1 text-base text-[#2F4157]/65">Link Discord so Elco AI can give you your community roles (Verified Member, Mentor, Ambassador, Alumni) in the voice server. Paid plans never change Discord roles.</p>
+          <p className="mt-1 text-base text-[#2F4157]/65">Link Discord so Elco AI can give you your community roles (Verified Member, Mentor, Ambassador, Alumni) in the voice server. Paid plans never change Discord roles. If Elco is connected too, you can appear in Elco's weekly practice shout-out (turn it off with /streak hide).</p>
         </div>
       </div>
       {link ? (
