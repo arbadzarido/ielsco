@@ -31,7 +31,7 @@ export function fallbackLine(): string {
 export async function elcoReply(userMessage: string, displayName?: string): Promise<string> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return fallbackLine();
-  const model = process.env.DISCORD_AI_MODEL || "gemini-2.5-flash";
+  const model = process.env.DISCORD_AI_MODEL || "gemini-3.5-flash-lite";
   try {
     const genAI = new GoogleGenerativeAI(key);
     const m = genAI.getGenerativeModel({ model, systemInstruction: ELCO_SYSTEM, generationConfig: { temperature: 0.9, maxOutputTokens: 400 } });
