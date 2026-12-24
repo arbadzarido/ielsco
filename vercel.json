@@ -7,6 +7,10 @@
     {
       "path": "/api/cron/os-search",
       "schedule": "0 19 * * *"
+    },
+    {
+      "path": "/api/cron/discord-sync",
+      "schedule": "30 18 * * *"
     }
   ],
   "ignoreCommand": "git log -1 --pretty=%B | grep -qi 'force-build' && exit 1; git diff --quiet \"${VERCEL_GIT_PREVIOUS_SHA:-HEAD^}\" HEAD -- . ':(exclude)apps/gif' ':(exclude)docs' ':(exclude)supabase' ':(exclude,glob)**/*.md'"
