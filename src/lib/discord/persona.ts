@@ -23,24 +23,40 @@ const FALLBACKS = [
   "Error 404: big brain not found. Ask me again in a bit, bestie.",
 ];
 
+export function isFallback(text: string): boolean {
+  return FALLBACKS.includes(text);
+}
+
 export function fallbackLine(): string {
   return FALLBACKS[Math.floor(Math.random() * FALLBACKS.length)];
 }
 
-/** One reply in Elco's voice. Never throws: falls back to a canned line. */
-export async function elcoReply(userMessage: string, displayName?: string): Promise<string> {
+export type Audio = { mimeType: string; data: string };
+
+/** One reply in Elco's voice. Never throws: falls back to a canned line. Optional audio (a voice note) goes along as
+ *  inline data, which Gemini can listen to. */
+export async function elcoGenerate(prompt: string, opts: { audio?: Audio; maxTokens?: number; temperature?: number } = {}): Promise<string> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return fallbackLine();
   const model = process.env.DISCORD_AI_MODEL || "gemini-3.5-flash-lite";
   try {
     const genAI = new GoogleGenerativeAI(key);
-    const m = genAI.getGenerativeModel({ model, systemInstruction: ELCO_SYSTEM, generationConfig: { temperature: 0.9, maxOutputTokens: 400 } });
-    const who = displayName ? `Message from ${displayName.slice(0, 40)}:` : "Message:";
-    const res = await m.generateContent(`${who}\n${userMessage.slice(0, 1500)}`);
+    const m = genAI.getGenerativeModel({
+      model,
+      systemInstruction: ELCO_SYSTEM,
+      generationConfig: { temperature: opts.temperature ?? 0.9, maxOutputTokens: opts.maxTokens ?? 500 },
+    });
+    const parts = opts.audio ? [{ inlineData: opts.audio }, { text: prompt.slice(0, 4000) }] : [{ text: prompt.slice(0, 4000) }];
+    const res = await m.generateContent(parts);
     const text = res.response.text().trim();
     return text ? text.slice(0, 1900) : fallbackLine();
   } catch (e) {
-    console.error("[discord] elcoReply", e instanceof Error ? e.message : String(e));
+    console.error("[discord] elcoGenerate", e instanceof Error ? e.message : String(e));
     return fallbackLine();
   }
+}
+
+export async function elcoReply(userMessage: string, displayName?: string): Promise<string> {
+  const who = displayName ? `Message from ${displayName.slice(0, 40)}:` : "Message:";
+  return elcoGenerate(`${who}\n${userMessage.slice(0, 1500)}`, { maxTokens: 400 });
 }
