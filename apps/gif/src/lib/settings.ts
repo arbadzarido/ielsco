@@ -174,9 +174,8 @@ export const DEFAULT_SETTINGS: Settings = {
   instagram: { ielsco: "https://www.instagram.com/iels.co", elco: "https://www.instagram.com/elco.ai", recruitment_post: null },
   universities: [
     { name: "National University of Singapore (NUS)", country: "Singapore", status: "planned" },
-    // Kuala Lumpur with Universiti Malaya and UTM's Kuala Lumpur campus (GIF-DEC-002, 23 Dec 2026).
+    // UTM Kuala Lumpur removed by the founder on 25 Dec 2026 (it was added under GIF-DEC-002).
     { name: "Universiti Malaya", country: "Malaysia", status: "planned" },
-    { name: "UTM Kuala Lumpur", country: "Malaysia", status: "planned" },
     { name: "Prince of Songkla University", country: "Thailand", status: "planned" },
   ],
   contact: { email: "hello@ielsco.com", whatsapp: "+62 882-9725-3491" },

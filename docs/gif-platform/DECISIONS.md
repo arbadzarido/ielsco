@@ -32,7 +32,7 @@ Implemented in `apps/gif` (settings defaults in `src/lib/settings.ts`, editable 
 | Decision | What was decided | Where it is applied |
 |---|---|---|
 | GIF-DEC-001 | Deposit stays USD 300 / IDR 5,000,000 | `prices.self_funded_deposit` (no change) |
-| GIF-DEC-002 | Malaysia: Kuala Lumpur, approaching Universiti Malaya and UTM Kuala Lumpur | `universities` default, FAQ, Terms §1. The UTM photo shows Skudai (Johor), so UTM Kuala Lumpur has no photo |
+| GIF-DEC-002 | Malaysia: Kuala Lumpur, approaching Universiti Malaya and UTM Kuala Lumpur | `universities` default, FAQ, Terms §1. **UTM removed by the founder on 25 Dec 2026**; Universiti Malaya stays |
 | GIF-DEC-007 | Minimum age 15; minors room by gender and age band, curfew, never alone with an adult, safeguarding lead | Code of Conduct, Parental Consent |
 | GIF-DEC-008 | Insurance: group policy for Indonesians, own policy for others; minimum cover with the insurer | Travel terms, FAQ, /program |
 | GIF-DEC-015 | Hostel or dorm-style rooms, 4–6 per room | FAQ, /program |
