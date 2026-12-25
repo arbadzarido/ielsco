@@ -31,3 +31,11 @@ test("GIF pages are their own canonical and the sitemap lists no redirecting pag
   assert.match(readFileSync("apps/gif/src/app/layout.tsx", "utf8"), /canonical: "\.\/"/);
   assert.doesNotMatch(readFileSync("apps/gif/src/app/sitemap.ts", "utf8"), /"\/apply"/);
 });
+
+test("ai.ielsco.com, and only that host, redirects to Elco", () => {
+  const line = readFileSync("next.config.ts", "utf8").split(/\r?\n/).find((l) => l.includes("https://www.elcoai.com/:path*"));
+  assert.match(line, /permanent: true/);
+  const host = new RegExp(JSON.parse(`"${line.match(/value: "([^"]+)"/)[1]}"`));
+  assert.match("ai.ielsco.com", host);
+  for (const h of ["ielsco.com", "www.ielsco.com", "circle.ielsco.com", "os.ielsco.com", "xai.ielsco.com"]) assert.doesNotMatch(h, host);
+});
