@@ -198,7 +198,7 @@ export const GIF_2026_VOICES: Testimonial[] = [
     quote: "It's really great, you know. I met new friends and learned about new things, like project ideation, and a lot more." },
   { ...VOICE, name: "Muhammad Haidar Naufal Al Amien", role: "SMA Islam Sabilillah Malang", photo: "/photos/voices/al.jpg",
     quote: "I like how they introduced the program to us. The materials were really beneficial, and I like that they want us to have an international impact." },
-  { ...VOICE, name: "Xaviera Valentina", role: "Satya Wacana Christian University", photo: "/photos/voices/xaviera.jpg",
+  { ...VOICE, name: "Xaviera Valentina Tandianto", role: "Satya Wacana Christian University", photo: "/photos/voices/xaviera.jpg",
     quote: "I got a lot of new friends. Awesome, awesome people." },
 ];
 
