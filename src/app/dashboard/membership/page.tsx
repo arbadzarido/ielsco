@@ -11,7 +11,7 @@ import { BuddyMatching, CommunityLinks, ElcoBenefitCard, FeedbackRequests, Membe
 import { useMembership } from "@/components/dashboard/membership/useMembership";
 import { useElcoState } from "@/lib/elco-state";
 import { ELCO_LINK_URL, ELCO_PLANS, ELCO_PRICING_URL, HOW_BENEFITS_REACH_IELSCO } from "@/data/membership";
-import { tutorRequestUrl, TUTOR_PRICE_LABEL } from "@/components/tutoring/links";
+import { ONE_SUMMARY } from "@/components/courses/products";
 import { cn } from "@/lib/utils";
 import { idr } from "@/lib/format";
 
@@ -118,9 +118,9 @@ function MembershipView({ supabase, user }: DashboardCtx) {
       <section className={cn(card, "flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between")} data-testid="membership-tutoring">
         <div>
           <p className="text-lg font-bold text-[#1A2534]">Want a person to work with you?</p>
-          <p className="text-base text-[#2F4157]/75">Private tutoring is separate from Elco plans: {TUTOR_PRICE_LABEL}, requested per session.</p>
+          <p className="text-base text-[#2F4157]/75">Elcourse One is separate from Elco plans: {ONE_SUMMARY}.</p>
         </div>
-        <a href={tutorRequestUrl()} target="_blank" rel="noopener noreferrer" className={cn(btnSecondary, "shrink-0")}>Request a private tutor <ArrowUpRight size={15} aria-hidden="true" /></a>
+        <Link href="/dashboard/courses" className={cn(btnSecondary, "shrink-0")}>See Elcourse One</Link>
       </section>
 
       {orders.length > 0 && (

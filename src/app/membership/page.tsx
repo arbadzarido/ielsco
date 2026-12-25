@@ -8,7 +8,6 @@ import { body, btnPrimary, btnSecondary, card, container, eyebrow, h1, h2, h3, l
 import { cn } from "@/lib/utils";
 import { pageMetadata } from "@/lib/seo";
 import { elcoHref } from "@/lib/elco";
-import { tutorRequestUrl } from "@/components/tutoring/links";
 import { COMPARISON, ELCO_LINK_URL, ELCO_PLANS, ELCO_PRICING_URL, FREE_FEATURES, HOW_BENEFITS_REACH_IELSCO, MEMBERSHIP_FAQ, NOT_INCLUDED } from "@/data/membership";
 
 export const metadata: Metadata = pageMetadata({
@@ -148,7 +147,7 @@ export default function MembershipPage() {
           </ul>
           <div className="mt-8 flex flex-wrap gap-x-6 gap-y-3">
             <a href={elcoHref("membership")} target="_blank" rel="noopener noreferrer" className={textLink}>Access Elco AI <ArrowUpRight size={16} aria-hidden="true" /></a>
-            <a href={tutorRequestUrl()} target="_blank" rel="noopener noreferrer" className={textLink}>Request a private tutor (Rp90,000 per session) <ArrowUpRight size={16} aria-hidden="true" /></a>
+            <Link href="/products/courses" className={textLink}>Elcourse: Live English Classes (A1–C1) <ArrowRight size={16} aria-hidden="true" /></Link>
             <a href="https://circle.ielsco.com" target="_blank" rel="noopener noreferrer" className={textLink}>IELS Circle English learning community <ArrowUpRight size={16} aria-hidden="true" /></a>
           </div>
         </div>

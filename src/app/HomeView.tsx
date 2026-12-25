@@ -18,7 +18,7 @@ import { ELCO_MASCOT, elcoHref } from "@/lib/elco";
 import ElcoCharacter from "@/components/brand/ElcoCharacter";
 import { CircleCIcon } from "@/components/brand/CircleCIcon";
 import StoryAuthorLine from "@/components/stories/StoryAuthorLine";
-import { TUTOR_PRICE_LABEL, tutorRequestUrl } from "@/components/tutoring/links";
+import { ONE_SUMMARY } from "@/components/courses/products";
 import { ELCO_PLANS } from "@/data/membership";
 import { Photo } from "@/components/site/Photo";
 import { LandingOpportunities } from "@/components/opportunities/LandingOpportunities";
@@ -83,7 +83,7 @@ function Hero() {
 
 const STEPS = [
   { icon: Compass, n: "01", title: "Find", text: "A checked list of scholarships, fellowships and programs, plus jobs abroad shared with official recruitment partners.", href: "/opportunities", cta: "Browse opportunities" },
-  { icon: FileText, n: "02", title: "Prepare", text: "Free guides for CVs, essays and interviews, English learning and test preparation with Elco AI, and a private tutor when you want a person.", href: "/products/resources", cta: "Free resources" },
+  { icon: FileText, n: "02", title: "Prepare", text: "Free guides for CVs, essays and interviews, English learning and test preparation with Elco AI, and live classes with a tutor in Elcourse.", href: "/products/resources", cta: "Free resources" },
   { icon: Users, n: "03", title: "Go together", text: "Practise English speaking every week in IELS Circle, meet members with the same goal, and read how members did it.", href: "/circle", cta: "Meet the Circle" },
 ];
 
@@ -300,8 +300,8 @@ function Opportunities() {
   );
 }
 
-// Learning: Elco AI is the primary place to learn English (courses, practice, test prep); IELSco adds private human
-// tutoring, requested per session. No enrolment or subscription flow here.
+// Learning: Elco AI is the primary place to learn English (courses, practice, test prep); Elcourse adds live classes
+// and one-to-one sessions (Elcourse One).
 function Learning() {
   return (
     <section className={cn(section, "border-t border-[#E6E9EE]")} aria-labelledby="learning-heading" data-testid="landing-learning">
@@ -309,19 +309,18 @@ function Learning() {
         <Image src={ELCO_MASCOT} alt="" width={160} height={157} className="mx-auto h-[140px] w-auto lg:h-[160px]" />
         <div>
           <p className={eyebrow}>English learning · Elco AI</p>
-          <h2 id="learning-heading" className={cn(h2, "mt-3")}>Learn English with Elco AI. Add a private tutor when you want a person.</h2>
+          <h2 id="learning-heading" className={cn(h2, "mt-3")}>Learn English with Elco AI. Join live classes when you want a tutor.</h2>
           <p className={cn(lead, "mt-4 max-w-[680px]")}>
             Elco AI is IELSco&apos;s integrated English learning platform: lessons, speaking and writing practice, English games and
-            TOEFL ITP, IELTS and TOEIC preparation (SAT English is coming soon). When you want one-to-one help, IELSco adds a private human tutor for{" "}
-            {TUTOR_PRICE_LABEL}, requested one session at a time.
+            TOEFL ITP, IELTS and TOEIC preparation (SAT English is coming soon). When you want one-to-one help, Elcourse One gives you {ONE_SUMMARY}.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
             <a href={elcoHref("landing")} target="_blank" rel="noopener noreferrer" className={btnPrimary} data-testid="landing-elco-cta">
               Access Elco AI <ArrowUpRight size={18} aria-hidden="true" />
             </a>
-            <a href={tutorRequestUrl()} target="_blank" rel="noopener noreferrer" className={btnSecondary} data-testid="landing-tutor-cta">
-              Request a private tutor <ArrowUpRight size={18} aria-hidden="true" />
-            </a>
+            <Link href="/products/courses" className={btnSecondary} data-testid="landing-tutor-cta">
+              See Elcourse <ArrowRight size={18} aria-hidden="true" />
+            </Link>
           </div>
           <p className="mt-4 text-[14px] text-[#2F4157]/60">
             Elco AI is developed and operated by PT Elco Edukasi Berkah Indonesia, IELSco&apos;s learning technology partner.{" "}

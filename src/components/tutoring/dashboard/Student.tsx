@@ -43,8 +43,8 @@ export function StudentWorkspace({ supabase, userName }: { supabase: SupabaseCli
   if (!e) {
     return (
       <>
-        <PageHeader title="Private Tutoring" description="Your learning workspace for sessions with your mentor." />
-        <EmptyState title="No tutoring package yet" body="After your package is confirmed and your first payment is verified, your workspace opens here." action={<Link href="/products/courses" className={btnPrimary}>See packages</Link>} />
+        <PageHeader title="Elcourse One" description="Your learning workspace for private sessions with your mentor." />
+        <EmptyState title="No private sessions yet" body="After your package is confirmed and your first payment is verified, your workspace opens here." action={<Link href="/products/courses" className={btnPrimary}>See packages</Link>} />
         <p className="mt-4 text-center text-base text-[#2F4157]/70">Already paid? <a className="font-semibold underline" href={generalRequestUrl()} target="_blank" rel="noopener noreferrer">Message the team on WhatsApp</a>.</p>
       </>
     );

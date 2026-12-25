@@ -40,7 +40,7 @@ test("Quick Match status is stated honestly", () => {
   assert.equal(quickMatchStatus(null), null);
 });
 
-test("membership, tests and tutoring answers match the product (no separate IELSco membership, Elco tests, Rp90,000 tutor)", () => {
+test("membership, tests and tutoring answers match the product (no separate IELSco membership, Elco tests, Elcourse One tutor)", () => {
   const by = (id) => HELP_TOPICS.find((t) => t.id === id);
   assert.match(by("membership").a, /no separate IELSco membership/i);
   assert.match(by("membership").a, /12 IELS Circle Speaking Club sessions/);
@@ -48,7 +48,8 @@ test("membership, tests and tutoring answers match the product (no separate IELS
   assert.match(by("tests").a, /TOEFL ITP, IELTS and TOEIC/);
   assert.match(by("tests").a, /SAT English is coming soon/);
   assert.doesNotMatch(HELP_TOPICS.map((t) => t.a).join(" "), /tofly|EL-Passport|Copilot/i);
-  assert.match(by("tutor").a, /Rp90,000 per session/);
+  assert.match(by("tutor").a, /Elcourse One: 4 private 1-on-1 sessions and 8 group classes a month for Rp549,000/);
+  assert.doesNotMatch(HELP_TOPICS.map((t) => t.a).join(" "), /Rp90,000/, "the single tutor session was retired on 25 Dec 2026");
   assert.equal(topicsFor("/dashboard/membership", "home")[0].id, "membership");
   assert.equal(searchTopics("toefl")[0].id, "tests");
 });

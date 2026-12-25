@@ -64,7 +64,7 @@ export const COMPARISON: { feature: string; free: string | boolean; starter: str
 export const NOT_INCLUDED = [
   "IELSco does not sell a membership of its own. Benefits come only from an active Elco Starter or Pro subscription.",
   "Benefits reach your IELSco account only after you link your Elco account. We never match accounts by email.",
-  "Private tutoring is separate from an Elco plan: Rp90,000 per session, or a tutoring package that includes one month of Elco AI.",
+  "Elcourse, IELSco's live English classes, is separate from an Elco plan and paid month by month.",
   "We don't guarantee scholarships, admissions, jobs, visas or selection into any program. We help you find opportunities and prepare strong applications; the decision is always the program's.",
 ];
 
@@ -83,5 +83,5 @@ export const MEMBERSHIP_FAQ: { q: string; a: string }[] = [
   { q: "I don't have an Elco plan. Do I lose anything?", a: "No. The opportunity board, open IELS Circle sessions, free resources and public events stay free on a free IELSco account." },
   { q: "What if I cancel or get a refund on Elco?", a: "The benefits follow your Elco subscription. When it ends or is refunded, the paid benefits on IELSco end with it." },
   { q: "Is IELS Circle still free?", a: "Yes. The open weekly Circle sessions stay available with a free account. Starter and Pro add the speaking club sessions described above." },
-  { q: "Can I get a private tutor?", a: "Yes. Private human tutoring is available at Rp90,000 per session, requested per session on WhatsApp. It is separate from Elco plans." },
+  { q: "Can I get a private tutor?", a: "Yes, with Elcourse One: 4 private 1-on-1 sessions and 8 group classes a month, Rp549,000 a month. It is separate from Elco plans." },
 ];
