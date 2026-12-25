@@ -7,16 +7,22 @@ import Footer from "@/components/footer";
 import { InquiryForm } from "@/components/site/InquiryForm";
 import { Faq } from "@/components/site/Faq";
 import { PhotoCarousel, type CarouselPhoto } from "@/components/careers/PhotoCarousel";
+import { CareersClosed } from "@/components/careers/CareersClosed";
 import { RoleExplorer } from "@/components/careers/RoleExplorer";
 import { body, btnPrimary, btnSecondary, card, container, eyebrow, h1, h2, h3, lead, pill, section, siteRoot, textLink } from "@/components/site/ui";
 import { cn } from "@/lib/utils";
 import { pageMetadata } from "@/lib/seo";
+import { CAREERS_PUBLIC } from "@/lib/careers/visibility";
 import { LEADS, ROLE_COUNT, divisions, divisionsLedBy, type LeadKey } from "@/data/careers/divisions";
 import { APPLY_PATH, CAMPAIGN_TASKS, RECRUITMENT, campaignTaskLink, recruitmentPhase } from "@/data/careers/recruitment";
 
-export const metadata: Metadata = pageMetadata({
+export const metadata: Metadata = CAREERS_PUBLIC ? pageMetadata({
   title: "Careers at IELSco & Elco AI: Open Recruitment 2027",
   description: `Join the team behind IELSco and Elco AI: ${ROLE_COUNT} roles in 7 divisions, fully remote, for 1st to 3rd-year university students. Applications open 9–29 November 2026.`,
+  path: "/careers",
+}) : pageMetadata({
+  title: "Careers at IELSco & Elco AI: recruitment closed",
+  description: "Recruitment for the 2027 IELSco and Elco AI team is closed. See how our remote student team works and where we announce the next intake.",
   path: "/careers",
 });
 
@@ -104,6 +110,7 @@ function SocialLinks({ org, className }: { org: "ielsco" | "elco"; className?: s
 }
 
 export default function CareersPage() {
+  if (!CAREERS_PUBLIC) return <CareersClosed />;
   const phase = recruitmentPhase();
   const open = phase === "open";
   const applyHref = open ? APPLY_PATH : "#apply";

@@ -27,7 +27,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...jobs.map((o) => ({ url: `${SITE_URL}/opportunities/professional/${o.slug}`, lastModified: new Date(o.updated_at) })),
     ...eventsData.map((e) => ({ url: `${SITE_URL}/events/${generateSlug(e.title)}` })),
     // Hidden Careers pages redirect to the home page, so they are listed only while recruitment is public.
-    ...(CAREERS_PUBLIC ? ["", ...divisions.map((d) => `/${d.slug}`)].map((p) => ({ url: `${SITE_URL}/careers${p}` })) : []),
+    ...["", ...(CAREERS_PUBLIC ? divisions.map((d) => `/${d.slug}`) : [])].map((p) => ({ url: `${SITE_URL}/careers${p}` })),
     { url: `${SITE_URL}${IELSCO_STORIES_PATH.en}` },
     { url: `${SITE_URL}${IELSCO_STORIES_PATH.id}` },
     ...ielscoStories.map((s) => {
