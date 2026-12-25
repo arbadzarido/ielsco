@@ -192,7 +192,7 @@ export const GIF_2026_VOICES: Testimonial[] = [
     quote: "It's a very good program to bond and build a network. It's a very unique experience, actually. We got the opportunity to study in the NUS environment, and that was really great." },
   { ...VOICE, name: "Denver Wijaya", role: "SMA Wardaya", photo: "/photos/voices/denver.jpg",
     quote: "What I liked the most was visiting NUS, and there's a lot of food here! It's fun, and it's quite challenging. You have to present your idea and a social problem." },
-  { ...VOICE, name: "Osmar Zaidan", role: "GIF 2026 delegate", photo: "/photos/voices/osmar.jpg",
+  { ...VOICE, name: "Muhammad Osmar Zaidan Al Wafi", role: "Universitas Lambung Mangkurat", photo: "/photos/voices/osmar.jpg",
     quote: "I think it's very good, because we got to learn at the National University of Singapore and meet NUS graduates. We talked about how to create a project and how to sustain it." },
   { ...VOICE, name: "Agha Mahya Dayuga", role: "Pesantren Teknologi Majapahit", photo: "/photos/voices/agha.jpg",
     quote: "It's really great, you know. I met new friends and learned about new things, like project ideation, and a lot more." },
