@@ -161,13 +161,14 @@ export default async function Home() {
             <h2>GIF 2026, Singapore.</h2>
             <dl className="prev-stats"><div><dt>Delegates</dt><dd>12</dd></div><div><dt>Teams</dt><dd>4</dd></div><div><dt>Days</dt><dd>4</dd></div></dl>
             <p className="muted">17–20 November 2026: project incubation on the NUS campus and evenings in the city.</p>
+            <p className="grand-line"><span>Grand Award</span><b>Muhammad Rayyan Alvaro</b>SMA Cahaya Rancamaya</p>
+            <div className="prev-voices"><Testimonials items={testimonials} limit={2} stacked /></div>
             <Link className="btn btn-secondary arrow" href="/previous-gif">See GIF 2026 </Link>
-            <div className="prev-voices"><Testimonials items={testimonials} /></div>
           </div>
           <div className="mosaic">
             <figure className="m1"><Image src={PHOTOS.classroom.src} alt={PHOTOS.classroom.alt} fill sizes="(min-width: 1000px) 24vw, 50vw" /></figure>
             <figure className="m2"><Image src={PHOTOS.museumGroup.src} alt={PHOTOS.museumGroup.alt} fill sizes="(min-width: 1000px) 30vw, 60vw" /></figure>
-            <figure className="m3"><Image src={PHOTOS.awarding.src} alt={PHOTOS.awarding.alt} fill sizes="(min-width: 1000px) 18vw, 40vw" style={{ objectPosition: "50% 78%" }} /></figure>
+            <figure className="m3"><Image src={PHOTOS.grandAward.src} alt={PHOTOS.grandAward.alt} fill sizes="(min-width: 1000px) 18vw, 40vw" style={{ objectPosition: "50% 30%" }} /></figure>
             <span className="mosaic-shape" aria-hidden="true" />
           </div>
         </div>

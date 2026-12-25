@@ -151,7 +151,7 @@ export async function run({ base, mt, env, db: dbc }) {
       check("hidden pathway pages still work but are noindex", (await (async () => { const pg = await newPage(); await pg.goto("/fully-funded"); return pg.locator("meta[name=robots]").getAttribute("content"); })())?.includes("noindex"));
       check("home marks universities as planned", text.includes("Planned engagement") && !/Confirmed partner/i.test(text));
       check("home: mentor section hidden with the Mentoring pathway, no invented names", !text.includes("Mentor profile coming soon") && !/Mentor:/.test(text));
-      check("home has no fabricated testimonials", text.includes("Delegate stories from GIF 2026 will appear here"));
+      check("home shows real delegate voices and the Grand Award", text.includes("It's a very good program to bond") && text.includes("Muhammad Rayyan Alvaro") && !text.includes("awaiting quote"));
       const css = await page.evaluate(() => [...document.styleSheets].flatMap((s) => { try { return [...s.cssRules].map((r) => r.cssText); } catch { return []; } }).join(" "));
       check("no yellow in CSS palette", !css.toLowerCase().includes("f9e15b") && !css.includes("rgb(249, 225, 91)"));
       check("new GIF palette: sky #5BC2E7 and the #3E9396 → #102129 gradient; no amber, nightfall or maroon", /91, 194, 231|5bc2e7/i.test(css) && /62, 147, 150|3e9396/i.test(css) && /16, 33, 41|102129/i.test(css) && !/b8862e|184, 134, 46|e0b865|224, 184, 101|914d4d|145, 77, 77/i.test(css));

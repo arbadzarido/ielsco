@@ -739,3 +739,26 @@ img[src*="places"], img[src*="photos"], .bw img { filter: grayscale(1) contrast(
 @keyframes elco-float { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-6px) rotate(-1.5deg); } }
 @keyframes elco-hop { 0% { transform: translateY(0); } 35% { transform: translateY(-14px) rotate(4deg); } 70% { transform: translateY(0) scale(1.03, 0.96); } 100% { transform: none; } }
 @keyframes elco-in { from { opacity: 0; transform: translateY(20px) scale(0.94); } to { opacity: 1; transform: none; } }
+
+/* GIF 2026: Grand Award announcement and delegate voices */
+.grand { display: grid; gap: 28px; align-items: center; }
+.grand-solo img { aspect-ratio: 4 / 5; object-fit: cover; }
+.grand-copy h2 { margin-bottom: 14px; }
+.grand-copy .lead b { color: var(--deep); }
+.grand-group { margin-top: 26px; }
+.grand-group img { height: auto; }
+.voices { display: grid; gap: 16px; }
+.voice { margin: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 20px; background: var(--white); border: 1px solid var(--hairline); border-radius: var(--radius-card); padding: 24px; }
+.voice blockquote { margin: 0; font-size: 17px; line-height: 1.55; color: var(--deep); }
+.voice figcaption { display: flex; align-items: center; gap: 12px; font-size: 14px; line-height: 1.35; color: var(--muted); }
+.voice figcaption img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+.voice figcaption b { display: block; color: var(--deep); font-size: 15px; }
+.voices.stacked .voice { padding: 18px 20px; gap: 14px; }
+.voices.stacked .voice blockquote { font-size: 15px; }
+.grand-line { margin: 18px 0 0; font-size: 15px; color: var(--muted); }
+.grand-line span { display: block; font-size: 13px; font-weight: 700; color: var(--teal); }
+.grand-line b { display: block; font-family: var(--heading); font-size: 20px; color: var(--deep); }
+.prev-voices { margin-bottom: 22px; }
+@media (min-width: 720px) { .voices:not(.stacked) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 900px) { .grand { grid-template-columns: 5fr 7fr; gap: 48px; } }
+@media (min-width: 1000px) { .voices:not(.stacked) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
