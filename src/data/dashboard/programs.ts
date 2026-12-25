@@ -25,6 +25,8 @@ export interface Program {
   image: string;
   /** "contain" = artwork on a tinted background (Elco); photos fill the cover. */
   imageFit?: "contain";
+  /** CSS object-position for tall photos, so faces stay in the crop. */
+  imagePosition?: string;
 }
 
 // Step Up Cohort 1 early bird: 15% off until 24 January 2027, 23:59 WIB.
@@ -43,6 +45,7 @@ export const PROGRAMS: Program[] = [
   {
     id: "gif",
     image: "/images/gif/nus-sign.jpg",
+    imagePosition: "50% 62%",
     name: `Global Impact Fellowship (GIF) ${GIF_PROGRAMME.edition}`,
     status: `${GIF_PROGRAMME.dates} · Registration open`,
     summary: "A six-day youth programme through Singapore, Malaysia and Thailand. Build a social-impact project and compete for a USD 5,000 total prize pool.",

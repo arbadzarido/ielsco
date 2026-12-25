@@ -14,7 +14,7 @@ export function ProgramCover({ program, sizes, className }: { program: Program; 
   const art = program.imageFit === "contain";
   return (
     <span className={cn("relative block overflow-hidden", art ? "bg-[#DCEAF1]" : "bg-[#EAEFF5]", className)}>
-      <Image src={program.image} alt="" fill sizes={sizes} className={art ? "object-contain px-6 pt-6" : "object-cover"} />
+      <Image src={program.image} alt="" fill sizes={sizes} style={{ objectPosition: program.imagePosition }} className={art ? "object-contain px-6 pt-6" : "object-cover"} />
     </span>
   );
 }
