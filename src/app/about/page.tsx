@@ -214,6 +214,7 @@ export default function About() {
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">
             <Link href="/partners" className={btnPrimary}>Partner with IELS</Link>
+            <Link href="/careers" className={btnSecondary}>Careers at IELS</Link>
             <a href="mailto:hello@ielsco.com" className={btnSecondary}>hello@ielsco.com</a>
           </div>
         </div>

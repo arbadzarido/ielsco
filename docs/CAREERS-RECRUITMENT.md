@@ -1,5 +1,8 @@
 # Careers: Open Recruitment 2027
 
+> **Since 26 Dec 2026** `/careers` shows a "recruitment is closed" page (`CareersClosed.tsx`) and is back in the footer,
+> About and the sitemap; `/careers/*` redirects to it. Everything else below still applies.
+>
 > **Hidden since 17 Dec 2026.** The recruitment is finished and candidates follow their result in Elco-Pass
 > (`/dashboard/passport`, `RecruitmentJourney`). `src/lib/careers/visibility.ts` (`CAREERS_PUBLIC = false`) makes the
 > proxy redirect `/careers`, `/careers/*` and `/careers/apply` to `/`, and `/dashboard/careers/*` to
