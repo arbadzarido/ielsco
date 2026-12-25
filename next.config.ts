@@ -1,7 +1,13 @@
 import { withSentryConfig } from '@sentry/nextjs';
 import type { NextConfig } from "next";
 
+// Crawlers that get <title>, description and canonical in the initial <head>. Next streams metadata of dynamic pages into the
+// body and lets React move it, which readers without JavaScript (AI search crawlers) never see. Setting this replaces Next's
+// default list, so its entries are repeated first.
+const HTML_LIMITED_BOTS = /[\w-]+-Google|Google-[\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight|Googlebot|GoogleOther|GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-User|Claude-SearchBot|PerplexityBot|Perplexity-User|DuckAssistBot|meta-externalagent|Amazonbot|CCBot|MistralAI-User/i;
+
 const nextConfig: NextConfig = {
+  htmlLimitedBots: HTML_LIMITED_BOTS,
   // 1. LOGIC LAMA: Env Variables
   // Production project (public anon key). IELSCO_LOCAL_SUPABASE_* points a local run at a disposable database instead;
   // those names exist only on developer machines, so production builds are unaffected.
@@ -37,6 +43,12 @@ const nextConfig: NextConfig = {
       { source: "/dashboard/programs/courses/:track", destination: "/dashboard/courses", permanent: false, has: main },
       { source: "/courses", destination: "/products/courses", permanent: true, has: main },
       { source: "/resources", destination: "/products/resources", permanent: true, has: main },
+      // Old URLs Google still reports as 404 (Search Console, Dec 2026).
+      { source: "/register/speaking-club", destination: "https://circle.ielsco.com/", permanent: true, has: main },
+      { source: "/products/schools", destination: "https://school.ielsco.com/", permanent: true, has: main },
+      { source: "/partners/media-community", destination: "/partners", permanent: true, has: main },
+      // IELS Lounge is retired; IELS Circle is the community now (the page still gets search impressions).
+      { source: "/iels-lounge", destination: "https://circle.ielsco.com/", permanent: true, has: main },
       // Short legal paths the school sign-in page used to link to (404 in Search Console).
       { source: "/terms", destination: "/terms-of-service", permanent: true, has: main },
       { source: "/privacy", destination: "/privacy-policy", permanent: true, has: main },

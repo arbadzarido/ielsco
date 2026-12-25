@@ -3,13 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { IELSCO_CATEGORIES, IELSCO_CATEGORY_LABELS, IELSCO_STORIES_PATH, ielscoStoryPath, type IelscoCategory, type IelscoStory, type StoryLang } from "@/lib/stories/ielsco";
 import { IelscoStoryCard, formatStoryDate } from "./IelscoStoryArticle";
 
 // IELSco Stories listing: editorial hero, the newest story as the featured article, category pills (only categories
-// that have stories), and a grid. Filtering is client-side over the server-rendered list; ?category= deep-links a filter.
+// that have stories), and a grid. Filtering is client-side over the server-rendered list; ?category= deep-links a filter and is
+// read after mount: useSearchParams would leave the whole listing (its h1 included) out of the prerendered HTML.
 
 const UI = {
   en: { eyebrow: "IELSco Stories", h1: "News and stories from IELSco",
@@ -30,9 +30,11 @@ const pill = (on: boolean) =>
 
 export default function IelscoStoriesIndex({ stories, lang }: { stories: IelscoStory[]; lang: StoryLang }) {
   const u = UI[lang];
-  const params = useSearchParams();
-  const initial = params?.get("category") as IelscoCategory | null;
-  const [filter, setFilter] = useState<IelscoCategory | "all">(initial && IELSCO_CATEGORIES.includes(initial) ? initial : "all");
+  const [filter, setFilter] = useState<IelscoCategory | "all">("all");
+  useEffect(() => {
+    const initial = new URLSearchParams(window.location.search).get("category") as IelscoCategory | null;
+    if (initial && IELSCO_CATEGORIES.includes(initial)) setFilter(initial);
+  }, []);
   const used = useMemo(() => IELSCO_CATEGORIES.filter((c) => stories.some((s) => s.category === c)), [stories]);
   const featured = filter === "all" ? stories[0] : undefined;
   const list = stories.filter((s) => filter === "all" || s.category === filter).filter((s) => s !== featured);
