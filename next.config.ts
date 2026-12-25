@@ -34,6 +34,8 @@ const nextConfig: NextConfig = {
   async redirects() {
     const main = [{ type: "host" as const, value: "^(?:www\\.)?ielsco\\.com$|^localhost$" }];
     return [
+      // Elco's first address. Every path goes to the same path on its own site.
+      { source: "/:path*", destination: "https://www.elcoai.com/:path*", permanent: true, has: [{ type: "host" as const, value: "^ai\\.ielsco\\.com$" }] },
       { source: "/schools", destination: "/school", permanent: true, has: main },
       { source: "/programs", destination: "/products", permanent: true, has: main },
       // GIF Summer 2027 lives at gif.ielsco.com (docs/gif-platform/EVENTS-GIF-REDIRECT.md). Only the overview page moves;
