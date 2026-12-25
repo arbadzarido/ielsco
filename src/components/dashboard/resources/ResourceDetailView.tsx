@@ -75,7 +75,7 @@ export function ResourceDetailView({ user, id }: DashboardCtx & { id: string }) 
         </dl>
       </div>
       <ElcoPractice context={resource.type === "Podcast" ? "podcast" : resource.type === "Video" ? "video" : "article"} refId={`material-${resource.type.toLowerCase()}`} className="mt-12" />
-      {track && <div className="mt-12"><CoursePromo track={track} reason={`Related to ${resource.category}`} /></div>}
+      {track && <div className="mt-12"><CoursePromo reason={`Related to ${resource.category}`} /></div>}
     </article>
   );
 }

@@ -291,8 +291,8 @@ Env vars (all optional, existing unless marked):
   existing signed sync and account link (`my_elco_benefits`); no IELSco checkout is offered (`/membership`,
   `/dashboard/membership`, `data/membership.ts`). Payment infrastructure unchanged.
 - **Learning**: Elco AI is the primary platform (courses, practice, TOEFL ITP / IELTS / TOEIC prep; SAT coming soon).
-  IELSco adds private human tutoring at Rp90,000 per session, requested per session via WhatsApp
-  (`components/tutoring/links.ts`). IELS Test × Tofly removed; `/test/*` stays as hidden noindex routes, unlinked.
+  One-to-one help is Elcourse One (`components/courses/products.ts`); the Rp90,000 single tutor session was retired on
+  25 Dec 2026. IELS Test × Tofly removed; `/test/*` stays as hidden noindex routes, unlinked.
 - **Elco Help** (formerly Elco Copilot): same size, position and breathing motion as Elco's Coach, using the cap-wearing
   Elco mascot (`public/images/contents/mascot/kit`). Deterministic answers in `lib/copilot.ts`.
 - **Elco-Pass** (formerly EL-Passport): passport book with cover, identity, stamps and journey pages

@@ -135,7 +135,7 @@ export default function Header() {
       active: !offMain && (!!pathname?.startsWith("/products") && !pathname?.startsWith("/products/resources") || !!pathname?.startsWith("/events")),
       children: [
         { name: "All programs", path: main("/products") },
-        { name: "Private tutoring", path: main("/products/courses") },
+        { name: "Elcourse: Live English Classes", path: main("/products/courses") },
         { name: "Events", path: main("/events") },
         { name: "Global Impact Fellowship", path: GIF_SITE_URL }, // the programme site (gif.ielsco.com)
       ],

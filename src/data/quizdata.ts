@@ -116,12 +116,12 @@ export function getRecommendedPrograms(scores: Record<string, number>): Program[
     });
   }
 
-  // Academic / career oriented: Elco AI for learning and test prep, with an optional private tutor from IELSco.
+  // Academic / career oriented: Elco AI for learning and test prep, with Elcourse live classes from IELSco.
   if (isAcademic || isCareer || highest === "academic" || highest === "career") {
     programs.push({
-      name: "Elco AI + private tutor",
+      name: "Elco AI + Elcourse",
       tag: "TOEFL ITP, IELTS & TOEIC prep",
-      desc: "Learn, practise and take mock tests with Elco AI, then add a private IELSco tutor at Rp90,000 per session when you want a person's feedback.",
+      desc: "Learn, practise and take mock tests with Elco AI, then join Elcourse live classes when you want a tutor's feedback.",
       href: "/products/courses",
       accent: "bg-[#E56668]",
     });

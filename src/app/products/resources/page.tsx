@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { pageMetadata } from "@/lib/seo";
 import { IELS_GUIDES, PUBLIC_RESOURCES, TOPICS } from "@/data/public-resources";
 import { elcoHref } from "@/lib/elco";
-import { TUTOR_PRICE_LABEL, tutorRequestUrl } from "@/components/tutoring/links";
+import { ONE_SUMMARY } from "@/components/courses/products";
 
 export const metadata: Metadata = pageMetadata({
   title: "Free resources for scholarship, study-abroad and job applications | IELSco",
@@ -59,9 +59,9 @@ export default function ResourcesPage() {
       <section className={cn(section, "border-t border-[#E6E9EE]")} aria-labelledby="next">
         <div className={cn(container, "grid gap-6 lg:grid-cols-2")}>
           <div className={cn(card, "flex flex-col p-8")}>
-            <h2 id="next" className={h3}>Want a person to read your draft?</h2>
-            <p className={cn(body, "mt-2 flex-1")}>Request a private IELSco tutor to go through your CV, motivation letter or essay with you, one to one, at {TUTOR_PRICE_LABEL}. You request each session when you need it.</p>
-            <a href={tutorRequestUrl("application documents")} target="_blank" rel="noopener noreferrer" className={cn(btnPrimary, "mt-6 self-start")}>Request a private tutor <ArrowUpRight size={18} aria-hidden="true" /></a>
+            <h2 id="next" className={h3}>Want a mentor for your writing?</h2>
+            <p className={cn(body, "mt-2 flex-1")}>Elcourse One gives you {ONE_SUMMARY}, with a mentor who plans the private sessions around your goal, such as writing for applications.</p>
+            <Link href="/products/courses" className={cn(btnPrimary, "mt-6 self-start")}>See Elcourse One</Link>
           </div>
           <div className={cn(card, "flex flex-col p-8")}>
             <h3 className={h3}>Practising English every day?</h3>

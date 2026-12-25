@@ -64,7 +64,7 @@ const MESSAGES: Record<string, [number, string]> = {
   in_progress: [409, "Your payment window is being prepared. Please try again in a few seconds."],
   deposit_not_available: [400, "The deposit option is only for packages of more than 4 sessions."],
   too_many_unpaid: [409, "You already have unpaid packages. Pay or contact the team first."],
-  no_mentor: [503, "Private tutoring isn't taking bookings right now."],
+  no_mentor: [503, "Elcourse One isn't taking bookings right now."],
   forbidden: [403, "That isn't yours."],
 };
 function fromDb(message: string): CourseError {

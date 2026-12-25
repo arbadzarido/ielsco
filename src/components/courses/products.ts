@@ -57,6 +57,9 @@ export const PACKAGES: Package[] = [
 
 export const pkg = (id: ProductId) => PACKAGES.find((p) => p.id === id)!;
 
+/** One-to-one help on IELSco = Elcourse One (the Rp90,000 single tutor session was retired on 25 Dec 2026). */
+export const ONE_SUMMARY = `${EXTRA_SESSIONS_PER_MONTH} private 1-on-1 sessions and ${PUBLIC_SESSIONS_PER_MONTH} group classes a month, ${pkg("one").price} a month`;
+
 /** "8 public sessions" or "8 public + 4 private sessions": the line every surface uses for what a month contains. */
 export function monthContents(id: ProductId) {
   const p = pkg(id);

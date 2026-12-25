@@ -38,5 +38,5 @@ export const IELS_GUIDES = [
   { title: "Opportunity board", text: "Scholarships and programs with official links and honest verification labels.", href: "/opportunities" },
   // English tests now live on Elco AI (TOEFL ITP, IELTS, TOEIC). The old IELS Mock Test guides (/test/guide/*) stay as
   // hidden, noindex routes and are no longer linked.
-  { title: "English test preparation", text: "TOEFL ITP, IELTS and TOEIC preparation is on Elco AI. Add a private tutor when you want a person.", href: "/products/courses" },
+  { title: "English test preparation", text: "TOEFL ITP, IELTS and TOEIC preparation is on Elco AI. Join Elcourse when you want live classes with a tutor.", href: "/products/courses" },
 ];

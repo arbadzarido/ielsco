@@ -1,12 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import { useLocalFormat } from "@/components/time/TimeZoneProvider";
 import Link from "next/link";
 import { ArrowRight, CalendarDays } from "lucide-react";
 import { upcomingSessions } from "@/lib/circle/sessions";
-import { trackInfo, type CourseTrack } from "@/data/dashboard/courses";
-import { TUTOR_PRICE_LABEL } from "@/components/tutoring/links";
+import { ONE_SUMMARY } from "@/components/courses/products";
 import { btnLink, focusRing } from "../ui";
 import { cn } from "@/lib/utils";
 
@@ -30,27 +28,17 @@ export function CircleActivityBanner() {
   );
 }
 
-// Understated private-tutoring promotion for a focus area (Elco AI stays the main place to learn). Real data from src/data/courses.ts.
-export function CoursePromo({ track, reason }: { track: CourseTrack; reason: string }) {
-  const { label, packages, mentor } = trackInfo(track);
-  if (packages.length === 0) return null;
+// Understated Elcourse One promotion on related materials (Elco AI stays the main place to learn).
+export function CoursePromo({ reason }: { reason: string }) {
   return (
-    <section data-testid={`course-promo-${track}`} className="flex flex-col gap-5 border-y border-[#E3E7ED]/70 py-6 md:flex-row md:items-center">
-      {mentor && (
-        <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full bg-[#E9E3DA]">
-          <Image src={mentor.image} alt="" fill sizes="64px" className="object-cover" />
-        </div>
-      )}
+    <section data-testid="course-promo" className="flex flex-col gap-5 border-y border-[#E3E7ED]/70 py-6 md:flex-row md:items-center">
       <div className="flex-1">
-        <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[#577E90]">Private tutoring · {reason}</p>
-        <h2 className="text-xl font-bold">{label}</h2>
-        <p className="text-base text-[#2F4157]/70">
-          One to one, {TUTOR_PRICE_LABEL}
-          {mentor ? ` · with ${mentor.name}` : " · tutor confirmed on request"}
-        </p>
+        <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[#577E90]">Live classes · {reason}</p>
+        <h2 className="text-xl font-bold">Elcourse One</h2>
+        <p className="text-base text-[#2F4157]/70">{ONE_SUMMARY}</p>
       </div>
-      <Link href={`/dashboard/programs/courses/${track}`} data-testid={`course-promo-link-${track}`} className={btnLink}>
-        See focus area <ArrowRight size={16} />
+      <Link href="/dashboard/courses" data-testid="course-promo-link" className={btnLink}>
+        See Elcourse <ArrowRight size={16} aria-hidden="true" />
       </Link>
     </section>
   );

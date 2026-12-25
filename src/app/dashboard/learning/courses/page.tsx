@@ -27,7 +27,6 @@ const CONTRACT_TEMPLATE   = "https://docs.google.com/document/d/1WxaKlpgik-INOJN
 const CONTRACT_EMAIL      = "course@ielsco.com";
 const JOURNAL_FORM_BASE   = "https://forms.gle/JOURNAL_FORM_ID";
 const FEEDBACK_FORM_BASE  = "https://forms.gle/FEEDBACK_FORM_ID";
-const SESSION_PRICE       = 90000;
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES
@@ -74,10 +73,6 @@ interface AlertConfig {
 // ═══════════════════════════════════════════════════════════════════════════
 // UTILS
 // ═══════════════════════════════════════════════════════════════════════════
-
-function formatIDR(n: number) {
-  return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 }).format(n);
-}
 
 // Format date + time
 function formatDateTime(iso: string | null) {
@@ -1094,7 +1089,6 @@ function EmptyState({ userName }: { userName: string }) {
           <div className="flex flex-wrap gap-8 mt-8">
             {[
               { v: "1-on-1",  l: "Private Sessions" },
-              { v: "Rp 90K",  l: "Per Session" },
               { v: "H-5",     l: "Booking Rule" },
               { v: "✓ Cert",  l: "On Completion" },
             ].map(s => (
@@ -1108,43 +1102,15 @@ function EmptyState({ userName }: { userName: string }) {
       </div>
 
       <div className="max-w-4xl mx-auto px-6 -mt-10 relative z-20 pb-20 space-y-6">
-        <div className="grid sm:grid-cols-3 gap-5">
-          {[
-            { sessions: 4,  label: "Quick Start", feats: ["4 private 1-on-1 sessions", "Personalized curriculum", "Pre & post-tests", "IELS Lounge access"] },
-            { sessions: 8,  label: "Intensive",   feats: ["8 private 1-on-1 sessions", "Deep curriculum mapping", "Pre & post-tests", "Mentor score + feedback", "Verified certificate"] },
-            { sessions: 21, label: "Extensive",   feats: ["21 private 1-on-1 sessions", "Complete master curriculum", "All 21 targeted topics", "Priority mentor support", "Premium certificate"] },
-          ].map(pkg => (
-            <div key={pkg.sessions} className="bg-white rounded-2xl border border-[#304156]/15 shadow-md overflow-hidden flex flex-col hover:shadow-lg transition-all">
-              <div className="h-1 bg-[#304156]" />
-              <div className="p-6 flex-1 flex flex-col">
-                <p className="text-[10px] font-black uppercase tracking-widest text-[#577E90] mb-1">{pkg.label}</p>
-                <p className="font-black text-[#304156] text-2xl mb-1">{pkg.sessions} Sessions</p>
-                <p className="text-2xl font-black text-[#304156] mb-5 opacity-80">{formatIDR(pkg.sessions * SESSION_PRICE)}</p>
-                <ul className="space-y-2.5 text-xs text-[#304156]/70 mb-6 flex-1">
-                  {pkg.feats.map(f => (
-                    <li key={f} className="flex items-start gap-2">
-                      <CheckCircle2 size={14} className="text-[#577E90] shrink-0 mt-0.5" /> {f}
-                    </li>
-                  ))}
-                </ul>
-                <Link href={PRODUCTS_URL} target="_blank"
-                  className="py-3 bg-[#304156] hover:bg-[#1e2a38] text-white rounded-xl font-black text-sm flex items-center justify-center gap-2 transition-all">
-                  View Details <ExternalLink size={12} />
-                </Link>
-              </div>
-            </div>
-          ))}
-        </div>
-
         <div className="bg-[#304156] rounded-2xl p-6 text-white flex flex-col sm:flex-row items-center gap-5">
           <div className="flex-1">
             <p className="font-black text-lg">Ready to enroll?</p>
-            <p className="text-white/60 text-sm mt-1 leading-relaxed">Register via Google Form. After payment, your syllabus and contract unlock here.</p>
+            <p className="text-white/60 text-sm mt-1 leading-relaxed">Private 1-on-1 sessions are now part of Elcourse One. See the plans and register there.</p>
           </div>
           <div className="flex flex-col sm:flex-row gap-3 shrink-0 w-full sm:w-auto">
             <Link href={PRODUCTS_URL} target="_blank"
               className="px-6 py-3 bg-white text-[#304156] rounded-xl font-black text-sm flex items-center justify-center gap-2 hover:bg-white/90 transition-all">
-              View Packages <ArrowRight size={14} />
+              See Elcourse <ArrowRight size={14} />
             </Link>
             <Link href={MENTOR_WA} target="_blank"
               className="px-6 py-3 bg-white/10 hover:bg-white/20 text-white rounded-xl font-black text-sm flex items-center justify-center gap-2 border border-white/20 transition-all">

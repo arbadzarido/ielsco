@@ -11,8 +11,8 @@ import { TutoringPanel } from "@/components/tutoring/TutoringPanel";
 import { GifFeature } from "@/components/gif-public/GifFeature";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Programs at IELSco: Elco AI, private English tutor, IELS Circle and fellowships",
-  description: "Learn and practise English with Elco AI, add a private English tutor at Rp90,000 per session, join the IELS Circle English learning community, explore opportunities and the Global Impact Fellowship.",
+  title: "Programs at IELSco: Elco AI, live English classes, IELS Circle and fellowships",
+  description: "Learn and practise English with Elco AI, join live classes with Elcourse, meet the IELS Circle English learning community, explore opportunities and the Global Impact Fellowship.",
   path: "/products",
 });
 
@@ -58,7 +58,7 @@ export default function ProgramsPage() {
           <div>
             <p className={eyebrow}>Programs</p>
             <h1 id="hero" className={cn(h1, "mt-4")}>Learn English with Elco AI. Grow with IELSco.</h1>
-            <p className={cn(lead, "mt-6 max-w-[560px]")}>Elco AI is where you learn, practise and prepare for tests. IELSco adds people: private tutors, the IELS Circle community, opportunities and fellowships. Costs are stated up front.</p>
+            <p className={cn(lead, "mt-6 max-w-[560px]")}>Elco AI is where you learn, practise and prepare for tests. IELSco adds people: live classes with tutors in Elcourse, the IELS Circle community, opportunities and fellowships. Costs are stated up front.</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link href="/sign-up" className={btnPrimary}>Create a free account <ArrowRight size={18} aria-hidden="true" /></Link>
               <a href={elcoHref("programs-hero")} target="_blank" rel="noopener noreferrer" className={btnSecondary}>Access Elco AI <ArrowUpRight size={18} aria-hidden="true" /></a>
@@ -71,7 +71,7 @@ export default function ProgramsPage() {
       <section className={cn(section, "border-t border-[#E6E9EE]")} aria-labelledby="learn">
         <div className={container}>
           <h2 id="learn" className={h2}>Two ways to learn English</h2>
-          <p className={cn(lead, "mt-2 max-w-[720px]")}>Use Elco AI every day. Add a human tutor when you want one-to-one feedback.</p>
+          <p className={cn(lead, "mt-2 max-w-[720px]")}>Use Elco AI every day. Join Elcourse when you want live classes and a tutor.</p>
           <TutoringPanel refId="programs" className="mt-8" />
         </div>
       </section>

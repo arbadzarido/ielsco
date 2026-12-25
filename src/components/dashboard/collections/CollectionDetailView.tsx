@@ -46,7 +46,7 @@ export function CollectionDetailView({ user, id }: DashboardCtx & { id: string }
         {resources.map((r) => <ResourceRow key={r.id} resource={r} userId={user.id} />)}
       </ul>
       {collection.courseTrack && isCourseTrack(collection.courseTrack) && (
-        <div className="mt-12"><CoursePromo track={collection.courseTrack} reason={`Goes deeper than this collection`} /></div>
+        <div className="mt-12"><CoursePromo reason="Goes deeper than this collection" /></div>
       )}
     </article>
   );
