@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { PHOTOS } from "@/lib/content";
 import { getContent } from "@/lib/cms";
-import { Elco, Eyebrow, Figure, FinalCta, openingLine, PageHero, PhotoBand, Testimonials } from "@/components/Blocks";
+import { Elco, Eyebrow, Figure, FinalCta, GrandAward, openingLine, PageHero, PhotoBand, Testimonials } from "@/components/Blocks";
 
-export const metadata: Metadata = { title: "Previous GIF", description: "GIF 2026 Batch 2 in Singapore, 17–20 November 2026: four teams, twelve delegates." };
+export const metadata: Metadata = { title: "Previous GIF", description: "GIF 2026 Batch 2 in Singapore, 17–20 November 2026: four teams, twelve delegates and the Grand Award winner, Muhammad Rayyan Alvaro." };
 export const revalidate = 300;
 
 export default async function Previous() {
@@ -21,6 +21,9 @@ export default async function Previous() {
             <div><dt>Teams</dt><dd>4</dd></div>
           </dl>
         </div>
+      </section>
+      <section className="section tight" id="grand-award">
+        <div className="wrap"><GrandAward /></div>
       </section>
       <section className="section tight">
         <div className="wrap grid split-r" style={{ alignItems: "center" }}>

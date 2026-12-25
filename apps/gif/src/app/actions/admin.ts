@@ -268,7 +268,7 @@ export async function saveSettingsAction(_: AdminResult, fd: FormData): Promise<
 const contentSchemas = {
   faq: z.array(z.object({ q: z.string().min(3), a: z.string().min(3), group: z.string().min(2) })),
   mentors: z.array(z.object({ name: z.string().min(2), role: z.string().min(2), org: z.string().min(2), photo: z.string().regex(/^\/[\w\-/.]+$/).optional(), bio: z.string().optional() })),
-  testimonials: z.array(z.object({ quote: z.string(), name: z.string().min(2), role: z.string().min(2), consent: z.boolean(), status: z.enum(["pending", "approved"]).default("pending"), consent_reference: z.string().optional() })
+  testimonials: z.array(z.object({ quote: z.string(), name: z.string().min(2), role: z.string().min(2), consent: z.boolean(), status: z.enum(["pending", "approved"]).default("pending"), consent_reference: z.string().optional(), photo: z.string().regex(/^\/photos\/[\w\-/.]+$/).optional() })
     .refine((t) => t.status !== "approved" || (t.consent && t.quote.trim().length >= 10 && (t.consent_reference ?? "").length >= 3), { message: "an approved testimonial needs the real quote, consent: true and a consent_reference (where the signed consent is kept)" })),
   photos: z.array(z.object({ src: z.string().regex(/^\/photos\/[\w\-.]+$/), alt: z.string().min(10), caption: z.string(), w: z.number(), h: z.number() })),
 };

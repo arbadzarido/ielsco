@@ -208,19 +208,37 @@ export function MentorPlaceholders({ mentors }: { mentors: Mentor[] }) {
   );
 }
 
-export function Testimonials({ items }: { items: Testimonial[] }) {
-  const ok = items.filter((t) => t.consent && t.status !== "pending" && t.quote.trim().length > 0);
+export function Testimonials({ items, limit, stacked = false }: { items: Testimonial[]; limit?: number; stacked?: boolean }) {
+  const ok = items.filter((t) => t.consent && t.status !== "pending" && t.quote.trim().length > 0).slice(0, limit);
   if (!ok.length) {
     return <div className="notice"><p>Delegate stories from GIF 2026 will appear here once delegates have shared them with us and agreed to publication.</p></div>;
   }
   return (
-    <div className="grid g3">
+    <div className={stacked ? "voices stacked" : "voices"}>
       {ok.map((t) => (
-        <blockquote className="item" key={t.name} style={{ margin: 0 }}>
-          <p style={{ fontSize: 18, lineHeight: 1.55, color: "var(--deep)" }}>&ldquo;{t.quote}&rdquo;</p>
-          <footer className="small muted">{t.name}, {t.role}</footer>
-        </blockquote>
+        <figure className="voice" key={t.name}>
+          <blockquote>&ldquo;{t.quote}&rdquo;</blockquote>
+          <figcaption>
+            {t.photo && <Image src={t.photo} alt="" width={48} height={48} />}
+            <span><b>{t.name}</b>{t.role}</span>
+          </figcaption>
+        </figure>
       ))}
+    </div>
+  );
+}
+
+// The GIF 2026 Grand Award (Founder, 28 Nov 2026: only the Grand Award is announced, no other award levels).
+export function GrandAward() {
+  return (
+    <div className="grand">
+      <Figure p={PHOTOS.grandAward} className="photo grand-solo" sizes="(min-width: 900px) 34vw, 100vw" />
+      <div className="grand-copy">
+        <Eyebrow>Grand Award, GIF 2026</Eyebrow>
+        <h2>Congratulations, Rayyan!</h2>
+        <p className="lead"><b>Muhammad Rayyan Alvaro</b> from SMA Cahaya Rancamaya won the Grand Award, the top award of GIF 2026.</p>
+        <Figure p={PHOTOS.grandAwardGroup} className="photo grand-group" sizes="(min-width: 900px) 50vw, 100vw" />
+      </div>
     </div>
   );
 }

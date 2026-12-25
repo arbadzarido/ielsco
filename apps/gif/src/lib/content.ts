@@ -57,6 +57,8 @@ export const PHOTOS: Record<string, Photo> = {
   nusSelfie: { src: "/photos/nus-selfie.jpg", alt: "Selfie of smiling GIF 2026 delegates on the NUS campus lawn, the #NUS sign and a residential tower behind them", caption: "Campus day, NUS, Singapore.", w: 720, h: 1280 },
   classroom: { src: "/photos/classroom-group.jpg", alt: "GIF 2026 delegates in fellowship T-shirts posing in a seminar room in front of a projected slide", caption: "Project incubation session, GIF 2026.", w: 720, h: 1280 },
   awarding: { src: "/photos/day3-awarding.jpg", alt: "Delegates holding certificates of achievement under a slide reading Four teams, Twelve delegates, One connected generation", caption: "Awarding: four teams, twelve delegates.", w: 720, h: 1280 },
+  grandAward: { src: "/photos/grand-award-rayyan.jpg", alt: "Muhammad Rayyan Alvaro speaking into a microphone while holding his GIF 2026 Grand Award certificate", caption: "Muhammad Rayyan Alvaro, Grand Award, GIF 2026.", w: 960, h: 1200 },
+  grandAwardGroup: { src: "/photos/grand-award-group.jpg", alt: "GIF 2026 delegates with their certificates, all pointing at Muhammad Rayyan Alvaro, who holds the Grand Award certificate", caption: "19 November 2026, Singapore. Everyone knew who to point at.", w: 1200, h: 780 },
   jewel: { src: "/photos/jewel-changi.jpg", alt: "Group selfie of GIF 2026 delegates at Jewel Changi Airport with the indoor waterfall behind them", caption: "Arrival at Jewel Changi Airport.", w: 960, h: 1280 },
   marina: { src: "/photos/marina-bay-night.jpg", alt: "Night-time group selfie of delegates on the Marina Bay waterfront with Marina Bay Sands lit up behind them", caption: "Evening at Marina Bay.", w: 960, h: 1280 },
   mrt: { src: "/photos/mrt-mirror.jpg", alt: "Delegates taking a mirror selfie in a Singapore MRT station passage lined with flower murals", caption: "Getting around Singapore by MRT.", w: 720, h: 1280 },
@@ -182,9 +184,26 @@ export const SELECTION_CRITERIA = [
 
 export type Mentor = { name: string; role: string; org: string; photo?: string; bio?: string };
 // Only status "approved" with recorded written consent is ever published. Pending slots hold the place for real quotes.
-export type Testimonial = { quote: string; name: string; role: string; consent: boolean; status?: "pending" | "approved"; consent_reference?: string };
+export type Testimonial = { quote: string; name: string; role: string; consent: boolean; status?: "pending" | "approved"; consent_reference?: string; photo?: string };
+// What delegates said on camera in Singapore, November 2026. Fillers and slips are removed; the words and the meaning are theirs.
+const VOICE = { consent: true, status: "approved" as const, consent_reference: "Founder confirmation, 25 Nov 2026: names, faces and quotes" };
+export const GIF_2026_VOICES: Testimonial[] = [
+  { ...VOICE, name: "Muhammad Rayyan Alvaro", role: "SMA Cahaya Rancamaya", photo: "/photos/voices/rayyan.jpg",
+    quote: "It's a very good program to bond and build a network. It's a very unique experience, actually. We got the opportunity to study in the NUS environment, and that was really great." },
+  { ...VOICE, name: "Denver Wijaya", role: "SMA Wardaya", photo: "/photos/voices/denver.jpg",
+    quote: "What I liked the most was visiting NUS, and there's a lot of food here! It's fun, and it's quite challenging. You have to present your idea and a social problem." },
+  { ...VOICE, name: "Osmar Zaidan", role: "GIF 2026 delegate", photo: "/photos/voices/osmar.jpg",
+    quote: "I think it's very good, because we got to learn at the National University of Singapore and meet NUS graduates. We talked about how to create a project and how to sustain it." },
+  { ...VOICE, name: "Agha Mahya Dayuga", role: "Pesantren Teknologi Majapahit", photo: "/photos/voices/agha.jpg",
+    quote: "It's really great, you know. I met new friends and learned about new things, like project ideation, and a lot more." },
+  { ...VOICE, name: "Muhammad Haidar Naufal Al Amien", role: "SMA Islam Sabilillah Malang", photo: "/photos/voices/al.jpg",
+    quote: "I like how they introduced the program to us. The materials were really beneficial, and I like that they want us to have an international impact." },
+  { ...VOICE, name: "Xaviera Valentina", role: "Satya Wacana Christian University", photo: "/photos/voices/xaviera.jpg",
+    quote: "I got a lot of new friends. Awesome, awesome people." },
+];
+
 export type ContentKeys = { faq: Faq[]; mentors: Mentor[]; testimonials: Testimonial[]; photos: Photo[] };
-export const CONTENT_DEFAULTS: ContentKeys = { faq: defaultFaq(DEFAULT_SETTINGS), mentors: [], testimonials: [1, 2, 3].map((i) => ({ quote: "", name: `GIF 2026 participant ${i} (awaiting quote and consent)`, role: "GIF 2026 delegate", consent: false, status: "pending" as const })), photos: Object.values(PHOTOS) };
+export const CONTENT_DEFAULTS: ContentKeys = { faq: defaultFaq(DEFAULT_SETTINGS), mentors: [], testimonials: GIF_2026_VOICES, photos: Object.values(PHOTOS) };
 
 export const ELCO_PRO_FEATURES = [
   "Placement check and a Daily Study Plan",
