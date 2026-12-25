@@ -23,7 +23,8 @@ export default async function Home() {
   const ld = { "@context": "https://schema.org", "@type": "EducationEvent", name: "Global Impact Fellowship Summer 2027", startDate: "2027-07-27", endDate: "2027-08-01",
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode", eventStatus: "https://schema.org/EventScheduled",
     location: [{ "@type": "Place", name: "Singapore", address: { "@type": "PostalAddress", addressCountry: "SG" } }, { "@type": "Place", name: "Malaysia", address: { "@type": "PostalAddress", addressCountry: "MY" } }, { "@type": "Place", name: "Thailand", address: { "@type": "PostalAddress", addressCountry: "TH" } }],
-    organizer: { "@type": "Organization", name: "IELSco", legalName: "PT English Space Berkah Indonesia", url: "https://www.ielsco.com" },
+    description: "A 6-day international youth programme from Singapore through Malaysia to Thailand, run by IELSco, with a three-stage social-impact project competition.", url: "https://gif.ielsco.com/", inLanguage: "en",
+    organizer: { "@type": "Organization", "@id": "https://www.ielsco.com/#organization", name: "IELSco", legalName: "PT English Space Berkah Indonesia", url: "https://www.ielsco.com" },
     maximumAttendeeCapacity: s.slots.capacity, image: "https://gif.ielsco.com/photos/nus-sign.jpg" };
   const stageOf = Object.fromEntries(COMPETITION.stages.map((st) => [st.country, st])) as Record<string, (typeof COMPETITION.stages)[number]>;
   return (

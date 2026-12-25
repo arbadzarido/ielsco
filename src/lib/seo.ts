@@ -21,5 +21,13 @@ export function pageMetadata({ title, description, path, languages }: { title: s
   };
 }
 
+// BreadcrumbList for a leaf page. `trail` runs from the section down to the page; the home page is added first.
+export function breadcrumbLd(trail: { name: string; path: string }[]) {
+  return {
+    "@context": "https://schema.org", "@type": "BreadcrumbList",
+    itemListElement: [{ name: SITE_NAME, path: "/" }, ...trail].map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.name, item: new URL(t.path, SITE_URL).href })),
+  };
+}
+
 // Sign-in pages, internal tools and demos: reachable, but not for search results.
 export const NOINDEX: Metadata = { robots: { index: false, follow: true } };

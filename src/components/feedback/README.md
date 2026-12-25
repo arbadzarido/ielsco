@@ -22,8 +22,9 @@ The robot is the shared mascot of IELSco and Elco AI; the retired owl is never u
 
 ## Where they are used
 
-* `app/**/loading.tsx` (dashboard sections use `DashboardLoading`: the real sidebar plus the shape of the page; public pages use
-  `site/PublicLoading`), `app/error.tsx`, `app/dashboard/error.tsx`, `app/not-found.tsx` (`site/NotAvailable`), `app/dashboard/not-found.tsx`.
+* `app/**/loading.tsx` (dashboard sections use `DashboardLoading`: the real sidebar plus the shape of the page). Public pages have
+  none on purpose: a loading boundary sends their text in hidden streamed blocks, answers missing pages with 200 and turns server redirects into
+  client ones (tests/seo-crawlability.test.mjs), `app/error.tsx`, `app/dashboard/error.tsx`, `app/not-found.tsx` (`site/NotAvailable`), `app/dashboard/not-found.tsx`.
 * `dashboard/PageStates.tsx` keeps its old names (`LoadingState`, `ErrorState`, `EmptyState`) on top of these, so every dashboard page that
   already used them gets the new states.
 * Search with no results (`SearchEmpty`): opportunity board, jobs abroad, free resources, dashboard search, career applications admin.

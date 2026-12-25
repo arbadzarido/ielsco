@@ -8,7 +8,7 @@ import OpportunityDiscussion from "@/components/opportunities/OpportunityDiscuss
 import { DeadlinePill } from "@/components/opportunities/OpportunityBoard";
 import { body, card, container, eyebrow, h1, h3, lead, pill, siteRoot, textLink } from "@/components/site/ui";
 import { cn } from "@/lib/utils";
-import { pageMetadata } from "@/lib/seo";
+import { breadcrumbLd, pageMetadata } from "@/lib/seo";
 import { CATEGORY_LABEL, deadlineState, FUNDING_LABEL, getOpportunity, LEVEL_LABEL, listPublishedOpportunities, regionLabel, verificationText } from "@/lib/opportunities";
 import { ElcoPractice } from "@/components/elco/ElcoCallout";
 import { OPPORTUNITY_ELCO_CONTEXT } from "@/lib/elco";
@@ -37,6 +37,7 @@ export default async function OpportunityPage({ params }: { params: Promise<{ sl
   ];
   return (
     <div className={cn(siteRoot, "min-h-screen overflow-x-hidden bg-white text-[#1A2534]")} data-testid="opportunity-detail">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd([{ name: "Opportunities", path: "/opportunities" }, { name: o.title, path: `/opportunities/${o.slug}` }])).replace(/</g, "\\u003c") }} />
       <article className={cn(container, "pb-[72px] pt-[32px] md:pt-[48px]")}>
         <Link href="/opportunities" className={cn(textLink, "text-[15px]")}><ArrowLeft size={16} aria-hidden="true" /> All opportunities</Link>
         <div className="mt-8 grid gap-12 lg:grid-cols-[1.4fr_1fr]">

@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { eventsData } from "@/data/events";
 import { divisions } from "@/data/careers/divisions";
+import { CAREERS_PUBLIC } from "@/lib/careers/visibility";
 import { getPublishedStories } from "@/lib/stories/public";
 import { listPublishedOpportunities } from "@/lib/opportunities";
 import { listPublishedProfessional } from "@/lib/professional/queries";
@@ -15,7 +16,7 @@ import { ARTICLES_PATH } from "@/content/articles/types";
 // opportunities appear. Circle and Schools are listed on their own subdomains, which are their canonical hosts.
 export const revalidate = 3600;
 
-const PAGES = ["/", "/opportunities", "/opportunities/professional", "/membership", "/about", "/products", "/products/courses", "/products/resources", "/events",
+const PAGES = ["/", "/opportunities", "/opportunities/professional", "/membership", "/about", "/products", "/products/courses", "/products/resources", "/step-up", "/events",
   "/events/launchpad", "/partners", "/privacy-policy", "/terms-of-service"];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -25,7 +26,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...opportunities.map((o) => ({ url: `${SITE_URL}/opportunities/${o.slug}`, lastModified: new Date(o.updated_at) })),
     ...jobs.map((o) => ({ url: `${SITE_URL}/opportunities/professional/${o.slug}`, lastModified: new Date(o.updated_at) })),
     ...eventsData.map((e) => ({ url: `${SITE_URL}/events/${generateSlug(e.title)}` })),
-    ...divisions.map((d) => ({ url: `${SITE_URL}/careers/${d.slug}` })),
+    // Hidden Careers pages redirect to the home page, so they are listed only while recruitment is public.
+    ...(CAREERS_PUBLIC ? ["", ...divisions.map((d) => `/${d.slug}`)].map((p) => ({ url: `${SITE_URL}/careers${p}` })) : []),
     { url: `${SITE_URL}${IELSCO_STORIES_PATH.en}` },
     { url: `${SITE_URL}${IELSCO_STORIES_PATH.id}` },
     ...ielscoStories.map((s) => {

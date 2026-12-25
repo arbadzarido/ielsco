@@ -10,9 +10,12 @@ const SITE = (process.env.GIF_SITE_URL || "https://gif.ielsco.com").replace(/\/+
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
+  // "./" resolves to the path of the page being rendered, so every page is its own canonical URL.
+  alternates: { canonical: "./" },
   title: { default: "Global Impact Fellowship Summer 2027 | IELSco", template: "%s | GIF Summer 2027" },
   description: "A 6-day international youth programme from Singapore through Malaysia to Thailand, 27 July – 1 August 2027. Develop a social-impact project through a three-stage competition, with a USD 5,000 total prize pool. Self-Funded registration is open: 20 Super Early Bird places.",
-  openGraph: { type: "website", siteName: "Global Impact Fellowship · IELSco", images: [{ url: "/photos/nus-sign.jpg", width: 720, height: 1280, alt: "GIF 2026 delegates at NUS" }] },
+  openGraph: { type: "website", siteName: "Global Impact Fellowship · IELSco", url: "./", locale: "en_US", images: [{ url: "/photos/og-gif-2027.jpg", width: 1200, height: 630, alt: "GIF 2026 delegates together at the closing session" }] },
+  twitter: { card: "summary_large_image", images: ["/photos/og-gif-2027.jpg"] },
   icons: { icon: [{ url: "/favicon.ico", sizes: "any" }, { url: "/icon-192.png", type: "image/png", sizes: "192x192" }], apple: "/apple-icon.png" },
   robots: process.env.GIF_NOINDEX === "true" ? { index: false, follow: false } : undefined,
 };

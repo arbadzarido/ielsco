@@ -79,7 +79,8 @@ export default function RootLayout({
                   "sameAs": [
                     "https://www.instagram.com/iels.co",
                     "https://www.linkedin.com/company/iels-co",
-                    "https://x.com/ielsforall"
+                    "https://x.com/ielsforall",
+                    "https://www.tiktok.com/@iels_co"
                   ]
                 },
                 { "@type": "WebSite", "@id": `${SITE_URL}/#website`, "name": "IELSco", "url": `${SITE_URL}/`, "publisher": { "@id": `${SITE_URL}/#organization` } }

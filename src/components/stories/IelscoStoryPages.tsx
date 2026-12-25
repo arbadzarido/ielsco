@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import Footer from "@/components/footer";
@@ -30,7 +29,7 @@ export async function IelscoStoriesIndexPage({ lang }: { lang: StoryLang }) {
   return (
     <div className="bg-white">
       <StoriesSectionTabs active="ielsco" lang={lang} />
-      <Suspense fallback={null}><IelscoStoriesIndex stories={stories} lang={lang} /></Suspense>
+      <IelscoStoriesIndex stories={stories} lang={lang} />
       <Footer />
     </div>
   );
@@ -72,7 +71,7 @@ export async function IelscoStoryPage({ lang, slug }: { lang: StoryLang; slug: s
         "@type": NEWS.includes(story.category) ? "NewsArticle" : "Article",
         headline: story.title, description: ielscoStoryDescription(story), inLanguage: lang, url, mainEntityOfPage: url,
         datePublished: story.publishedAt, dateModified: story.updatedAt,
-        ...(story.bannerImage ? { image: [story.bannerImage] } : {}),
+        ...(story.bannerImage ? { image: [new URL(story.bannerImage, SITE_URL).href] } : {}),
         articleSection: IELSCO_CATEGORY_LABELS[story.category][lang],
         ...(story.tags.length ? { keywords: story.tags.join(", ") } : {}),
         author: { "@type": "Organization", name: story.author.name || "IELSco", url: `${SITE_URL}/` },

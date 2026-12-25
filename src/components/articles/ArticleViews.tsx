@@ -5,7 +5,7 @@ import { ArrowRight } from "lucide-react";
 import Footer from "@/components/footer";
 import { body, cardLink, container, eyebrow, h1, h3, lead, siteRoot, textLink } from "@/components/site/ui";
 import { cn } from "@/lib/utils";
-import { SITE_URL, pageMetadata } from "@/lib/seo";
+import { breadcrumbLd, SITE_URL, pageMetadata } from "@/lib/seo";
 import { ARTICLES, articlePath, findArticle } from "@/content/articles";
 import { ARTICLES_PATH, PILLARS, type Lang } from "@/content/articles/types";
 import { ArticleBody } from "./ArticleBody";
@@ -86,7 +86,7 @@ export function ArticlePage({ lang, slug }: { lang: Lang; slug: string }) {
   };
   return (
     <div className={cn(siteRoot, "bg-white")} lang={lang} data-testid="article-page">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([ld, breadcrumbLd([{ name: u.indexH1, path: ARTICLES_PATH[lang] }, { name: v.title, path: articlePath(a, lang) }])]).replace(/</g, "\\u003c") }} />
       <article className={cn(container, "max-w-[780px] pb-[80px] pt-[40px] md:pt-[64px]")}>
         <Link href={ARTICLES_PATH[lang]} className={textLink}>{u.all}</Link>
         <p className={cn(eyebrow, "mt-6")}>{PILLARS[a.pillar][lang]}</p>
