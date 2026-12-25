@@ -34,14 +34,14 @@ on `/photo-credits`, and below.
 | kuala-lumpur-petronas-towers.webp | Petronas Twin Towers at dusk | James Kerwin | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:The_Twins_SE_Asia_2019_(49171985716).jpg) |
 | campus-nus-university-town.webp | NUS University Town, Kent Ridge | Joshua Rommel Hayag Vargas | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:University_Town_Skyline_from_Northwest_Kent_Ridge_Campus,_National_University_of_Singapore,_February_2020.jpg) |
 | campus-um-dewan-tunku-canselor.webp | Dewan Tunku Canselor, Universiti Malaya | PeaceSeekers | CC BY 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Dewan_Tunku_Canselor_at_night.jpg) |
-| campus-utm-chancellor-building.webp | Sultan Ibrahim Chancellor Building, UTM | Chongkian | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Sultan_Ibrahim_Chancellor_Building.jpg) |
+| campus-psu-pumpkin-building.webp | Pumpkin Building, Prince of Songkla University | Wutkh | CC0 1.0 | [Commons](https://commons.wikimedia.org/wiki/File:Pradit_Choeychit_Lecture_Hall_%28Pumpkin_Building%29,_Faculty_of_Science,_Prince_of_Songkla_University,_Hat_Yai.jpg) |
+| thailand-golden-buddha.webp | Phra Phutthamongkol Maharat, Hat Yai (Thailand card) | Supanut Arun | CC BY 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Phra_Phutthamongkol_Maharat_%28I%29.jpg) |
 
-The UTM photo is in the data set (`CAMPUS_PHOTOS`) but appears only if UTM is added to `settings.universities`. The
-planned-engagement list is a content decision and was not changed. The GIF 2026 delegate photos are IELSco's own.
+The two Thailand photos were added on 25 Dec 2026, when UTM was removed. The GIF 2026 delegate photos are IELSco's own.
 
 ## University logos: not used
 
-Official logos of NUS, Universiti Malaya, UTM and Prince of Songkla University are deliberately **not** used.
+Official logos of NUS, Universiti Malaya and Prince of Songkla University are deliberately **not** used.
 
 - Every campus visit is still "Planned engagement". A university's official mark next to a programme reads as partnership or
   endorsement.
