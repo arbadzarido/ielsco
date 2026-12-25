@@ -46,6 +46,8 @@ export function StepUpLanding({ offer, mode, wrap = (n) => n }: { offer: StepUpO
   const regOpen = cfg.registration_open && cohort?.status === "open";
   const register = regOpen ? { href: `${STEPUP_DASHBOARD}/register`, label: cohort ? `Register for ${cohort.name}` : "Register for Step Up" }
     : { href: "#notify", label: "Get notified when registration opens" };
+  const opensOn = cfg.offer_public && cohort?.registration_opens_at && Date.parse(cohort.registration_opens_at) > Date.now()
+    ? new Date(cohort.registration_opens_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" }) : null;
   const faqs = FAQ.filter((f) => showPrices || !/packages|early-bird/i.test(f.q));
   const W = (n: React.ReactNode) => wrap(n);
 
@@ -274,8 +276,8 @@ export function StepUpLanding({ offer, mode, wrap = (n) => n }: { offer: StepUpO
                 </>
               ) : (
                 <>
-                  <h3 className={cn(h3, "mt-3")}>Registration opens in early 2027</h3>
-                  <p className={cn(body, "mb-5 mt-2")}>Leave your email and we&apos;ll tell you when registration and the early-bird price open.</p>
+                  <h3 className={cn(h3, "mt-3")}>{opensOn ? `Registration opens on ${opensOn}` : "Registration opens soon"}</h3>
+                  <p className={cn(body, "mb-5 mt-2")}>Leave your email and we&apos;ll tell you when registration opens{eb ? ", in time for the early-bird price" : ""}.</p>
                   <InquiryForm kind="step_up" fields={["organization", "topic"]} labels={{ organization: "University or organisation (optional)", topic: "Industry you're interested in" }}
                     topics={["Technology", "Business", "Marketing", "Finance", "Education", "Hospitality", "Human Resources", "Operations", "Creative industries", "Other"].map((x) => ({ value: x, label: x }))}
                     submitLabel="Notify me" successTitle="You're on the list" successText="We'll email you when Step Up registration opens." />

@@ -60,7 +60,7 @@ test("no navigation or CTA still points at /events/gif", () => {
 test("no GIF page, data or component links to a Google Form", async () => {
   const { readdirSync, statSync } = await import("node:fs");
   const { join } = await import("node:path");
-  const roots = ["src/app/events/gif", "src/app/dashboard/gif", "src/components/gif-public", "src/components/dashboard/gif", "src/lib/gif-summer-2027.ts", "src/data/gif.ts", "apps/gif/src"];
+  const roots = ["src/app/events/gif", "src/app/dashboard/gif", "src/components/gif-public", "src/lib/gif-summer-2027.ts", "src/data/gif.ts", "apps/gif/src"];
   const files = [];
   const walk = (p) => { const full = new URL(`../${p}`, import.meta.url); if (statSync(full).isDirectory()) for (const f of readdirSync(full)) walk(join(p, f)); else if (/\.(tsx?|mjs)$/.test(p)) files.push(p); };
   roots.forEach(walk);

@@ -62,11 +62,12 @@ Sidebar structure (2026-11-05, from `components/dashboard/nav.ts`). Exactly:
 
 ## 3. Feature definitions
 
-**Home** (`components/dashboard/home/HomeView.tsx`), IELSco first: 1. IELSco highlights (the GIF card, this week in IELS
-Circle, the latest IELSco news story or the IELS Course); 2. Upcoming IELSco events (official events with posters and
-registration status, topped up with the next IELS Circle sessions and check-in status); 3. Explore programs (cover
-cards → Programs); 4. Explore opportunities (goal-matched picks with category covers → Opportunities); 5. Continue
-learning (Elco progress, only real data). Onboarding redirect, origin prompt and tour are unchanged.
+**Home** (`components/dashboard/home/HomeView.tsx`), IELSco first: 1. Our programs (the five
+official projects from `data/dashboard/programs.ts`: IELS Circle, GIF, Elcourse, Step Up, Elco AI; the same list is
+`/dashboard/programs`, and articles stay in Stories); 2. Upcoming IELSco events (official events with posters and
+registration status, topped up with the next IELS Circle sessions and check-in status); 3. Explore opportunities
+(goal-matched picks with category covers → Opportunities); 4. Continue learning (Elco progress, only real data).
+Onboarding redirect, origin prompt and tour are unchanged.
 
 **Discover** (`components/dashboard/discover/*`).
 - Overview: search box (→ global search), Opportunities first with category tiles (Scholarships, Internships, Jobs

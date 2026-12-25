@@ -1,9 +1,11 @@
-// The Programs catalogue. Edit text/links here. Internal hrefs point to existing routes in this repo.
-// Business model: Elco AI (www.elcoai.com) is the primary place to learn English and prepare for tests. IELSco adds private
-// human tutoring (Rp90,000 per session, requested per session), the IELS Circle community and fellowships.
-import { LINKS } from "./config";
+// IELSco's five official projects for 2027 (Company OS portfolio: PRJ-0032, PRJ-0033, PRJ-0038, PRJ-0043, PRJ-0037).
+// The single list behind Home and /dashboard/programs: every project appears, nothing else does. Edit text and links here.
+// Step Up prices and dates: the offer published on 25 Dec 2026 (SU-DEC-004/005); /step-up reads the live values.
 import { elcoHref } from "@/lib/elco";
-import { ELCO_TEST_PREP_TEXT, TUTOR_PRICE_LABEL, tutorRequestUrl } from "@/components/tutoring/links";
+import { ELCOURSE_FULL_NAME, PACKAGES } from "@/components/courses/products";
+import { GIF_DASHBOARD_PATH, GIF_PROGRAMME, GIF_SITE_URL } from "@/lib/gif-summer-2027";
+
+export type ProgramId = "iels-circle" | "gif" | "elcourse" | "step-up" | "elco-ai";
 
 export interface ProgramAction {
   label: string;
@@ -12,87 +14,84 @@ export interface ProgramAction {
 }
 
 export interface Program {
-  id: string;
+  id: ProgramId;
   name: string;
   status: string;
   summary: string;
   points: string[];
-  actions: ProgramAction[];
+  /** The first action is where the Home card goes. */
+  actions: [ProgramAction, ...ProgramAction[]];
   note?: string;
-  // Cover image: an existing IELSco poster or photo in public/images. No image = the card shows no cover.
-  image?: string;
+  image: string;
+  /** "contain" = artwork on a tinted background (Elco); photos fill the cover. */
+  imageFit?: "contain";
+  /** CSS object-position for tall photos, so faces stay in the crop. */
+  imagePosition?: string;
 }
+
+// Step Up Cohort 1 early bird: 15% off until 24 January 2027, 23:59 WIB.
+const STEPUP_EARLY_BIRD = Date.now() <= Date.parse("2027-01-24T23:59:00+07:00");
 
 export const PROGRAMS: Program[] = [
   {
-    // Kept as "iels-course" because Home looks this id up for its highlight card.
-    id: "iels-course",
-    image: "/images/contents/events/courses.png",
-    name: "Private tutoring",
-    status: TUTOR_PRICE_LABEL,
-    summary: "One-to-one sessions with an IELSco tutor, on top of learning with Elco AI. Request a session when you need one; there is no course subscription.",
-    points: ["Pick a focus area, such as speaking, writing or test skills", "Requested per session on WhatsApp", "Separate from your Elco AI plan"],
-    actions: [
-      { label: "Request a private tutor", href: tutorRequestUrl(), external: true },
-      { label: "Tutoring focus areas", href: "/dashboard/programs#tutoring" },
-    ],
-  },
-  {
-    id: "elco-ai",
-    name: "Elco AI",
-    status: "Learning and test preparation",
-    summary: "The primary place to learn and practise English: courses, learning tools and test preparation, with progress you can see.",
-    points: [`Test prep, live now: ${ELCO_TEST_PREP_TEXT}`, "Starter and Pro plans carry IELS Circle benefits to IELSco"],
-    actions: [
-      { label: "Access Elco AI", href: elcoHref("programs"), external: true },
-      { label: "Membership and Elco benefits", href: "/dashboard/membership" },
-    ],
-  },
-  {
     id: "iels-circle",
-    image: "/images/site/online-session.webp",
+    image: "/images/site/circle-bangkok.webp",
     name: "IELS Circle",
-    status: "Free community · speaking club with Elco plans",
-    summary: "Our English learning community with weekly speaking activities. Elco Starter and Pro add the speaking club on your IELSco account.",
-    points: ["Weekly activities", "Meet learners with similar goals"],
+    status: "Free community",
+    summary: "Our English speaking community for young people across Southeast Asia, with open sessions every Wednesday and Saturday.",
+    points: ["Open speaking sessions every Wednesday and Saturday", "Meet learners with similar goals", "Elco Starter and Pro plans add the speaking club"],
     actions: [{ label: "Open IELS Circle", href: "/dashboard/circle" }],
   },
   {
     id: "gif",
-    image: "/images/contents/events/gif2.png",
-    name: "Global Impact Fellowship (GIF)",
-    status: "Seasonal program — updates coming",
-    summary:
-      "A seasonal regional program combining campus immersion, project ideation, entrepreneurship, education and social impact, and international exposure.",
-    points: ["Campus immersion", "Impact project ideation", "International exposure"],
+    image: "/images/gif/nus-sign.jpg",
+    imagePosition: "50% 62%",
+    name: `Global Impact Fellowship (GIF) ${GIF_PROGRAMME.edition}`,
+    status: `${GIF_PROGRAMME.dates} · Registration open`,
+    summary: "A six-day youth programme through Singapore, Malaysia and Thailand. Build a social-impact project and compete for a USD 5,000 total prize pool.",
+    points: ["Six days across Singapore, Malaysia and Thailand", "A social-impact project, developed through a three-stage competition", "Ten finalists pitch at the Grand Finale in Thailand"],
     actions: [
-      { label: "About GIF", href: "https://gif.ielsco.com" },
-      { label: "Delegate dashboard", href: "/dashboard/gif" },
+      { label: "Open GIF", href: GIF_DASHBOARD_PATH },
+      { label: "GIF website", href: GIF_SITE_URL, external: true },
     ],
-    note: "No active edition is listed right now. Existing delegates can still use their dashboard.",
   },
   {
-    id: "stepup-skilio",
-    image: "/images/contents/events/step-up! iels x skilio.png",
-    name: "StepUp × Skilio",
-    status: "Next cohort to be announced",
-    summary: "English and career preparation with a pathway towards internship opportunities from Skilio.",
-    points: ["Career-focused English bootcamp", "Internship opportunity pathway (placement not guaranteed)"],
+    id: "elcourse",
+    image: "/images/dashboard/stock/material-video.jpg",
+    name: ELCOURSE_FULL_NAME,
+    status: `From ${PACKAGES[0].price} a month`,
+    summary: "Live online English classes at your level, with a tutor, regular speaking practice and Elco AI between classes.",
+    points: PACKAGES.map((p) => `${p.name}: ${p.kind}, ${p.price} a month`),
     actions: [
-      { label: "See past edition", href: "/events" },
-      ...(LINKS.skilio ? [{ label: "Visit Skilio", href: LINKS.skilio, external: true }] : []),
+      { label: "Open Elcourse", href: "/dashboard/courses" },
+      { label: "Compare packages", href: "/products/courses" },
     ],
-    note: "The last edition ran in April 2025.",
   },
   {
-    id: "global-pathways",
-    image: "/images/dashboard/stock/program-global-pathways.jpg",
-    name: "IELS Global Pathways",
-    status: "Coming soon",
-    summary:
-      "A planned study-abroad preparation offer: scholarship and program discovery, application writing and interview preparation.",
-    points: ["Scholarship discovery", "Application writing", "Interview preparation"],
-    actions: [{ label: "Browse study resources", href: "/dashboard/explore?direction=study" }],
-    note: "Not available yet.",
+    id: "step-up",
+    image: "/images/site/team-campus-visit.webp",
+    name: "Step Up",
+    status: STEPUP_EARLY_BIRD ? "Early bird from Rp85,000 until 24 January" : "From Rp100,000",
+    summary: "A one-month online programme that prepares you to apply for internships in English: CV and LinkedIn, interviews and application support. Cohort 1 runs 1 to 28 February 2027.",
+    points: [
+      "Starter, Professional and Elite: Rp100,000, Rp200,000 and Rp500,000 for the whole cohort",
+      ...(STEPUP_EARLY_BIRD ? ["Early bird, 15% off: Rp85,000, Rp170,000 and Rp425,000 until 24 January 2027"] : []),
+      "Curated internship opportunities and application support",
+    ],
+    actions: [{ label: "Explore Step Up", href: "/dashboard/step-up" }],
+    note: "Step Up prepares you to apply. It doesn't guarantee a placement, a job or a salary.",
+  },
+  {
+    id: "elco-ai",
+    image: "/images/elco/poses/talking.svg",
+    imageFit: "contain",
+    name: "Elco AI",
+    status: "Practise any day",
+    summary: "Practise English with AI: speaking, games and test preparation for TOEFL ITP, IELTS and TOEIC.",
+    points: ["Speaking practice, roleplay and games", "Test preparation: TOEFL ITP, IELTS and TOEIC", "Starter and Pro plans add IELS Circle benefits on IELSco"],
+    actions: [
+      { label: "Open Elco AI", href: elcoHref("programs"), external: true },
+      { label: "Membership and Elco benefits", href: "/dashboard/membership" },
+    ],
   },
 ];

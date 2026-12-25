@@ -28,7 +28,7 @@ export const SECTIONS: Section[] = [
       "/dashboard/pulse", "/dashboard/discover/stories", "/dashboard/goals", "/dashboard/my-goals"],
     children: [
       { label: "My learning", href: "/dashboard/courses", icon: BookOpenText, id: "my-learning", match: ["/dashboard/tutoring", "/dashboard/my-learning", "/dashboard/learning"] },
-      { label: "Courses", href: "/dashboard/programs", icon: Library, id: "courses" },
+      { label: "Programs", href: "/dashboard/programs", icon: Library, id: "courses" },
       { label: "Materials", href: "/dashboard/explore", icon: Newspaper, id: "materials", match: ["/dashboard/pulse"] },
       { label: "Stories", href: "/dashboard/discover/stories", icon: Newspaper, id: "stories" },
     ],

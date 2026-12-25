@@ -12,24 +12,21 @@ import { ONBOARDING_LATER_KEY } from "../useMemberProfile";
 import { useMyRecords } from "../useMyRecords";
 import { ElcoProgressCard } from "../me/ElcoProgressCard";
 import { ProgressCard } from "@/components/progress/ProgressCard";
-import { GifFeatureCard } from "../gif/GifFeatureCard";
+import { ProgramGrid } from "../programs/ProgramGrid";
 import { DashboardTour } from "./DashboardTour";
 import { GetStarted } from "./GetStarted";
 import { btnLink, btnPrimary, cardGloss, focusRing, tag } from "../ui";
 import { useI18n } from "@/lib/i18n/I18nProvider";
-import { currentOrNextActivity, formatRange } from "@/data/dashboard/circle";
-import { PROGRAMS } from "@/data/dashboard/programs";
 import { upcomingSessions } from "@/lib/circle/sessions";
 import { eventDayLabel, officialEvents } from "@/lib/events/catalog";
-import { loadStoriesFeed, type FeedStory } from "@/lib/content/stories-feed";
 import { CATEGORY_LABEL, recommendOpportunities, type Opportunity } from "@/lib/opportunities";
 import { loadOpportunities } from "@/lib/pulse";
 import { cn } from "@/lib/utils";
 import { opportunityCover } from "@/lib/covers";
 
-// Home (docs/IELSCO-PRODUCT-ARCHITECTURE.md §3), IELSco first: 1 IELSco Highlights, 2 Upcoming IELSco Events,
-// 3 Explore Programs, 4 Explore Opportunities, 5 Continue Learning (Elco AI). Images are existing IELSco posters and
-// photos; every item is real data (published content, the events list, the member's own records).
+// Home (docs/IELSCO-PRODUCT-ARCHITECTURE.md §3), IELSco first: 1 Our programs (the five projects), 2 Upcoming IELSco
+// Events, 3 Explore Opportunities, 4 Continue Learning (Elco AI). Every item is real data (the events list, the
+// member's own records).
 
 function SectionHead({ id, title, href, label }: { id: string; title: string; href?: string; label?: string }) {
   return (
@@ -40,42 +37,12 @@ function SectionHead({ id, title, href, label }: { id: string; title: string; hr
   );
 }
 
-// Image card in the style of the events cards (cardGloss, 16:10 cover, text below).
-function ImageCard({ href, image, eyebrow, title, body, testId }: { href: string; image?: string; eyebrow: string; title: string; body?: string; testId?: string }) {
+// IELSco's five projects (data/dashboard/programs.ts). Articles stay in Learn → Stories, not here.
+function OurPrograms() {
   return (
-    <Link href={href} data-testid={testId} className={cn(cardGloss, "motion-lift group flex h-full flex-col overflow-hidden rounded-3xl hover:border-[#577E90]", focusRing)}>
-      <span className="relative block aspect-[16/10] bg-[#EAEFF5]">
-        {image && <Image src={image} alt="" fill sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw" className="object-cover object-top" />}
-      </span>
-      <span className="flex flex-1 flex-col gap-1 p-5">
-        <span className="text-[14px] font-semibold text-[#577E90]">{eyebrow}</span>
-        <span className="text-[18px] font-bold leading-snug text-[#1A2534]">{title}</span>
-        {body && <span className="line-clamp-2 text-[15px] text-[#2F4157]/70">{body}</span>}
-      </span>
-    </Link>
-  );
-}
-
-function Highlights({ supabase }: { supabase: DashboardCtx["supabase"] }) {
-  const [news, setNews] = useState<FeedStory | null>(null);
-  useEffect(() => { loadStoriesFeed(supabase).then((f) => setNews(f.items.find((s) => s.kind === "ielsco") ?? null)).catch(() => setNews(null)); }, [supabase]);
-  const circle = currentOrNextActivity();
-  const course = PROGRAMS.find((p) => p.id === "iels-course");
-  return (
-    <section aria-labelledby="highlights-heading" className="space-y-5" data-testid="home-highlights">
-      <SectionHead id="highlights-heading" title="IELSco highlights" />
-      <GifFeatureCard />
-      <div className="grid gap-5 md:grid-cols-2">
-        {course && (
-          <ImageCard href="/dashboard/programs" image={course.image} eyebrow={`IELSco program · ${course.status}`} title={course.name} body={course.summary} testId="home-highlight-course" />
-        )}
-        {news ? (
-          <ImageCard href={news.href} image={news.image} eyebrow={`IELSco news · ${news.categoryLabel}`} title={news.title} body={news.summary} testId="home-highlight-news" />
-        ) : circle && (
-          <ImageCard href="/dashboard/circle" image="/images/dashboard/collection-speaking.jpg" testId="home-highlight-circle"
-            eyebrow={`IELS Circle cohort · ${circle.isNow ? "this week" : "next"} · ${formatRange(circle.activity)}`} title={circle.activity.title} body={circle.activity.focus} />
-        )}
-      </div>
+    <section aria-labelledby="programs-heading" className="space-y-5" data-testid="home-programs">
+      <SectionHead id="programs-heading" title="Our programs" href="/dashboard/programs" label="All programs" />
+      <ProgramGrid />
     </section>
   );
 }
@@ -151,19 +118,6 @@ function UpcomingIelsco({ userId }: { userId: string }) {
   );
 }
 
-function ExplorePrograms() {
-  // GIF and the Elcourse are in the highlights and IELS Circle is in Upcoming events, so these are the others.
-  const picks = PROGRAMS.filter((p) => p.image && !["gif", "iels-course", "iels-circle"].includes(p.id)).slice(0, 3);
-  return (
-    <section aria-labelledby="programs-heading" className="space-y-5" data-testid="home-programs">
-      <SectionHead id="programs-heading" title="Explore programs" href="/dashboard/programs" label="All programs" />
-      <ul className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-        {picks.map((p) => <li key={p.id}><ImageCard href="/dashboard/programs" image={p.image} eyebrow={p.status} title={p.name} body={p.summary} /></li>)}
-      </ul>
-    </section>
-  );
-}
-
 function ExploreOpportunities({ profile, supabase }: Pick<DashboardCtx, "profile" | "supabase">) {
   const fmt = useLocalFormat();
   const [opps, setOpps] = useState<Opportunity[] | null>(null);
@@ -232,9 +186,8 @@ export function HomeView({ user, profile, storage, supabase }: DashboardCtx) {
       )}
       <GetStarted supabase={supabase} records={state.s === "ready" ? state.data : null} />
       <ProgressCard supabase={supabase} />
-      <Highlights supabase={supabase} />
+      <OurPrograms />
       <UpcomingIelsco userId={user.id} />
-      <ExplorePrograms />
       <ExploreOpportunities profile={profile} supabase={supabase} />
       <div data-tour="ielsco-elco"><ElcoProgressCard elco={state.s === "ready" ? state.data.elco : null} /></div>
       {(!needsOnboarding || !canOnboard) && <Suspense fallback={null}><DashboardTour supabase={supabase} userId={user.id} /></Suspense>}
