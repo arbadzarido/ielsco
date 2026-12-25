@@ -22,6 +22,7 @@ export interface Program {
   /** The first action is where the Home card goes. */
   actions: [ProgramAction, ...ProgramAction[]];
   note?: string;
+  /** Natural full colour only, so the five covers share one tone (no navy duotone from images/site). */
   image: string;
   /** "contain" = artwork on a tinted background (Elco); photos fill the cover. */
   imageFit?: "contain";
@@ -35,7 +36,7 @@ const STEPUP_EARLY_BIRD = Date.now() <= Date.parse("2027-01-24T23:59:00+07:00");
 export const PROGRAMS: Program[] = [
   {
     id: "iels-circle",
-    image: "/images/site/circle-bangkok.webp",
+    image: "/images/dashboard/program-circle.webp",
     name: "IELS Circle",
     status: "Free community",
     summary: "Our English speaking community for young people across Southeast Asia, with open sessions every Wednesday and Saturday.",
@@ -69,7 +70,7 @@ export const PROGRAMS: Program[] = [
   },
   {
     id: "step-up",
-    image: "/images/site/team-campus-visit.webp",
+    image: "/images/dashboard/stock/opp-jobs-abroad.jpg",
     name: "Step Up",
     status: STEPUP_EARLY_BIRD ? "Early bird from Rp85,000 until 24 January" : "From Rp100,000",
     summary: "A one-month online programme that prepares you to apply for internships in English: CV and LinkedIn, interviews and application support. Cohort 1 runs 1 to 28 February 2027.",
