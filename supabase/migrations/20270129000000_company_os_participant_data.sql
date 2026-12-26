@@ -171,7 +171,8 @@ begin
   if not public.os_is_founder() then raise exception 'Only founders can open or close participant data' using errcode = '42501'; end if;
   if p_enabled is null then raise exception 'Choose on or off' using errcode = '22023'; end if;
   if length(trim(coalesce(p_note, ''))) < 5 then raise exception 'Write a short note on why' using errcode = '22023'; end if;
-  update public.os_participant_access_config set enabled = p_enabled, changed_at = now(), changed_by = public.os_current_person(), note = left(trim(p_note), 500);
+  update public.os_participant_access_config set enabled = p_enabled, changed_at = now(), changed_by = public.os_current_person(), note = left(trim(p_note), 500)
+  where id; -- Supabase refuses an UPDATE without a WHERE clause (safeupdate)
   insert into public.os_participant_access_log (actor_person_id, action, note)
   values (public.os_current_person(), case when p_enabled then 'enable' else 'disable' end, left(trim(p_note), 300));
   insert into public.os_audit_log (actor_person_id, action, target_type, target_id, detail)
