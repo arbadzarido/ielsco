@@ -4,9 +4,11 @@ import { OsShell } from "@/components/os/OsShell";
 import { MfaChallenge } from "@/components/os/auth/MfaChallenge";
 import { OsNotice } from "@/components/os/auth/OsNotice";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { sessionExpired } from "@/lib/os/session";
 
 // Server gate for every Company OS page that shows internal data. Runs before any page renders, on every request:
 //   no session                -> Company OS sign-in
+//   session past 12 hours      -> signed out, back to sign-in with "your session ended"
 //   session without OS access -> signed out, back to sign-in with a generic "no access" message
 //   access needs MFA          -> the two-step verification prompt
 // The pages below are client components that read through RLS, so even without this gate they would get no rows;
@@ -34,7 +36,9 @@ export default async function GatedOsLayout({ children }: { children: ReactNode 
   if (!allowed) {
     const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     if (aal?.currentLevel === "aal1" && aal?.nextLevel === "aal2") return <MfaChallenge />;
-    redirect("/os/auth/signout?reason=denied");
+    // The account may still have access: the database ends every OS session 12 hours after the Google sign-in.
+    const { data: claims } = await supabase.auth.getClaims();
+    redirect(`/os/auth/signout?reason=${sessionExpired(claims?.claims as Record<string, unknown> | undefined) ? "expired" : "denied"}`);
   }
 
   return <Suspense fallback={null}><OsShell>{children}</OsShell></Suspense>;
