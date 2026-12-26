@@ -63,6 +63,9 @@ export interface OsMe {
   isAdmin: boolean;
   /** Founder whose session has not passed two-step verification yet. */
   needsMfa: boolean;
+  /** Set while a founder views Company OS as someone else: `person` is then the previewed person, and reads return
+   *  what that person sees. Writes still run as `realPerson`. */
+  viewAs?: { realPerson: OsPerson; until: string } | null;
 }
 
 export const ROLE_LABEL: Record<OrgRole, string> = {

@@ -25,6 +25,7 @@ import { useRecruitmentAccess } from "./recruitment-access";
 import { useMyWorkspaces } from "./workspaces";
 import { TourProvider } from "./tour/TourProvider";
 import { SearchButton, SearchIconButton, SearchProvider } from "./search/SearchPalette";
+import { ViewAsBanner, ViewAsButton } from "./view-as";
 import { ApprenticeInvitation, ApprenticeGuard, ContextHelp, useViewer } from "./apprentice-gate";
 import { accessLabel, workspaceFromPath, workspaceHref, workspaceNav, type WsNavItem } from "@/lib/os/workspaces";
 
@@ -291,6 +292,7 @@ function SidebarBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
             </span>}
             {!collapsed && <Settings size={15} className="text-[#8593A3]" aria-hidden="true" />}
           </Link>
+          <ViewAsButton collapsed={collapsed} />
           <form action="/os/auth/signout" method="post">
             <button type="submit" title="Sign out" className={cn("mt-0.5 flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2 text-sm text-[#3A4B60] hover:bg-[#EDF0F4] md:min-h-8", ring, collapsed && "justify-center")}>
               <LogOut size={16} aria-hidden="true" className="text-[#66768A]" />{!collapsed && "Sign out"}
@@ -437,6 +439,7 @@ function Frame({ children }: { children: ReactNode }) {
       )}
 
       <main id="os-main" className={cn("min-w-0 transition-[padding] duration-150", collapsed ? "lg:pl-[60px]" : "lg:pl-60")}>
+        <ViewAsBanner />
         <div ref={page} className="mx-auto w-full max-w-6xl px-4 py-5 md:px-6 md:py-7">
           <Gate><ContextHelp />{children}</Gate>
         </div>

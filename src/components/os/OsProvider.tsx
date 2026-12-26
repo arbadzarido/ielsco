@@ -18,7 +18,11 @@ interface OsCtx {
   state: State;
   supabase: SupabaseClient;
   reload: () => void;
+  /** Founders only: look at Company OS as another person, or go back (null). Reloads the whole OS afterwards. */
+  viewAs: (personId: string | null) => Promise<string | null>;
 }
+
+interface ViewAsStatus { as_person_id: string; expires_at: string; founder: OsPerson }
 
 const Ctx = createContext<OsCtx | null>(null);
 
@@ -30,15 +34,30 @@ export function OsProvider({ children }: { children: ReactNode }) {
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) return setState({ status: "signed-out" });
 
-    const { data: person, error } = await supabase
-      .from("os_people")
-      .select(PERSON_COLUMNS)
-      .eq("user_id", auth.user.id)
-      .in("status", ["onboarding", "active"])
-      .maybeSingle<OsPerson>();
-    // A missing table (migration not applied yet) looks like an error here; say so plainly.
-    if (error) return setState({ status: "error", message: error.code === "42P01" || error.code === "PGRST205" ? "The Company OS database isn't set up yet." : error.message });
-    if (!person) return setState({ status: "not-staff", email: auth.user.email ?? null });
+    // A founder previewing someone else: the database answers every read as that person, so show their record and
+    // menus. Writes still run as the founder. The status comes first because the founder's own row may not be readable
+    // in the preview (an apprentice reads only their division). Null for everyone else.
+    const { data: va } = await supabase.rpc("os_view_as_status");
+    const preview = va as ViewAsStatus | null;
+    let person: OsPerson | null = null;
+    let realPerson: OsPerson | null = null;
+    if (preview?.as_person_id) {
+      const { data: target } = await supabase.from("os_people").select(PERSON_COLUMNS).eq("id", preview.as_person_id).maybeSingle<OsPerson>();
+      if (target) { person = target; realPerson = preview.founder; }
+      else await supabase.rpc("os_view_as_stop"); // can't show that person: never leave a founder stuck in a preview
+    }
+    if (!person) {
+      const { data: found, error } = await supabase
+        .from("os_people")
+        .select(PERSON_COLUMNS)
+        .eq("user_id", auth.user.id)
+        .in("status", ["onboarding", "active"])
+        .maybeSingle<OsPerson>();
+      // A missing table (migration not applied yet) looks like an error here; say so plainly.
+      if (error) return setState({ status: "error", message: error.code === "42P01" || error.code === "PGRST205" ? "The Company OS database isn't set up yet." : error.message });
+      if (!found) return setState({ status: "not-staff", email: auth.user.email ?? null });
+      person = found;
+    }
 
     const [divs, comps, admin, mfa] = await Promise.all([
       supabase.from("os_person_divisions").select("person_id, division_id, is_manager").eq("person_id", person.id),
@@ -55,13 +74,22 @@ export function OsProvider({ children }: { children: ReactNode }) {
         companies: (comps.data ?? []).map((c) => c.company_code as CompanyCode),
         isAdmin: admin.data === true,
         needsMfa: mfa.data === true,
+        viewAs: realPerson && preview ? { realPerson, until: preview.expires_at } : null,
       },
     });
   }, [supabase]);
 
   useEffect(() => { load(); }, [load]);
 
-  return <Ctx.Provider value={{ state, supabase, reload: load }}>{children}</Ctx.Provider>;
+  const viewAs = useCallback(async (personId: string | null) => {
+    const { error } = personId ? await supabase.rpc("os_view_as_start", { p_person: personId }) : await supabase.rpc("os_view_as_stop");
+    if (error) return error.message;
+    // Every list, cache and menu was built for the previous viewer: start the OS afresh from Home.
+    window.location.assign("/os");
+    return null;
+  }, [supabase]);
+
+  return <Ctx.Provider value={{ state, supabase, reload: load, viewAs }}>{children}</Ctx.Provider>;
 }
 
 export function useOs(): OsCtx {
