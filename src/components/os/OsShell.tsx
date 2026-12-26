@@ -220,7 +220,9 @@ function SidebarBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
     { href: "/os/history", label: "Change history", icon: History, match: /^\/os\/history/ },
   ] : [];
   const peopleDb: NavItem[] = peopleDbAccess ? [{ href: "/os/people-db", label: "People database", icon: Lock, match: /^\/os\/people-db/ }] : [];
-  const nav = apprentice ? APPRENTICE_NAV : NAV.map((g) => (g.group === "Performance" ? { ...g, items: [...g.items, ...extra, ...peopleDb] } : g.group === "Organisation" ? { ...g, items: [...leaderNav, ...g.items] } : g));
+  // Participant data: founders and managers only (the database also requires the signed statement and the founder switch).
+  const participants: NavItem[] = !apprentice && (isFounder || me?.person.org_role === "manager") ? [{ href: "/os/participants", label: "Participants", icon: Lock, match: /^\/os\/participants/ }] : [];
+  const nav = apprentice ? APPRENTICE_NAV : NAV.map((g) => (g.group === "Performance" ? { ...g, items: [...g.items, ...extra, ...peopleDb] } : g.group === "Organisation" ? { ...g, items: [...leaderNav, ...g.items] } : g.group === "Programmes" ? { ...g, items: [...g.items, ...participants] } : g));
   const groups = [...nav, ...(isFounder ? [{ group: "Founders", items: [{ href: "/os/admin", label: "Admin", icon: Shield }, { href: "/os/batch-3", label: "Batch 3 closing", icon: GraduationCap }] }] : [])];
   const wsCode = workspaceFromPath(pathname);
 
