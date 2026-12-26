@@ -12,7 +12,7 @@ const MESSAGES: Record<string, { tone: "error" | "info"; text: string }> = {
   signin: { tone: "error", text: "Sign-in didn't complete. Please try again." },
   cancelled: { tone: "info", text: "Sign-in was cancelled." },
   unavailable: { tone: "error", text: "Sign-in is temporarily unavailable. Please try again later." },
-  expired: { tone: "info", text: "Your session ended. Please sign in again." },
+  expired: { tone: "info", text: "Your session ended. For security, Company OS signs you out 12 hours after you sign in. Please sign in again." },
 };
 
 export function OsLogin({ error, signedOut }: { error: string | null; signedOut: boolean }) {
