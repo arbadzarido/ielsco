@@ -64,6 +64,22 @@ All rules are enforced in Postgres (RLS + security-definer helpers in
   renames or moves Drive folders.
 - `anon` has no access to any `os_*` table. Defaults are revoked and only the needed privileges granted back.
 
+## Founders' "View as" (migration `20270129100000_company_os_view_as.sql`)
+
+A founder (two-step verified, as for Admin) can open **View as…** at the bottom of the sidebar, pick a manager, team
+member/associate, apprentice or guest, and see Company OS as that person while staying signed in with their own
+account. A yellow bar on every page names the person and has **Back to founder view**. A preview ends by itself after
+two hours (at most eight), and each start and end is written to the audit log.
+
+- Reads follow the person exactly: `os_current_person()` returns the previewed person in read-only transactions
+  (PostgREST runs GET/HEAD and STABLE/IMMUTABLE RPCs read-only), so every RLS rule answers as it answers them.
+- Writes are unchanged: inserts, updates, deletes and VOLATILE RPCs run read-write, so they run and are recorded as the
+  founder, with founder rights. Nothing is ever saved in the previewed person's name.
+- One person's own items stay with the real signed-in person: notifications, Elco Assistant chats, tour progress, and
+  draft or private recruitment notes (`os_real_person()`), so a preview never shows another person's private items.
+- Known gap: data that comes from a VOLATILE RPC (for example Search) is still answered as the founder.
+- Founders cannot be previewed; people who are not onboarding/active or have no company cannot be previewed either.
+
 ## Sign-in and access (migration `20261107010000_company_os_access.sql`)
 
 Someone can use the Company OS only when **all** of these hold. They are checked by `os_current_person()` in Postgres on
