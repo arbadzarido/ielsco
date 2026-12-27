@@ -10,6 +10,7 @@ import { EntityFeed } from "@/components/os/feed";
 import { LinkedDocuments } from "@/components/os/linked-docs";
 import { LinkedEvents } from "@/components/os/linked-events";
 import { PersonSelect } from "@/components/os/pickers";
+import { ProjectGuests, useIsGuest } from "@/components/os/guest";
 import { PROJECT_COLUMNS, ProjectSheet, TASK_COLUMNS, TaskSheet, type ProjectRow, type TaskRow } from "@/components/os/work-forms";
 import { Avatar, Progress, Empty, ErrorLine, KeyValue, Loading, PageTitle, RowList, Section, StatusBadge, btn, btnGhost, btnPrimary, panel } from "@/components/os/ui";
 import { companyName, fmtDate, isOpenTask, personLabel, relativeDue } from "@/lib/os/meta";
@@ -18,11 +19,12 @@ import { cn } from "@/lib/utils";
 export default function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { supabase } = useOsMe();
+  const guest = useIsGuest();
   const dir = useDirectory();
   const people = dir?.peopleById ?? new Map();
   const project = useQuery<ProjectRow | null>((s) => s.from("os_projects").select(PROJECT_COLUMNS).eq("id", id).maybeSingle(), [id]);
   const tasks = useQuery<TaskRow[]>((s) => s.from("os_tasks").select(TASK_COLUMNS).eq("project_id", id).is("parent_task_id", null).order("due_date", { nullsFirst: false }), [id]);
-  const members = useQuery<{ person_id: string; role: string }[]>((s) => s.from("os_project_members").select("person_id, role").eq("project_id", id), [id]);
+  const members = useQuery<{ person_id: string; role: string; title: string | null }[]>((s) => s.from("os_project_members").select("person_id, role, title").eq("project_id", id), [id]);
   const milestones = useQuery<{ id: string; title: string; due_date: string | null; status: string; is_major: boolean }[]>((s) => s.from("os_timeline_items").select("id, title, due_date, status, is_major").eq("project_id", id).order("due_date", { nullsFirst: false }), [id]);
   const campaigns = useQuery<{ id: string; name: string; status: string; start_date: string | null }[]>((s) => s.from("os_campaigns").select("id, name, status, start_date").eq("project_id", id).order("start_date", { nullsFirst: false }), [id]);
   const decisions = useQuery<{ id: string; decision: string; status: string; decided_on: string | null }[]>((s) => s.from("os_decisions").select("id, decision, status, decided_on").eq("project_id", id).order("decided_on", { ascending: false }), [id]);
@@ -33,7 +35,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
 
   if (project.loading && !project.data) return <Loading />;
   const p = project.data;
-  if (!p) return <><Empty title="Project not found" body="It doesn't exist, or you don't have access to it." action={<Link href="/os/projects" className={btn}>Back to projects</Link>} /><AskForAccess type="project" id={id} /></>;
+  if (!p) return <><Empty title="Project not found" body="It doesn't exist, or you don't have access to it." action={<Link href={guest ? "/os" : "/os/projects"} className={btn}>{guest ? "Back to my project" : "Back to projects"}</Link>} /><AskForAccess type="project" id={id} /></>;
   const live = (tasks.data ?? []).filter((t) => t.status !== "Cancelled");
   const done = live.filter((t) => t.status === "Done").length;
   const overdue = live.filter((t) => isOpenTask(t.status) && relativeDue(t.due_date)?.overdue).length;
@@ -50,7 +52,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
 
   return (
     <div>
-      <PageTitle title={p.name} crumbs={[{ href: "/os/projects", label: "Projects" }]}
+      <PageTitle title={p.name} crumbs={guest ? [] : [{ href: "/os/projects", label: "Projects" }]}
         description={`${p.id} · ${companyName(p.company_code)}${p.division_id ? ` · ${dir?.divisionById.get(p.division_id)?.name ?? p.division_id}` : ""}`}
         actions={<><button type="button" className={btn} onClick={() => setEditing(true)}>Edit</button><button type="button" className={btnPrimary} onClick={() => setNewTask(true)}><Plus size={16} aria-hidden="true" />Task</button></>} />
       <ErrorLine message={err} />
@@ -87,11 +89,11 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
               </ul>
             </Section>
           )}
-          <Section title="Milestones" action={<Link href={`/os/timeline?p=${p.id}`} className={btnGhost}>On the Timeline</Link>}>
+          <Section title="Milestones" action={guest ? undefined : <Link href={`/os/timeline?p=${p.id}`} className={btnGhost}>On the Timeline</Link>}>
             <ul className={cn(panel, "divide-y divide-[#F0F2F5] text-sm")} data-testid="os-project-milestones">
               {(milestones.data ?? []).map((m) => (
                 <li key={m.id} className="flex items-center gap-2 px-3 py-2">
-                  <Link href={`/os/timeline/${m.id}`} className="min-w-0 flex-1 truncate hover:underline">{m.is_major ? "◆ " : "◇ "}{m.title}</Link>
+                  {guest ? <span className="min-w-0 flex-1 truncate">{m.is_major ? "◆ " : "◇ "}{m.title}</span> : <Link href={`/os/timeline/${m.id}`} className="min-w-0 flex-1 truncate hover:underline">{m.is_major ? "◆ " : "◇ "}{m.title}</Link>}
                   <span className="text-xs text-[#66768A]">{fmtDate(m.due_date)}</span><StatusBadge value={m.status} />
                 </li>
               ))}
@@ -100,7 +102,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
           </Section>
           {!!campaigns.data?.length && (
             <Section title="Campaigns">
-              <ul className={cn(panel, "divide-y divide-[#F0F2F5] text-sm")}>{campaigns.data.map((c) => <li key={c.id} className="flex items-center gap-2 px-3 py-2"><Link href={`/os/campaigns/${c.id}`} className="min-w-0 flex-1 truncate hover:underline">{c.name}</Link><span className="text-xs text-[#66768A]">{fmtDate(c.start_date)}</span><StatusBadge value={c.status} /></li>)}</ul>
+              <ul className={cn(panel, "divide-y divide-[#F0F2F5] text-sm")}>{campaigns.data.map((c) => <li key={c.id} className="flex items-center gap-2 px-3 py-2">{guest ? <span className="min-w-0 flex-1 truncate">{c.name}</span> : <Link href={`/os/campaigns/${c.id}`} className="min-w-0 flex-1 truncate hover:underline">{c.name}</Link>}<span className="text-xs text-[#66768A]">{fmtDate(c.start_date)}</span><StatusBadge value={c.status} /></li>)}</ul>
             </Section>
           )}
           <Section title="Events and calendar"><LinkedEvents type="project" id={p.id} company={p.company_code} /></Section>
@@ -123,14 +125,15 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
             <ul className="space-y-1.5" data-testid="os-project-team">
               {(members.data ?? []).map((m) => (
                 <li key={m.person_id} className="flex items-center gap-2 text-sm">
-                  <Avatar name={personLabel(people, m.person_id)} size={20} /><span className="flex-1">{personLabel(people, m.person_id)}</span>
-                  <button type="button" className={btnGhost} onClick={() => removeMember(m.person_id)} aria-label={`Remove ${personLabel(people, m.person_id)}`}><X size={14} aria-hidden="true" /></button>
+                  <Avatar name={personLabel(people, m.person_id)} size={20} /><span className="min-w-0 flex-1 leading-tight">{personLabel(people, m.person_id)}{m.title && <span className="block text-xs text-[#66768A]">{m.title}</span>}</span>
+                  {!guest && <button type="button" className={btnGhost} onClick={() => removeMember(m.person_id)} aria-label={`Remove ${personLabel(people, m.person_id)}`}><X size={14} aria-hidden="true" /></button>}
                 </li>
               ))}
               {members.data && !members.data.length && <li className="text-sm text-[#66768A]">No team members added. The owner and the division can already see it.</li>}
             </ul>
-            <div className="mt-2 flex gap-2"><PersonSelect ariaLabel="Add team member" value={addPerson} onChange={setAddPerson} placeholder="Add someone…" /><button type="button" className={btn} onClick={addMember} disabled={!addPerson}>Add</button></div>
+            {!guest && <div className="mt-2 flex gap-2"><PersonSelect ariaLabel="Add team member" value={addPerson} onChange={setAddPerson} placeholder="Add someone…" /><button type="button" className={btn} onClick={addMember} disabled={!addPerson}>Add</button></div>}
           </section>
+          <ProjectGuests projectId={p.id} onChanged={members.reload} />
         </aside>
       </div>
       <ProjectSheet open={editing} project={p} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); project.reload(); }} />

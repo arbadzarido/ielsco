@@ -156,6 +156,26 @@ database is the source of truth: change things in `/os/gif`, not in the script.
 - **Live numbers** (`os_programme_live_stats`) are aggregates from the GIF engine (`gif` schema): counts by pathway and
   status, and paid totals for approvers and founders only. No personal data leaves the engine.
 
+## Guests on one project (`20270131000000_company_os_project_guests.sql`)
+
+People from outside IELSco can be added to a single project, for example Fitria and Philein on Seoul Mission 2027.
+
+- **Adding them.** A founder opens the project and uses **Guests from outside IELSco**: name, the Google account they sign
+  in with, their role on the project, view or edit, and an end date (default: one month after the project deadline, at
+  most a year). `os_project_guest_add` creates the guest's registry row, the project's company (sign-in needs one),
+  the project membership with that title and the grant. Nothing is emailed. **End** (`os_project_guest_end`) revokes the
+  grant, takes them off the project and its tasks, and sets them inactive when no other grant is left, which ends
+  every session.
+- **What they see.** Only the projects they hold a live grant on: the project, its tasks, events, decisions and
+  comments, and the names of the people on it. No other project, workspace, person, KPI, document, finance, legal,
+  recruitment or participant record. The sidebar shows My project and My tasks only; search, the assistant, help and
+  tours are hidden, and other pages say "Not part of your project". A name watermark is shown, as for apprentices.
+- **What they can do** with an edit grant: add and edit the project's tasks (they keep the project's company, division
+  and sensitivity, and owners and assignees must be people on the project), comment, update the project's status,
+  description and next action. They cannot change the project's team, company, division, sensitivity, owner or Drive
+  folder, or grant access. Their own tasks and events disappear for them when the grant ends.
+- Tests: `node tests/db/company-os-project-guests.pglite.mjs supabase/migrations` (46 checks).
+
 ## Tests
 
 ```bash

@@ -26,6 +26,7 @@ import { useMyWorkspaces } from "./workspaces";
 import { TourProvider } from "./tour/TourProvider";
 import { SearchButton, SearchIconButton, SearchProvider } from "./search/SearchPalette";
 import { ApprenticeInvitation, ApprenticeGuard, ContextHelp, useViewer } from "./apprentice-gate";
+import { GuestGuard, useIsGuest } from "./guest";
 import { accessLabel, workspaceFromPath, workspaceHref, workspaceNav, type WsNavItem } from "@/lib/os/workspaces";
 
 const WS_ICON: Record<WsNavItem["icon"], typeof Home> = {
@@ -98,6 +99,14 @@ function usePeopleDbAccess(enabled: boolean) {
 }
 
 // Apprentices get a deliberately small menu; everything else stays closed in the database as well.
+// Outside guests: their project(s) and the tasks in them (see guest.tsx).
+const GUEST_NAV: { group?: string; items: NavItem[] }[] = [
+  { items: [
+    { href: "/os", label: "My project", icon: FolderKanban, match: /^\/os(\/projects\/|\/?$)/ },
+    { href: "/os/tasks?view=mine", label: "My tasks", icon: Inbox },
+  ] },
+];
+
 const APPRENTICE_NAV: { group?: string; items: NavItem[] }[] = [
   { items: [
     { href: "/os/onboarding", label: "Onboarding", icon: Sprout, match: /^\/os\/onboarding/, tour: "onboarding" },
@@ -137,7 +146,7 @@ function Gate({ children }: { children: ReactNode }) {
         <Empty title="No access" body="This account can't use Company OS right now. If you think that's wrong, ask a founder."
           action={<form action="/os/auth/signout" method="post"><button type="submit" className={btn}>Sign out</button></form>} />} />
     );
-  return <ApprenticeGuard>{children}</ApprenticeGuard>;
+  return <GuestGuard><ApprenticeGuard>{children}</ApprenticeGuard></GuestGuard>;
 }
 
 function WorkspaceSwitcher({ collapsed, onNavigate }: { collapsed: boolean; onNavigate: () => void }) {
@@ -208,7 +217,8 @@ function SidebarBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
   // Recruitment shows only for the recruitment team and people assigned to evaluate a candidate.
   const recruit = useRecruitmentAccess();
   const viewer = useViewer();
-  const apprentice = !!viewer?.apprentice;
+  const guest = useIsGuest();
+  const apprentice = !!viewer?.apprentice || guest;
   const peopleDbAccess = usePeopleDbAccess(!!viewer && !viewer.apprentice);
   const extra: NavItem[] = [
     ...(recruit && (recruit.team || recruit.assigned > 0) ? [{ href: "/os/recruitment", label: "Recruitment", icon: UserPlus, tour: "recruitment" }] : []),
@@ -222,7 +232,7 @@ function SidebarBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
   const peopleDb: NavItem[] = peopleDbAccess ? [{ href: "/os/people-db", label: "People database", icon: Lock, match: /^\/os\/people-db/ }] : [];
   // Participant data: founders and managers only (the database also requires the signed statement and the founder switch).
   const participants: NavItem[] = !apprentice && (isFounder || me?.person.org_role === "manager") ? [{ href: "/os/participants", label: "Participants", icon: Lock, match: /^\/os\/participants/ }] : [];
-  const nav = apprentice ? APPRENTICE_NAV : NAV.map((g) => (g.group === "Performance" ? { ...g, items: [...g.items, ...extra, ...peopleDb] } : g.group === "Organisation" ? { ...g, items: [...leaderNav, ...g.items] } : g.group === "Programmes" ? { ...g, items: [...g.items, ...participants] } : g));
+  const nav = guest ? GUEST_NAV : apprentice ? APPRENTICE_NAV : NAV.map((g) => (g.group === "Performance" ? { ...g, items: [...g.items, ...extra, ...peopleDb] } : g.group === "Organisation" ? { ...g, items: [...leaderNav, ...g.items] } : g.group === "Programmes" ? { ...g, items: [...g.items, ...participants] } : g));
   const groups = [...nav, ...(isFounder ? [{ group: "Founders", items: [{ href: "/os/admin", label: "Admin", icon: Shield }, { href: "/os/batch-3", label: "Batch 3 closing", icon: GraduationCap }] }] : [])];
   const wsCode = workspaceFromPath(pathname);
 
@@ -234,7 +244,7 @@ function SidebarBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
           {!collapsed && <span>Company OS</span>}
         </Link>
       </div>
-      {me && <div className="px-2 pb-2"><SearchButton collapsed={collapsed} /></div>}
+      {me && !guest && <div className="px-2 pb-2"><SearchButton collapsed={collapsed} /></div>}
       {me && !apprentice && <div className="px-2 pb-2"><WorkspaceSwitcher collapsed={collapsed} onNavigate={onNavigate} /></div>}
       <nav aria-label="Company OS" className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
         {me && wsCode && <WorkspaceGroup code={wsCode} collapsed={collapsed} onNavigate={onNavigate} recruitment={Boolean(recruit && (recruit.team || recruit.assigned > 0))} apprentice={apprentice} />}
@@ -277,7 +287,7 @@ function SidebarBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
           </div>
         )}
         {me && !apprentice && <DivisionList collapsed={collapsed} onNavigate={onNavigate} current={wsCode} />}
-        {me && apprentice && !wsCode && <ApprenticeWorkspaces collapsed={collapsed} onNavigate={onNavigate} />}
+        {me && apprentice && !guest && !wsCode && <ApprenticeWorkspaces collapsed={collapsed} onNavigate={onNavigate} />}
       </nav>
       {me && (
         <div className={cn("border-t border-[#E6E9EE] p-2", collapsed && "flex flex-col items-center gap-1")}>
@@ -449,17 +459,19 @@ function Frame({ children }: { children: ReactNode }) {
 
 function AssistantUnlessApprentice() {
   const viewer = useViewer();
-  return viewer && !viewer.apprentice ? <ElcoAssistant /> : null;
+  const guest = useIsGuest();
+  return viewer && !viewer.apprentice && !guest ? <ElcoAssistant /> : null;
 }
 
 function TourMount({ children }: { children: ReactNode }) {
   const viewer = useViewer();
-  return <TourProvider viewer={viewer}>{children}</TourProvider>;
+  const guest = useIsGuest();
+  return <TourProvider viewer={guest ? null : viewer}>{children}</TourProvider>;
 }
 
 function TopbarSearch() {
   const { state } = useOs();
-  return state.status === "ready" ? <SearchIconButton /> : null;
+  return state.status === "ready" && state.me.person.org_role !== "guest" ? <SearchIconButton /> : null;
 }
 
 function TopbarBell() {
