@@ -217,7 +217,7 @@ export function TaskSheet({ open, onClose, onSaved, task, defaults, intro }: {
           <Field label="Category" hint={WORK_CATEGORIES.find((c) => c.value === f.work_category)?.hint ?? "Kept separate from priority."}>{(id) => <Select id={id} value={f.work_category ?? ""} onChange={set("work_category")} placeholder="Choose" options={WORK_CATEGORIES.map((c) => ({ value: c.value, label: c.label }))} />}</Field>
           <Field label="Effort" hint={EFFORTS.find((e) => e.value === f.effort)?.hint ?? "XS under an hour … XL a week or more"}>{(id) => <Select id={id} value={f.effort ?? ""} onChange={set("effort")} placeholder="Choose" options={EFFORTS.map((e) => ({ value: e.value, label: `${e.label} · ${e.hint}` }))} />}</Field>
         </fieldset>
-        <Field label="Owner">{(id) => <PersonSelect id={id} value={f.owner_person_id ?? ""} onChange={set("owner_person_id")} divisions={[!isSub && !f.project_id ? f.division_id : null]} />}</Field>
+        <Field label="Owner">{(id) => <PersonSelect id={id} value={f.owner_person_id ?? ""} onChange={set("owner_person_id")} divisions={[!isSub && !f.project_id ? f.division_id : null]} staffOnly={!f.project_id} />}</Field>
         <Field label="Reviewer" hint="Founders and managers only.">{(id) => <PersonSelect id={id} value={f.reviewer_person_id ?? ""} onChange={set("reviewer_person_id")} placeholder="None" reviewers />}</Field>
         <Field label="Status">{(id) => <Select id={id} value={f.status ?? ""} onChange={set("status")} options={TASK_STATUSES.filter((x) => x !== "In Review" || task?.status === "In Review")} />}</Field>
         <Field label="Priority" hint={PRIORITY_HINT[f.priority ?? ""]}>{(id) => <Select id={id} value={f.priority ?? ""} onChange={set("priority")} options={PRIORITIES} />}</Field>

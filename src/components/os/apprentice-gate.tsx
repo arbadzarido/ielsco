@@ -145,8 +145,9 @@ export function ContextHelp() {
   const pathname = usePathname();
   const search = useSearchParams();
   const slug = contextualHelp(pathname, search.toString());
+  const { state } = useOs();
   const a = slug ? HELP.find((x) => x.slug === slug) : null;
-  if (!a || pathname.startsWith("/os/help")) return null;
+  if (!a || pathname.startsWith("/os/help") || (state.status === "ready" && state.me.person.org_role === "guest")) return null;
   return (
     <div className="mb-2 flex justify-end">
       <Link href={`/os/help?a=${a.slug}`} className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-[#577E90] hover:bg-[#EDF0F4] hover:text-[#2F4157]" data-testid="os-context-help">
