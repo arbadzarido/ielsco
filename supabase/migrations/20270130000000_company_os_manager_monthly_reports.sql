@@ -187,12 +187,19 @@ begin
     select unnest(array['task_reminder', 'manager_report']) x
     union
     select os_private.check_values('os_notifications_kind_check')) y;
+  -- Never rewrite a list that could not be read: that would drop every existing kind.
+  if not exists (select os_private.check_values('os_notifications_kind_check')) then
+    raise exception 'Could not read the existing notification kinds; nothing changed';
+  end if;
   alter table public.os_notifications drop constraint if exists os_notifications_kind_check;
   execute format('alter table public.os_notifications add constraint os_notifications_kind_check check (kind = any (%L::text[]))', k);
   select array_agg(x) into e from (
     select unnest(array['manager_report']) x
     union
     select os_private.check_values('os_notifications_entity_type_check')) y;
+  if not exists (select os_private.check_values('os_notifications_entity_type_check')) then
+    raise exception 'Could not read the existing notification entity types; nothing changed';
+  end if;
   alter table public.os_notifications drop constraint if exists os_notifications_entity_type_check;
   execute format('alter table public.os_notifications add constraint os_notifications_entity_type_check check (entity_type = any (%L::text[]))', e);
 end $$;
