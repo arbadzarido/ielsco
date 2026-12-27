@@ -168,7 +168,7 @@ People from outside IELSco can be added to a single project, for example Fitria 
   every session.
 - **What they see.** Only the projects they hold a live grant on: the project, its tasks, events, decisions and
   comments, and the names of the people on it. No other project, workspace, person, KPI, document, finance, legal,
-  recruitment or participant record. The sidebar shows My project and My tasks only; search, the assistant, help and
+  recruitment or participant record. The sidebar shows My project, My tasks and My information (the secure personal-data form, as for staff) only; search, the assistant, help and
   tours are hidden, and other pages say "Not part of your project". A name watermark is shown, as for apprentices.
 - **What they can do** with an edit grant: add and edit the project's tasks (they keep the project's company, division
   and sensitivity, and owners and assignees must be people on the project), comment, update the project's status,

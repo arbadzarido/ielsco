@@ -104,6 +104,7 @@ const GUEST_NAV: { group?: string; items: NavItem[] }[] = [
   { items: [
     { href: "/os", label: "My project", icon: FolderKanban, match: /^\/os(\/projects\/|\/?$)/ },
     { href: "/os/tasks?view=mine", label: "My tasks", icon: Inbox },
+    { href: "/os/my-info", label: "My information", icon: IdCard, match: /^\/os\/my-info/ },
   ] },
 ];
 

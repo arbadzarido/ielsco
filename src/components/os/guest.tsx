@@ -18,8 +18,9 @@ export function useIsGuest(): boolean {
   return state.status === "ready" && state.me.person.org_role === "guest";
 }
 
-// Guests use their projects (and the tasks in them), My tasks and My account. Anything else would be empty.
-const GUEST_PATHS = [/^\/os\/?$/, /^\/os\/projects\/PRJ-[0-9]+\/?$/, /^\/os\/tasks(\/|$)/, /^\/os\/account(\/|$)/];
+// Guests use their projects (and the tasks in them), My tasks, My information (the secure personal-data form, which
+// writes only their own row) and My account. Anything else would be empty.
+const GUEST_PATHS = [/^\/os\/?$/, /^\/os\/projects\/PRJ-[0-9]+\/?$/, /^\/os\/tasks(\/|$)/, /^\/os\/my-info(\/|$)/, /^\/os\/account(\/|$)/];
 
 export function GuestGuard({ children }: { children: ReactNode }) {
   const { state } = useOs();
@@ -28,7 +29,7 @@ export function GuestGuard({ children }: { children: ReactNode }) {
   const mark = <Watermark label={`${state.me.person.full_name} (${state.me.person.id})`} />;
   if (pathname === "/os" || pathname === "/os/") return <>{mark}<GuestHome /></>;
   if (!GUEST_PATHS.some((r) => r.test(pathname)))
-    return <Empty title="Not part of your project" body="As a guest you can open the project you were invited to, its tasks and your account." action={<Link className={btnPrimary} href="/os">Go to my project</Link>} />;
+    return <Empty title="Not part of your project" body="As a guest you can open the project you were invited to, its tasks, My information and your account." action={<Link className={btnPrimary} href="/os">Go to my project</Link>} />;
   return <>{mark}{children}</>;
 }
 
