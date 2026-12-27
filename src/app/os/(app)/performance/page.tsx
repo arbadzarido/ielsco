@@ -13,6 +13,7 @@ import {
   mergeSettings, monthPeriod, personLoad, readiness, reviewTurnaround, scoreBand, shiftPeriod, teamDelivery,
   type ActionPlan, type Dimension, type DimensionResult, type Role, type Swot, type WorkTask,
 } from "@/lib/os/work-model";
+import { ManagerReports } from "@/components/os/manager-reports";
 import { cn } from "@/lib/utils";
 
 // Monthly performance: workload, delivery and the scorecard are shown side by side but never mixed. The OS drafts the
@@ -36,7 +37,8 @@ export default function PerformancePage() {
   const router = useRouter();
   const path = usePathname();
   const today = todayJakarta();
-  const tab = params.get("tab") === "readiness" && me.isAdmin ? "readiness" : "scorecard";
+  const asked = params.get("tab");
+  const tab = (asked === "readiness" || asked === "managers") && me.isAdmin ? asked : "scorecard";
   const who = params.get("who") || me.person.id;
   const month = /^\d{4}-\d{2}$/.test(params.get("m") ?? "") ? params.get("m")! : shiftPeriod(monthPeriod(today.slice(0, 7)), -1).key;
   const period = monthPeriod(month);
@@ -58,6 +60,7 @@ export default function PerformancePage() {
       <PageTitle title="Performance" description="Monthly workload, delivery and scorecard. Visible only to the person, their manager, founders and People. Nobody is ranked." />
       <nav aria-label="Performance" className="mb-4 flex flex-wrap gap-2 border-b border-[#E6E9EE] pb-2">
         <Link href={`${path}?who=${who}&m=${month}`} className={cn(btnGhost, tab === "scorecard" && "bg-[#EEF1F5]")} aria-current={tab === "scorecard" ? "page" : undefined}>Scorecard</Link>
+        {me.isAdmin && <Link href={`${path}?tab=managers&m=${month}`} className={cn(btnGhost, tab === "managers" && "bg-[#EEF1F5]")} aria-current={tab === "managers" ? "page" : undefined} data-testid="os-managers-tab">Managers&apos; monthly report</Link>}
         {me.isAdmin && <Link href={`${path}?tab=readiness&m=${month}`} className={cn(btnGhost, tab === "readiness" && "bg-[#EEF1F5]")} aria-current={tab === "readiness" ? "page" : undefined} data-testid="os-readiness-tab">Reward readiness (simulation)</Link>}
       </nav>
       <div className="mb-4 flex flex-wrap items-center gap-2" data-testid="os-performance-controls">
@@ -72,7 +75,7 @@ export default function PerformancePage() {
           <select id="os-perf-who" className={cn(input, "w-auto")} value={who} onChange={(e) => set({ who: e.target.value })}>{choices.map((c) => <option key={c.id} value={c.id}>{c.id === me.person.id ? `${c.label} (me)` : c.label}</option>)}</select>
         </>)}
       </div>
-      {tab === "readiness" ? <Readiness month={month} /> : <Scorecard key={`${who}:${month}`} who={who} month={month} members={members.data ?? []} />}
+      {tab === "managers" ? <ManagerReports month={month} /> : tab === "readiness" ? <Readiness month={month} /> : <Scorecard key={`${who}:${month}`} who={who} month={month} members={members.data ?? []} />}
     </div>
   );
 }

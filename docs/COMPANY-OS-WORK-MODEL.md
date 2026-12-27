@@ -75,8 +75,8 @@ rejects. Decisions are stored in `os_plan_decisions`.
 
 ## Reminders (Notifications → Needs attention)
 
-Computed when the panel opens (no scheduler): reviews waiting more than 48 h on me; my partner follow-ups due; for the
-Business manager, team follow-ups more than 3 days late; posts live 7+ days with no results recorded.
+Computed when the panel opens: reviews waiting more than 48 h on me; my partner follow-ups due; for the
+Business manager, team follow-ups more than 3 days late; posts live 7+ days with no results recorded. Managers also get scheduled open-task reminders (see Monthly manager report below).
 
 ## Partnerships and content
 
@@ -154,3 +154,40 @@ changes real data. Progress is saved (`os_tour_progress`), steps for pages a per
 be restarted from the Help Center (articles "How work fits together" and "Take the guided tour again").
 
 Performance migration: `20270104000000_company_os_scorecards.sql` (scorecards, guard and notification triggers, `scorecard` notification kind).
+
+## Monthly manager report (`/os/performance?tab=managers`, founders only)
+
+One record per manager per month in `os_manager_reports`, so every manager's performance is written down each month and
+stays the same after tasks change. Compiled in the database by `os_manager_reports_compile(month)` from what is recorded in
+the OS (Jakarta months and days):
+
+| Figure | From |
+|---|---|
+| Done, done on time | own tasks finished in the month; no deadline counts as on time |
+| Due this month, due and done | own approved, non-cancelled tasks with a deadline in the month |
+| Open at month end, overdue, blocked, open without a deadline | own open tasks; overdue leaves out work waiting for review |
+| Submitted, approved, sent back | own submissions in the month |
+| Reviews decided | submissions they decided for others in the month |
+| Documents, recruitment evaluations, login days | documents they own created in the month, evaluations they wrote, distinct days with a successful sign-in |
+| Team done, team overdue | tasks of others in the divisions they manage |
+| Scorecard | status and overall of their `os_scorecards` row for the month |
+
+`open_tasks` keeps a snapshot of the tasks due by the end of the month that were still open (id, title, status, due,
+blocker). Founders add a **rating** (1 Well below expectations … 5 Outstanding) and a written **assessment**; who wrote it
+and when are set by the database. Compiling never touches the assessment. **Close month** freezes the figures; a founder
+can reopen it. Copy table / CSV exports the month with the assessment.
+
+When it is compiled: the nightly cron (`/api/cron/os-search`, 02:00 WIB) compiles the current month, and also the month
+before on the 1st to 3rd so work closed on the last evening counts. Founders can recompile at any time.
+
+Reminders (`os_manager_reminders_sweep`, same cron, in-app notifications, each sent once):
+- every Monday, each manager with open work: how many tasks are overdue and how many are due within 7 days;
+- in the last 3 days of the month: how many tasks due by the month's end are still open, before the report is compiled;
+- from the 1st: founders hear that last month's report is compiled and waits for their assessment.
+
+Permissions: read, rate, assess, close and compile are founders only (two-step verified). Managers see neither the report
+nor the assessment; they keep their own scorecard. Work done on WhatsApp, in calls or in Drive without a record is not
+counted, which is what the assessment is for. No money or ranking is stored.
+
+Migration: `20270130000000_company_os_manager_monthly_reports.sql`. Tests: `tests/company-os-manager-reports.test.mjs`
+and `tests/db/company-os-manager-reports.pg.mjs` (PostgreSQL 16 with stand-ins).
