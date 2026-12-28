@@ -9,10 +9,7 @@
 - **Competition.** USD 5,000 is the total prize pool, shared by four award levels (1 Grand, 2 Gold, 3 Silver, 4 Bronze) and ten recipients from the Top 10.
   - Stage weights: Singapore 25%, Malaysia 35%, Thailand 40%.
   - Grand Finale on Day 7, 2 August 2027, in Thailand (no city in public wording, founder 15 Dec 2026), at the Global Impact Conference & Innovation Expo: main-stage pitching plus innovation booths.
-- **Hidden pathways.** Fully Funded and Mentoring are not promoted.
-  - They are out of the navigation, home page, sitemap, public FAQ, application chooser, ielsco.com GIF feature and popup, and the IELSco Dashboard chooser.
-  - Their pages and registrations still work for anyone with a direct link, and the pages are `noindex`.
-  - The switch is `settings.campaign.public_pathways` in apps/gif (default `["self_funded"]`) and `promoted` in `src/lib/gif-summer-2027.ts` on ielsco.com. Change both to bring the pathways back.
+- **Other pathways.** They were hidden from 24 November to 28 December 2026. All three pathways are public again: see [THREE-PATHWAYS.md](THREE-PATHWAYS.md).
 - **Where "Apply" goes.** The IELSco Dashboard (`/dashboard/gif?pathway=self_funded`).
 
 ## Decisions still needed (not invented on the site)

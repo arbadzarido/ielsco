@@ -2,12 +2,12 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { NextDeadline, Price } from "@/components/Client";
-import { COMPETITION, PHOTOS, type Photo, type Mentor, type Testimonial, type Faq } from "@/lib/content";
+import { COMPETITION, MENTORING, PHOTOS, type Photo, type Mentor, type Testimonial, type Faq } from "@/lib/content";
 import type { Pathway, Settings } from "@/lib/settings";
-import { DEFAULT_SETTINGS, mentoringPrice, pathwayOpen, pathwayOpensAt, promoted } from "@/lib/settings";
+import { DEFAULT_SETTINGS, mentoringFeeConfirmed, mentoringPrice, pathwayOpen, pathwayOpensAt, promoted } from "@/lib/settings";
 import { applyHref, selfFundedAvailability } from "@/lib/availability";
 import { minInstallment } from "@/lib/pricing";
-import { fmtDate } from "@/lib/format";
+import { fmtDate, fmtRange } from "@/lib/format";
 import { CAMPUS_PHOTOS, PLACES } from "@/lib/places";
 
 // Elco, the IELSco mascot, as a small companion (one per page, never in the hero). Decorative: aria-hidden.
@@ -52,23 +52,23 @@ export function Figure({ p, sizes = "(min-width: 900px) 33vw, 100vw", priority =
   );
 }
 
-export function deadlines(s: Settings) {
-  // Fully Funded milestones only while that pathway is promoted (24 Nov 2026 Self-Funded campaign).
-  const ff = promoted(s, "fully_funded") ? [
+export function deadlines(s: Settings, selection = false) {
+  // Selection milestones only on the Fully Funded and Selection pages; elsewhere the strip counts down to the programme.
+  const ff = selection && promoted(s, "fully_funded") ? [
     { to: pathwayOpensAt(s, "fully_funded"), label: "Fully Funded applications open in" },
     { to: s.dates.phase1_close, label: "Phase 1 (Fully Funded) closes in" },
     { to: s.dates.phase2_close, label: "Phase 2 closes in" },
-    { to: s.dates.phase3_submit_close, label: "Phase 3 video submissions close in" },
+    { to: s.dates.phase3_submit_close, label: "Phase 3 interviews end in" },
     { to: s.dates.results, label: "Results are announced in" },
   ] : [];
   return [...ff, { to: s.dates.programme_start, label: "GIF Summer 2027 starts in" }, { to: `${COMPETITION.finale.date}T09:00:00+07:00`, label: "The Grand Finale in Thailand is in" }];
 }
 
-export function DeadlineStrip({ s }: { s: Settings }) {
+export function DeadlineStrip({ s, selection = false }: { s: Settings; selection?: boolean }) {
   return (
     <div className="strip">
       <div className="wrap">
-        <NextDeadline items={deadlines(s)} />
+        <NextDeadline items={deadlines(s, selection)} />
         <span className="small">All deadlines are 23:59 Western Indonesia Time (WIB, UTC+7).</span>
       </div>
     </div>
@@ -78,71 +78,104 @@ export function DeadlineStrip({ s }: { s: Settings }) {
 // "20 November 2026" style label of a pathway's registration opening date (WIB).
 export const opensLabel = (s: Settings, p: Pathway) => fmtDate(pathwayOpensAt(s, p), { day: "numeric", month: "long", year: "numeric" });
 
-// One line for CTAs: which pathways are open right now.
-export function openingLine(s: Settings = DEFAULT_SETTINGS): string {
-  if (!promoted(s, "fully_funded") && !promoted(s, "mentoring")) {
-    return pathwayOpen(s, "self_funded").open
-      ? `Self-Funded registration is open: ${s.slots.self_funded_early} Super Early Bird places, then ${s.slots.self_funded_regular} Regular places.`
-      : "Self-Funded registration is not open right now.";
-  }
-  if (pathwayOpen(s, "fully_funded").open) return "Registration is open for every pathway.";
-  const early = (["self_funded", "mentoring"] as Pathway[]).filter((p) => pathwayOpen(s, p).open);
-  if (early.length === 2) return `Self-Funded and Project Mentoring registration is open now. Fully Funded applications open on ${opensLabel(s, "fully_funded")}.`;
-  return `Fully Funded applications open on ${opensLabel(s, "fully_funded")}.`;
+// "Open now", "Opens 18 January 2027" or "Closed" for a pathway.
+export function pathwayTag(s: Settings, p: Pathway, now = new Date()): { open: boolean; text: string } {
+  if (pathwayOpen(s, p, now).open) return { open: true, text: "Open now" };
+  if (now.getTime() < new Date(pathwayOpensAt(s, p)).getTime()) return { open: false, text: `Opens ${opensLabel(s, p)}` };
+  return { open: false, text: p === "mentoring" && !mentoringFeeConfirmed(s) ? "Opening date to be confirmed" : "Closed" };
 }
 
-export function Pathways({ s, compact = false }: { s: Settings; compact?: boolean }) {
-  const ffOpen = pathwayOpen(s, "fully_funded");
+// One line for CTAs: Self-Funded is the pathway open now.
+export function openingLine(s: Settings = DEFAULT_SETTINGS): string {
+  return pathwayOpen(s, "self_funded").open
+    ? `Self-Funded registration is open: ${s.slots.self_funded_early} Super Early Bird places, then ${s.slots.self_funded_regular} Regular places.`
+    : "Self-Funded registration is not open right now.";
+}
+
+function PathwayTag({ s, p }: { s: Settings; p: Pathway }) {
+  const t = pathwayTag(s, p);
+  return <span className={`way-tag${t.open ? " is-open" : ""}`} data-testid={`tag-${p}`}>{t.text}</span>;
+}
+
+// The three ways to join (28 Dec 2026). Self-Funded leads because it is the one people can act on today; the other two are
+// explained in full with their real dates. Every claim here is a published rule or a live count.
+export async function Pathways({ s }: { s: Settings }) {
+  const a = await selfFundedAvailability();
   const m = mentoringPrice(s);
+  const early = !a || a.earlyLeft > 0;
+  const fee = early ? s.prices.self_funded_early_total : s.prices.self_funded_total;
   return (
-    <div className="grid g3">
-      <article className="pathway ff">
-        <span className="kicker">Pathway A · Competitive</span>
-        <h3>Fully Funded application</h3>
-        <div className="price">IDR {s.prices.elco_pro_idr.toLocaleString("en-US")}<span className="small muted"> · Phase 1 with {s.prices.elco_pro_months} months of Elco Pro</span></div>
-        <ul>
-          <li>{s.slots.fully_funded} Fully Funded places (programme fee, accommodation and in-programme transport; flights not included) and {s.slots.partial_funded} Partial Funded places</li>
-          <li>Three phases: application with Elco Pro and social media tasks, essay and pitch deck, video pitch</li>
-          <li>Phase 1 open until {fmtDate(s.dates.phase1_close, { day: "numeric", month: "long", year: "numeric" })}</li>
-          {!compact && <li>Elco Pro is yours to keep, selected or not</li>}
-        </ul>
-        <div className="btn-row">
-          {ffOpen.open
-            ? <Link className="btn btn-primary" href="/apply?pathway=fully_funded" data-track="pathway_select" data-pathway="fully_funded">Apply</Link>
-            : <Link className="btn btn-secondary" href="/fully-funded" data-track="pathway_view" data-pathway="fully_funded">Opens {opensLabel(s, "fully_funded")}</Link>}
-          <Link className="btn btn-quiet arrow" href="/fully-funded" data-track="pathway_view" data-pathway="fully_funded">Details </Link>
-        </div>
-      </article>
-      <article className="pathway mt">
-        <span className="kicker">Pathway B · Guided</span>
-        <h3>Project Mentoring Program</h3>
-        <div className="price"><Price idr={m.price.IDR} usd={m.price.USD} /><span className="small muted"> · {m.tier === "early" ? "Early Bird" : "Regular"}</span></div>
-        <ul>
-          <li>15 weekly sessions, Tuesdays, 2 Feb – 11 May 2027</li>
-          <li>Go straight to Phase 3 of the selection</li>
-          <li>Cashback if you are selected (conditional)</li>
-          {!compact && <li>Regular price <Price idr={s.prices.mentoring_regular.IDR} usd={s.prices.mentoring_regular.USD} /></li>}
-        </ul>
-        <div className="btn-row">
-          <Link className="btn btn-primary" href="/apply?pathway=mentoring" data-track="pathway_select" data-pathway="mentoring">Join mentoring</Link>
-          <Link className="btn btn-quiet arrow" href="/mentoring" data-track="pathway_view" data-pathway="mentoring">Details </Link>
-        </div>
-      </article>
-      <article className="pathway">
-        <span className="kicker">Pathway C · Direct</span>
+    <div className="ways" data-testid="pathways">
+      <article className="way way-main">
+        <div className="way-top"><PathwayTag s={s} p="self_funded" /><span className="way-left">{early ? (a ? `${a.earlyLeft} of ${a.earlyTotal} Super Early Bird places left` : `${s.slots.self_funded_early} Super Early Bird places`) : `${a!.regularLeft} of ${a!.regularTotal} Regular places left`}</span></div>
         <h3>Self-Funded</h3>
-        <div className="price"><Price idr={s.prices.self_funded_total.IDR} usd={s.prices.self_funded_total.USD} /></div>
+        <p className="way-line">Your seat is confirmed as soon as your first payment is verified.</p>
+        <p className="way-price"><Price idr={fee.IDR} usd={fee.USD} />{early && <span>Super Early Bird, then <Price idr={s.prices.self_funded_total.IDR} usd={s.prices.self_funded_total.USD} /></span>}</p>
         <ul>
-          <li>Direct registration: no essay, deck or video</li>
-          <li>Deposit from <Price idr={s.payments.min_installment_idr} usd={minInstallment(s, "USD")} />, the rest in installments</li>
-          <li>Seat confirmed when your first payment is verified</li>
+          <li>No essay, deck, video or interview</li>
+          <li>Start with <Price idr={s.payments.min_installment_idr} usd={minInstallment(s, "USD")} />, pay the rest in installments</li>
+          <li>Register alone or with up to two friends</li>
         </ul>
         <div className="btn-row">
-          <Link className="btn btn-primary" href="/apply?pathway=self_funded" data-track="pathway_select" data-pathway="self_funded">Register</Link>
-          <Link className="btn btn-quiet arrow" href="/self-funded" data-track="pathway_view" data-pathway="self_funded">Details </Link>
+          <a className="btn btn-sky" href={applyHref("self_funded")} data-track="pathway_select" data-pathway="self_funded">Reserve my seat</a>
+          <Link className="btn btn-secondary" href="/self-funded" data-track="pathway_view" data-pathway="self_funded">Fees and payments</Link>
         </div>
       </article>
+      {promoted(s, "fully_funded") && (
+        <article className="way">
+          <div className="way-top"><PathwayTag s={s} p="fully_funded" /></div>
+          <h3>Fully Funded</h3>
+          <p className="way-line">Compete for {s.slots.fully_funded} Fully Funded and {s.slots.partial_funded} Partial Funded places.</p>
+          <ul>
+            <li>Apply {fmtRange(s.dates.fully_funded_opens, s.dates.phase1_close)}</li>
+            <li>Three phases: application, essay and pitch deck, interview</li>
+            <li>Results on {fmtDate(s.dates.results, { day: "numeric", month: "long", year: "numeric" })}</li>
+          </ul>
+          <Link className="btn btn-quiet arrow" href="/fully-funded" data-track="pathway_view" data-pathway="fully_funded">How the selection works </Link>
+        </article>
+      )}
+      {promoted(s, "mentoring") && (
+        <article className="way">
+          <div className="way-top"><PathwayTag s={s} p="mentoring" /></div>
+          <h3>Project Mentoring</h3>
+          <p className="way-line">Build your project with a mentor, then go straight to the final phase of the funding selection.</p>
+          <ul>
+            <li>{MENTORING.total} online sessions: {MENTORING.speaker} with speakers, {MENTORING.group} in small groups, {fmtRange(s.dates.mentoring_start, s.dates.mentoring_end)}</li>
+            <li>{mentoringFeeConfirmed(s) ? <>Fee: <Price idr={m.price.IDR} usd={m.price.USD} /></> : "Fee announced when registration opens"}</li>
+            <li>A place at GIF is not guaranteed</li>
+          </ul>
+          <Link className="btn btn-quiet arrow" href="/mentoring" data-track="pathway_view" data-pathway="mentoring">See the sessions </Link>
+        </article>
+      )}
     </div>
+  );
+}
+
+// On the Fully Funded and Mentoring pages: the honest case for a Self-Funded seat now, for people who can cover the fee.
+export async function SelfFundedNow({ s }: { s: Settings }) {
+  if (!pathwayOpen(s, "self_funded").open) return null;
+  const a = await selfFundedAvailability();
+  const early = !a || a.earlyLeft > 0;
+  return (
+    <section className="section tight">
+      <div className="wrap">
+        <div className="sf-now" data-testid="self-funded-now">
+          <div>
+            <Eyebrow>Don&rsquo;t want to wait?</Eyebrow>
+            <h2>Self-Funded is open today.</h2>
+            <p>Same six days, same competition, no selection. If you can cover the fee, you can have a confirmed seat now instead of an answer on {fmtDate(s.dates.results, { day: "numeric", month: "long" })}.</p>
+          </div>
+          <ul>
+            {early && <li><b><Price idr={s.prices.self_funded_early_total.IDR} usd={s.prices.self_funded_early_total.USD} /></b><span>Super Early Bird fee{a ? `, ${a.earlyLeft} of ${a.earlyTotal} places left` : ""}. After that, <Price idr={s.prices.self_funded_total.IDR} usd={s.prices.self_funded_total.USD} />.</span></li>}
+            <li><b><Price idr={s.payments.min_installment_idr} usd={minInstallment(s, "USD")} /></b><span>is enough to confirm your seat. Pay the rest in installments{s.dates.balance_due ? ` by ${fmtDate(s.dates.balance_due, { day: "numeric", month: "long" })}` : ""}.</span></li>
+          </ul>
+          <div className="btn-row">
+            <a className="btn btn-sky" href={applyHref("self_funded")} data-track="apply_click" data-pathway="self_funded">Reserve my seat</a>
+            <Link className="btn btn-secondary" href="/opportunities">Compare all three</Link>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -195,15 +228,15 @@ export function MentorPlaceholders({ mentors }: { mentors: Mentor[] }) {
   return (
     <>
       <div className="grid g4" style={{ gridTemplateColumns: undefined }}>
-        {[1, 2, 3, 4].map((i) => (
+        {[1, 2].map((i) => (
           <div className="placeholder" key={i}>
             <span className="ph-mark" aria-hidden="true" />
             <strong>Mentor profile coming soon</strong>
-            <span className="small">Student startup founder · NUS, UTM or Chulalongkorn</span>
+            <span className="small">Published once confirmed in writing</span>
           </div>
         ))}
       </div>
-      <p className="small muted" style={{ marginTop: 18 }}>Two to four recruited mentors, all student startup founders, from NUS, UTM and Chulalongkorn, leading online sessions for the whole cohort. Names and profiles are published once each mentor confirms in writing.</p>
+      <p className="small muted" style={{ marginTop: 18 }}>Guest speakers lead 5 sessions for the whole cohort. Mentors guide the 10 small-group sessions. We publish each name and profile only after the person confirms in writing.</p>
     </>
   );
 }

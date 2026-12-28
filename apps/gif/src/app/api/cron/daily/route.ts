@@ -67,7 +67,7 @@ export async function GET(req: Request) {
     for (const a of apps) {
       if (phase === 3 && a.status === "phase_1_completed" && a.pathway !== "mentoring") continue;
       if (phase === 2 && a.pathway !== "fully_funded") continue;
-      const window = phase === 2 ? fmtRange("2027-05-11", "2027-05-24") : fmtRange("2027-05-25", "2027-05-27");
+      const window = phase === 2 ? fmtRange(s.dates.phase2_open, s.dates.phase2_close) : fmtRange(s.dates.phase3_open, s.dates.phase3_submit_close);
       await sendEmail({ to: a.email, template: `phase${phase}_open`, ...phaseOpenEmail(a.legal_name, phase, window), dedupeKey: `phaseopen:${phase}:${a.id}`, applicationId: a.id }).catch(() => null);
     }
   }

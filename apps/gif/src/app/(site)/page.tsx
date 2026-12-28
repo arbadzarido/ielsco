@@ -4,18 +4,17 @@ import { currentSettingsSafe } from "@/lib/cohort";
 import { getContent } from "@/lib/cms";
 import { COMPETITION, INSTAGRAM, PHOTOS, keyDates, visibleFaq } from "@/lib/content";
 import { minInstallment } from "@/lib/pricing";
-import { promoted } from "@/lib/settings";
 import { fmtRange } from "@/lib/format";
 import { applyHref } from "@/lib/availability";
 import { CurrencyToggle, Price } from "@/components/Client";
-import { Allocations, DeadlineStrip, Elco, Eyebrow, FaqList, FinalCta, MentorPlaceholders, openingLine, PrizePool, Testimonials, Universities } from "@/components/Blocks";
+import { Allocations, DeadlineStrip, Elco, Eyebrow, FaqList, FinalCta, MentorPlaceholders, openingLine, Pathways, PrizePool, Testimonials, Universities } from "@/components/Blocks";
 import { DESTINATIONS, PLACES } from "@/lib/places";
 
 export const revalidate = 300;
 
 // Home: the Self-Funded recruitment campaign (24 Nov 2026), editorial refresh (25 Nov 2026): the original Marina Bay hero with
 // shorter wording and the prize pool as its headline number, black-and-white photography against the sky/teal identity, and one section per question a visitor has.
-// Fully Funded and Mentoring are not promoted here while settings.campaign.public_pathways leaves them out.
+// All three pathways are listed again (28 Dec 2026), Self-Funded first because it is the one open now.
 export default async function Home() {
   const s = await currentSettingsSafe();
   const [faq, mentors, testimonials] = await Promise.all([getContent("faq"), getContent("mentors"), getContent("testimonials")]);
@@ -122,6 +121,17 @@ export default async function Home() {
         </div>
       </section>
 
+      {/* The three ways to join, with their real dates */}
+      <section className="section alt" id="ways">
+        <div className="wrap">
+          <div className="head side">
+            <div><Eyebrow>Ways to join</Eyebrow><h2>Three ways in. One is open today.</h2></div>
+            <div><p className="lead">Same six days and same competition for everyone. The pathway decides how you get your place. <Link href="/opportunities">Compare them</Link></p><CurrencyToggle /></div>
+          </div>
+          <Pathways s={s} />
+        </div>
+      </section>
+
       {/* Self-Funded admission */}
       <section className="section" id="admission">
         <div className="wrap">
@@ -129,7 +139,6 @@ export default async function Home() {
             <div><Eyebrow>Self-Funded admission</Eyebrow><h2>Twenty Super Early Bird places. Then fifty more.</h2></div>
             <div className="admit-side">
               <p className="lead">No essay or video. Your place is confirmed when your first payment is verified.</p>
-              <CurrencyToggle />
             </div>
           </div>
           <Allocations s={s} />
@@ -175,7 +184,7 @@ export default async function Home() {
         </div>
       </section>
 
-      {promoted(s, "mentoring") && (
+      {mentors.length > 0 && (
         <section className="section alt">
           <div className="wrap"><div className="head side"><div><Eyebrow>Mentors</Eyebrow><h2>Founders who are still students.</h2></div>
             <p className="lead">Our mentors build startups while they study.</p></div>

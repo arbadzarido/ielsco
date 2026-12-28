@@ -13,7 +13,7 @@ import { tasksComplete, tasksFor } from "./tasks";
 // announcements), so the IELSco dashboard and gif.ielsco.com always agree. Links are GIF paths; IELSco opens them
 // through single sign-on. Partial Funded is a result of the Fully Funded selection, not a registration pathway.
 
-const PATHWAYS: Pathway[] = ["fully_funded", "mentoring", "self_funded"];
+const PATHWAYS: Pathway[] = ["self_funded", "fully_funded", "mentoring"]; // the open pathway first (28 Dec 2026)
 const PAID_STATUSES = ["phase_1_completed", "phase_2_in_progress", "phase_2_submitted", "phase_3_in_progress", "phase_3_submitted", "under_evaluation", "confirmed_participant"];
 
 export type Workspace = {
@@ -71,7 +71,7 @@ export async function workspaceFor(user: IelscoUser, now = new Date()): Promise<
     code: app.code, pathway: app.pathway, pathwayLabel: PATHWAY_LABEL[app.pathway], status: app.status, statusLabel: STATUS_LABEL[app.status],
     mode: app.mode, teamName: app.team_name, isOwner: c.isOwner, submittedAt: app.submitted_at, outcome: published,
   };
-  base.steps = progressSteps(app.pathway, app.status, paid || PAID_STATUSES.includes(app.status), tasks);
+  base.steps = progressSteps(app.pathway, app.status, paid || PAID_STATUSES.includes(app.status), tasks, s.dates);
   base.obligations = mine(detail.obligations).map((o) => {
     const paidAmount = o.status === "paid" || o.status === "waived" ? Number(o.amount) : Number(o.paid_amount ?? 0);
     return { label: o.label, kind: o.kind, amount: Number(o.amount), currency: o.currency, status: o.status, dueAt: o.due_at, paidAt: o.paid_at,

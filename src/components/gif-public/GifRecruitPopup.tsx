@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ArrowRight, ArrowUpRight, X } from "lucide-react";
-import { GIF_FULLY_FUNDED_PROMOTED, GIF_PUBLIC_PATHWAYS as GIF_PATHWAYS, GIF_PROGRAMME, GIF_SITE_URL, gifApplyHref, pathwayOpen, pathwayStatus } from "@/lib/gif-summer-2027";
+import { GIF_FULLY_FUNDED_PROMOTED, GIF_PUBLIC_PATHWAYS as GIF_PATHWAYS, GIF_PROGRAMME, GIF_SITE_URL, applyKey, gifApplyHref, pathwayOpen, pathwayStatus } from "@/lib/gif-summer-2027";
 import { GIF_POPUP, GIF_POPUP_KEY, GIF_POPUP_SESSION_KEY, OTHER_POPUP_SESSION_KEYS, gifPopupAllowedOn, shouldShowGifPopup, snoozeUntil } from "@/lib/gif/recruit-popup";
 import { track } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
@@ -146,7 +146,7 @@ export function GifRecruitPopup() {
               Explore GIF Summer 2027 <ArrowUpRight size={18} aria-hidden="true" />
             </a>
             {anyOpen && (
-              <a href={gifApplyHref(GIF_PATHWAYS.length === 1 ? GIF_PATHWAYS[0].key : undefined)} onClick={() => close("clicked", "apply")} data-testid="gif-popup-apply"
+              <a href={gifApplyHref(applyKey(GIF_PATHWAYS, now))} onClick={() => close("clicked", "apply")} data-testid="gif-popup-apply"
                 className={cn("inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-[#D5DBE3] px-6 text-[16px] font-semibold text-[#1A2534] hover:border-[#2F4157]", focus)}>
                 Apply now <ArrowRight size={18} aria-hidden="true" />
               </a>

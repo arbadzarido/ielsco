@@ -40,16 +40,14 @@ test("bridge config: short secrets ignored, sign-in URL points at IELSco", () =>
   assert.equal(ielscoSignInUrl("/apply?pathway=mentoring", {}), "https://www.ielsco.com/api/gif/sso?next=%2Fapply%3Fpathway%3Dmentoring");
 });
 
-test("registration timeline (21 Nov 2026): Self-Funded and Mentoring open from 20 Nov, Fully Funded from 25 Nov", () => {
+test("registration timeline: Self-Funded from 20 Nov 2026, Fully Funded from 18 Jan 2027", () => {
   const s = DEFAULT_SETTINGS;
   const at = (iso: string) => new Date(iso);
   assert.equal(pathwayOpen(s, "self_funded", at("2026-11-19T23:59:00+07:00")).open, false);
   assert.equal(pathwayOpen(s, "self_funded", at("2026-11-20T00:00:00+07:00")).open, true);
-  assert.equal(pathwayOpen(s, "mentoring", at("2026-11-21T08:00:00+07:00")).open, true);
-  const ff = pathwayOpen(s, "fully_funded", at("2026-11-21T08:00:00+07:00"));
+  const ff = pathwayOpen(s, "fully_funded", at("2026-12-28T08:00:00+07:00"));
   assert.equal(ff.open, false);
-  assert.match(ff.reason ?? "", /25 November 2026/);
-  assert.equal(pathwayOpen(s, "fully_funded", at("2026-11-25T00:00:00+07:00")).open, true);
+  assert.match(ff.reason ?? "", /18 January 2027/);
   // Settings saved before this change (no per-pathway dates) fall back to the Phase 1 launch.
   const legacy = { ...s, dates: { ...s.dates, self_funded_opens: "" } };
   assert.equal(pathwayOpensAt(legacy, "self_funded"), s.dates.launch);

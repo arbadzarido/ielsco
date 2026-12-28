@@ -54,7 +54,7 @@ export default async function Apply({ searchParams }: { searchParams: Promise<{ 
           email={acct.email}
           initial={(existing?.app.draft as Record<string, unknown>) ?? {}}
           initialPathway={pathway}
-          visible={(["fully_funded", "mentoring", "self_funded"] as Pathway[]).filter((p) => promoted(s, p))}
+          visible={(["self_funded", "fully_funded", "mentoring"] as Pathway[]).filter((p) => promoted(s, p))}
           open={open}
           docs={docs}
           prices={{ elcoPro: s.prices.elco_pro_idr, elcoMonths: s.prices.elco_pro_months, mentoring: m.price, mentoringTier: m.tier, total: s.prices.self_funded_total, deposit: s.prices.self_funded_deposit, balance: balanceOf(s), early: s.prices.self_funded_early_total, earlySlots: s.slots.self_funded_early, regularSlots: s.slots.self_funded_regular }}

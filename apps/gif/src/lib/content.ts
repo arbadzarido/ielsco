@@ -1,16 +1,19 @@
 // Published programme copy and default CMS content. Everything here is a programme fact from the GIF Summer 2027 brief
 // or a verifiable record of GIF 2026; nothing is invented. Admins can replace FAQ, mentors, testimonials and photos in
 // Admin → Content (stored in gif.content and read through getContent()).
-import { DEFAULT_SETTINGS, promoted, type Money, type Settings } from "./settings.ts";
+import { DEFAULT_SETTINGS, mentoringFeeConfirmed, mentoringPrice, promoted, type Money, type Pathway, type Settings } from "./settings.ts";
+import { fmtRange } from "./format.ts";
 
 // primary: shown in the desktop header bar (IELSco keeps the bar short); every item appears in the mobile menu and footer.
-// Self-Funded campaign (24 Nov 2026): Fully Funded, Selection and Mentorship are not in the navigation while
-// settings.campaign.public_pathways promotes Self-Funded only; their pages still work for anyone who has the link.
+// All three pathways are public (28 Dec 2026). The bar keeps Self-Funded, the pathway open now, plus "Ways to join" for all three.
 export const NAV: { href: string; label: string; primary?: boolean }[] = [
   { href: "/", label: "Home" },
   { href: "/program", label: "Program", primary: true },
   { href: "/competition", label: "Competition", primary: true },
   { href: "/self-funded", label: "Self-Funded", primary: true },
+  { href: "/opportunities", label: "Ways to join", primary: true },
+  { href: "/fully-funded", label: "Fully Funded" },
+  { href: "/mentoring", label: "Project Mentoring" },
   { href: "/about", label: "About", primary: true },
   { href: "/previous-gif", label: "Previous GIF" },
   { href: "/sponsorship", label: "Sponsorship Support" },
@@ -66,24 +69,23 @@ export const PHOTOS: Record<string, Photo> = {
   museumSelfie: { src: "/photos/museum-selfie.jpg", alt: "Selfie of delegates in an art gallery with a large painting of figures in red behind them", caption: "Culture and conversation between sessions.", w: 960, h: 1280 },
 };
 
-// pathway: shown only while that pathway is promoted (see keyDates). No pathway = everyone.
-export const KEY_DATES = [
-  { date: "2026-11-20", label: "Self-Funded registration opens: 20 Super Early Bird places, then 50 Regular places", key: true, pathway: "self_funded" },
-  { date: "2026-11-25", label: "Open Recruitment: Phase 1 administration opens", key: true, pathway: "fully_funded" },
-  { date: "2026-12-31", label: "Mentoring Early Bird deadline (23:59 WIB)", key: false, pathway: "mentoring" },
-  { date: "2027-02-02", end: "2027-05-11", label: "Project Mentoring Program: 15 weekly sessions", key: false, pathway: "mentoring" },
-  { date: "2027-05-10", label: "Phase 1 administration closes", key: true, pathway: "fully_funded" },
-  { date: "2027-05-11", end: "2027-05-24", label: "Phase 2: project essay and pitch deck", key: false, pathway: "fully_funded" },
-  { date: "2027-05-25", end: "2027-05-31", label: "Phase 3: video presentation (3 days to submit, then 4 days of evaluation)", key: false, pathway: "fully_funded" },
-  { date: "2027-06-01", label: "Final results: Fully Funded, Partial Funded or Not Selected", key: true, pathway: "fully_funded" },
-  { date: "2027-06-08", end: "2027-07-26", label: "Pre-departure preparation: payment, visa, travel, insurance, orientation", key: false },
-  { date: "2027-06-30", label: "Balance payment deadline", key: false },
-  { date: "2027-07-27", end: "2027-08-01", label: "GIF Summer 2027: Singapore → Malaysia → Thailand", key: true },
-  { date: "2027-07-31", label: "Grand Finale in Thailand: the Top 10 at the Global Impact Conference & Innovation Expo", key: true },
-] as const;
-
-export function keyDates(s: Settings) {
-  return KEY_DATES.filter((d) => !("pathway" in d) || promoted(s, d.pathway as "self_funded" | "fully_funded" | "mentoring"));
+// pathway: shown only while that pathway is promoted. No pathway = everyone. Dates come from the settings.
+type KeyDate = { date: string; end?: string; label: string; key: boolean; pathway?: Pathway };
+export function keyDates(s: Settings): KeyDate[] {
+  const d = s.dates;
+  const all: (KeyDate | null)[] = [
+    { date: d.self_funded_opens, end: d.self_funded_registration_close ?? undefined, label: `Self-Funded registration: ${s.slots.self_funded_early} Super Early Bird places, then ${s.slots.self_funded_regular} Regular places`, key: true, pathway: "self_funded" },
+    { date: d.fully_funded_opens, end: d.phase1_close, label: "Fully Funded applications (Phase 1)", key: true, pathway: "fully_funded" },
+    { date: d.mentoring_start, end: d.mentoring_end, label: `Project Mentoring: ${MENTORING.total} online sessions`, key: false, pathway: "mentoring" },
+    { date: d.phase2_open, end: d.phase2_close, label: "Phase 2: project essay and pitch deck", key: false, pathway: "fully_funded" },
+    { date: d.phase3_open, end: d.phase3_submit_close, label: "Phase 3: interview and project presentation", key: false, pathway: "fully_funded" },
+    { date: d.results, label: "Funding results", key: true, pathway: "fully_funded" },
+    { date: d.preparation_start, end: d.preparation_end, label: "Pre-departure preparation: payment, visa, travel, insurance, orientation", key: false },
+    d.balance_due ? { date: d.balance_due, label: "Balance payment deadline", key: false } : null,
+    { date: d.programme_start, end: d.programme_end, label: "GIF Summer 2027: Singapore → Malaysia → Thailand", key: true },
+    { date: COMPETITION.finale.date, label: "Grand Finale in Thailand: the Top 10 at the Global Impact Conference & Innovation Expo", key: true },
+  ];
+  return all.filter((x): x is KeyDate => !!x && (!x.pathway || promoted(s, x.pathway)));
 }
 
 export type Faq = { q: string; a: string; group: string };
@@ -111,6 +113,9 @@ export function defaultFaq(s: Settings): Faq[] {
     { group: "Competition", q: "How is the competition scored?", a: COMPETITION.stages.map((st) => `${st.country}, Stage ${st.n}: ${st.title} (${st.weight}%)`).join("; ") + ". Together, 100%. The detailed scorecard is shared with delegates before the programme." },
     { group: "Competition", q: "What happens at the Grand Finale?", a: "On 31 July 2027 (Day 5) in Thailand, the Top 10 present their projects on the main stage of the Global Impact Conference & Innovation Expo and exhibit them at innovation booths, where visitors can explore each project, see demonstrations, ask questions and give feedback. External judges score the final, and the awards come from the USD 5,000 prize pool. Conference talks take place in the same venue that day. The event is planned to be open to the public, subject to venue capacity, approvals and final arrangements." },
     { group: "Competition", q: "Are awards given to individuals or teams?", a: "This is being finalised, together with how a team shares its prize, the final judging criteria and how prizes are paid. We will publish these rules before the programme starts." },
+    { group: "Ways to join", q: "What are the ways to join?", a: `There are three. 1) Self-Funded: direct registration, open now until ${day(s.dates.self_funded_registration_close)}; your seat is confirmed when your first payment is verified. 2) Fully Funded: a competitive selection for ${s.slots.fully_funded} Fully Funded and ${s.slots.partial_funded} Partial Funded places; applications run ${fmtRange(s.dates.fully_funded_opens, s.dates.phase1_close)}. 3) Project Mentoring: ${MENTORING.total} online sessions to develop your project, then straight to the final phase of the funding selection; registration opens on ${day(s.dates.mentoring_opens)}.` },
+    { group: "Ways to join", q: "Should I wait for Fully Funded or register as Self-Funded now?", a: `If you can cover the fee, Self-Funded is the only pathway that gives you a confirmed seat now, and the ${s.slots.self_funded_early} Super Early Bird places are the lowest full fee. If you can only join with funding, apply for Fully Funded: it is competitive (${s.slots.fully_funded} Fully Funded and ${s.slots.partial_funded} Partial Funded places) and results come on ${day(s.dates.results)}. If you are not selected you can still register as Self-Funded until ${day(s.dates.self_funded_registration_close)}, at the fee available then and while places remain. The minimum deposit is generally non-refundable, so don't pay it if you can only join with funding.` },
+    { group: "Ways to join", q: "Is the programme different for each pathway?", a: "No. Every delegate joins the same six days, the same three countries and the same competition. The pathway only decides how you get your place and what you pay." },
     { group: "Self-Funded", q: "How do I join GIF Summer 2027?", a: `Register as a Self-Funded delegate from your IELSco Dashboard: there is no essay, pitch deck or video. Your seat is confirmed once your first payment (the deposit) is verified. There are ${s.slots.self_funded_early} Super Early Bird places (${usd(p.self_funded_early_total.USD)} / ${idr(p.self_funded_early_total.IDR)}) and then ${s.slots.self_funded_regular} Regular places (${usd(p.self_funded_total.USD)} / ${idr(p.self_funded_total.IDR)}).` },
     { group: "Self-Funded", q: "How do the Super Early Bird places work?", a: `The first ${s.slots.self_funded_early} Self-Funded delegates whose first payment is verified pay the Super Early Bird fee. Everyone registers at the Regular fee; when your deposit is verified as one of the first ${s.slots.self_funded_early}, your fee is reduced automatically and your portal shows the new balance. The number of places left is shown on this site.` },
     { group: "Self-Funded", q: "What does the Self-Funded fee include?", a: (s.awards.self_funded_includes?.length
@@ -120,17 +125,17 @@ export function defaultFaq(s: Settings): Faq[] {
     { group: "Self-Funded", q: "Can high-school students join?", a: "Yes, from age 15 on 27 July 2027. Participants under 18 need written consent from a parent or guardian, an emergency and medical form, and travel insurance. School groups of 5 or more are asked to send one teacher. Details are on the Parental / Guardian Consent page." },
     { group: "Self-Funded", q: "Who supervises participants under 18?", a: "At least one adult GIF staff member for every 8 minors, never fewer than two adults with a group. Minors share rooms only with minors of the same gender, a staff member stays on the same floor, curfew is 22:00, and guardians are contacted within one hour of any incident." },
     { group: "Self-Funded", q: "Can I switch pathways later?", a: "Contact us before paying. After payment, a change is handled case by case under the Refund & Cancellation Policy." },
-    { group: "Fully Funded", q: "What are the ways to join?", a: `1) Fully Funded application: a competitive three-phase selection for ${s.slots.fully_funded} Fully Funded and ${s.slots.partial_funded} Partial Funded places. 2) Project Mentoring Program: 15 weekly sessions; mentees go straight to Phase 3 of the selection. 3) Self-Funded: direct registration, subject to capacity and the deposit, with no essay, deck or video.` },
     { group: "Fully Funded", q: "Is Partial Funded a separate pathway?", a: "No. Partial Funded is one of the outcomes of the Fully Funded selection, together with Fully Funded and Not Selected." },
     { group: "Fully Funded", q: "What does Fully Funded cover?", a: `${s.awards.fully_funded_covers.join(", ")}. Not included: ${s.awards.not_included.join(", ").toLowerCase()}.` },
     { group: "Fully Funded", q: "What does Partial Funded mean?", a: pf ? `Partial Funded delegates pay a reduced participant contribution of ${pair(pf)} instead of the Self-Funded fee. ${s.awards.not_included.join(", ")} are not included.` : "The Partial Funded contribution is announced with the results." },
     { group: "Fully Funded", q: "Why does Phase 1 include Elco Pro?", a: `Phase 1 includes ${p.elco_pro_months} months of Elco Pro, IELSco's AI English practice app, for ${idr(p.elco_pro_idr)}. It is a product you use and keep, not an application fee, and you keep it whatever your selection result.` },
     { group: "Fully Funded", q: "What else is in Phase 1?", a: "Besides the online application and Elco Pro, each delegate completes a few social media tasks (follow @iels.co and @elco.ai, like the recruitment post, comment and tag 3 friends, and share it to your Story). You report them in your portal and our team verifies each one. Phase 1 is complete only when your Elco Pro payment and every task are verified." },
     { group: "Fully Funded", q: "What happens if a selected delegate withdraws?", a: "Their place goes to the next applicant on the waitlist, who has 7 days to accept the offer. If they do not accept within 7 days, the offer moves to the next person." },
-    { group: "Fully Funded", q: "Is funding guaranteed?", a: `No. Places are competitive: ${s.slots.fully_funded} Fully Funded and ${s.slots.partial_funded} Partial Funded. Results are announced on 1 June 2027.` },
-    { group: "Fully Funded", q: "What happens in Phases 2 and 3?", a: "Phase 2 (11–24 May 2027): a project essay and a pitch deck of 10–12 slides. Phase 3 (25–31 May 2027): a video presentation of 3–5 minutes, with 3 days to record and submit, followed by 4 days of evaluation." },
-    { group: "Mentoring", q: "How much is the mentoring and when does Early Bird end?", a: `Early Bird: ${pair(p.mentoring_early)} until ${day(s.dates.mentoring_early_bird_until)}, 23:59 WIB. Regular: ${pair(p.mentoring_regular)}. The fee is per person, including for each member of a team.` },
-    { group: "Mentoring", q: "Who runs the mentoring sessions?", a: "Two to four recruited mentors run the sessions online, as cohort sessions. Their names and profiles are published once each mentor confirms in writing." },
+    { group: "Fully Funded", q: "Is funding guaranteed?", a: `No. Places are competitive: ${s.slots.fully_funded} Fully Funded and ${s.slots.partial_funded} Partial Funded. Results are announced on ${day(s.dates.results)}.` },
+    { group: "Fully Funded", q: "What happens in Phases 2 and 3?", a: `Phase 2 (${fmtRange(s.dates.phase2_open, s.dates.phase2_close)}): a project essay and a pitch deck of 10–12 slides. Phase 3 (${fmtRange(s.dates.phase3_open, s.dates.phase3_submit_close)}): an interview and a presentation of your project. You share a 3–5 minute project video in your portal, and we email your interview time.` },
+    { group: "Mentoring", q: "How much is the mentoring?", a: mentoringFeeConfirmed(s) ? `${pair(mentoringPrice(s).price)}. The fee is per person, including for each member of a team.` : `The fee is announced when registration opens on ${day(s.dates.mentoring_opens)}. It is charged per person, including for each member of a team.` },
+    { group: "Mentoring", q: "What do I get in the mentoring, and when?", a: `${MENTORING.total} online sessions: ${MENTORING.format}. They run ${fmtRange(s.dates.mentoring_start, s.dates.mentoring_end)}, and four dates are already fixed: ${MENTORING_STAGES.map(([d]) => day(d)).join("; ")}. ${mentoringTimetable(s)}` },
+    { group: "Mentoring", q: "Who runs the mentoring sessions?", a: "Guest speakers lead the 5 speaker sessions, and mentors guide the 10 small-group sessions. Names and profiles are published once each person confirms in writing." },
     { group: "Mentoring", q: "How does the mentoring shortcut work?", a: "Mentees skip Phases 1 and 2 and go straight to Phase 3, where they are evaluated in exactly the same way as everyone else." },
     { group: "Mentoring", q: "What is the cashback?", a: `If a mentee is later selected: ${pair(s.cashback.fully_funded)} for Fully Funded, or ${pair(s.cashback.partial_funded)} for Partial Funded. It is paid within 30 days after results are published and we have verified your identity, enrolment and mentoring payment, by bank transfer to an account in your name. If not selected, you keep the full mentoring programme and no cashback applies.` },
     { group: "Payments", q: "Which currency will I pay in?", a: "Indonesian participants pay the IDR price; international participants pay the USD price. Which one applies is set by the nationality you give in your application and shown in your portal. These are two separate published prices, not exchange-rate conversions; the only conversion is for an international participant who chooses to pay a USD item by card." },
@@ -151,23 +156,17 @@ export function visibleFaq(items: Faq[], s: Settings): Faq[] {
   return items.filter((f) => !(((f.group === "Fully Funded" || f.group === "Pathways" || f.group === "Funding") && !promoted(s, "fully_funded")) || (f.group === "Mentoring" && !promoted(s, "mentoring"))));
 }
 
-// Tuesdays from 2 Feb to 11 May 2027 (15 sessions).
-export const MENTORING_SESSIONS = [
-  ["2027-02-02", "Kick-off: from a cause you care about to a problem worth solving", "Problem identification"],
-  ["2027-02-09", "Root causes, evidence and who is affected", "Problem identification"],
-  ["2027-02-16", "Design thinking I: empathy and listening to users", "Design thinking"],
-  ["2027-02-23", "Design thinking II: defining a sharp problem statement", "Design thinking"],
-  ["2027-03-02", "Ideation: generating, comparing and choosing ideas", "Ideation"],
-  ["2027-03-09", "Desk research: data, context and existing solutions", "Research"],
-  ["2027-03-16", "Field research: interviews and validating assumptions", "Research"],
-  ["2027-03-23", "Development I: from idea to prototype", "Development"],
-  ["2027-03-30", "Development II: testing, feedback and iteration", "Development"],
-  ["2027-04-06", "Business model: value, beneficiaries, costs and revenue", "Business model"],
-  ["2027-04-13", "Impact measurement: theory of change and indicators", "Impact measurement"],
-  ["2027-04-20", "Sustainability: funding, partnerships and scaling", "Sustainability"],
-  ["2027-04-27", "Pitch deck: structure and storytelling", "Pitch deck"],
-  ["2027-05-04", "Pitching: delivery, timing and Q&A", "Pitching"],
-  ["2027-05-11", "Final rehearsal and Phase 3 readiness", "Pitching"],
+// Project Mentoring (Founder, 28 Dec 2026): 15 online sessions, 5 with speakers and 10 small-group sessions with a mentor, between
+// mentoring_start and mentoring_end. Four Saturdays are fixed (Company OS TL-166 to TL-169); the other dates are not set yet.
+export const MENTORING = { speaker: 5, group: 10, total: 15, format: "5 speaker sessions and 10 small-group mentoring sessions" } as const;
+export const mentoringTimetable = (s: Settings) => `The full timetable is published before registration opens on ${day(s.dates.mentoring_opens)}.`;
+
+// The four stages of the programme, each with its fixed Saturday.
+export const MENTORING_STAGES = [
+  ["2027-03-20", "From a cause you care about to a problem worth solving", "Problem identification, design thinking, research"],
+  ["2027-03-27", "From idea to a solution you can test", "Ideation, prototyping, feedback"],
+  ["2027-04-03", "Making it work and making it last", "Business model, impact measurement, sustainability"],
+  ["2027-04-10", "Pitching your project", "Pitch deck, storytelling, delivery, Q&A"],
 ] as const;
 
 export const SELECTION_CRITERIA = [

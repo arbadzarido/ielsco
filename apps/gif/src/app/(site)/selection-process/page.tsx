@@ -2,28 +2,29 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { currentSettingsSafe } from "@/lib/cohort";
 import { SELECTION_CRITERIA } from "@/lib/content";
-import { fmtRange } from "@/lib/format";
+import { fmtDate, fmtRange } from "@/lib/format";
 import { DeadlineStrip, Eyebrow, FinalCta, PageHero } from "@/components/Blocks";
 
-export const metadata: Metadata = { title: "Selection Process", description: "How GIF Summer 2027 selects 10 Fully Funded and 10 Partial Funded delegates: phases, criteria and results.", robots: { index: false, follow: true } /* not promoted in the Self-Funded campaign (24 Nov 2026); the page still works */ };
+export const metadata: Metadata = { title: "Selection Process", description: "How GIF Summer 2027 selects 10 Fully Funded and 10 Partial Funded delegates: phases, criteria and results." };
 export const revalidate = 300;
 
 export default async function Selection() {
   const s = await currentSettingsSafe();
+  const d = s.dates;
+  const long = (iso: string) => fmtDate(iso, { day: "numeric", month: "long", year: "numeric" });
   return (
     <>
       <PageHero eyebrow="Selection Process" title="Three phases, seven criteria, one results day."
         lead="The same process for every applicant. Mentoring Program mentees enter at Phase 3 and are evaluated in exactly the same way." />
-      <DeadlineStrip s={s} />
+      <DeadlineStrip s={s} selection />
       <section className="section">
         <div className="wrap grid split" style={{ alignItems: "start" }}>
           <div><Eyebrow n="01">Phases</Eyebrow><h2>What happens when.</h2></div>
           <ol className="timeline">
-            <li className="key"><div className="when">Phase 1 · {fmtRange("2026-11-25", "2027-05-10")}</div><div className="what">Online application, Elco Pro and social media tasks</div><p className="muted small">Complete your profile, team, project idea and motivation, activate Phase 1 with 3 months of Elco Pro (IDR {s.prices.elco_pro_idr.toLocaleString("en-US")}) and complete the social media tasks, each verified by our team.</p></li>
-            <li><div className="when">Phase 2 · {fmtRange("2027-05-11", "2027-05-24")}</div><div className="what">Project essay and pitch deck</div><p className="muted small">Following the published guidelines on the <Link href="/fully-funded">Fully Funded page</Link>.</p></li>
-            <li><div className="when">Phase 3 · 25–27 May 2027</div><div className="what">Record and submit a 3–5 minute video presentation (3 days)</div><p className="muted small">Mentees join here.</p></li>
-            <li><div className="when">28–31 May 2027</div><div className="what">Evaluation (4 days)</div></li>
-            <li className="key"><div className="when">1 June 2027</div><div className="what">Results in your portal and by email</div><p className="muted small">Fully Funded, Partial Funded or Not Selected.</p></li>
+            <li className="key"><div className="when">Phase 1 · {fmtRange(d.fully_funded_opens, d.phase1_close)}</div><div className="what">Online application, Elco Pro and social media tasks</div><p className="muted small">Complete your profile, team, project idea and motivation, activate Phase 1 with 3 months of Elco Pro (IDR {s.prices.elco_pro_idr.toLocaleString("en-US")}) and complete the social media tasks, each verified by our team.</p></li>
+            <li><div className="when">Phase 2 · {fmtRange(d.phase2_open, d.phase2_close)}</div><div className="what">Project essay and pitch deck</div><p className="muted small">Following the published guidelines on the <Link href="/fully-funded">Fully Funded page</Link>.</p></li>
+            <li><div className="when">Phase 3 · {fmtRange(d.phase3_open, d.phase3_submit_close)}</div><div className="what">Interview and project presentation</div><p className="muted small">You share a 3–5 minute project video in your portal and we email your interview time. Mentees join here.</p></li>
+            <li className="key"><div className="when">{long(d.results)}</div><div className="what">Results in your portal and by email</div><p className="muted small">Fully Funded, Partial Funded or Not Selected. If you are not selected, Self-Funded stays open until {long(d.self_funded_registration_close ?? d.programme_start)} while seats remain.</p></li>
           </ol>
         </div>
       </section>

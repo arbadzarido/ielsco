@@ -7,7 +7,7 @@ import { promoted } from "@/lib/settings";
 
 // Mirrors the IELSco site footer (white, hairline, logo column + link columns, legal bar), with the GIF logo beside IELSco.
 export default async function SiteFooter() {
-  // Fully Funded and Mentoring links follow settings.campaign.public_pathways (hidden during the Self-Funded campaign).
+  // Fully Funded and Mentoring links follow settings.campaign.public_pathways .
   const s = await currentSettingsSafe();
   const ff = promoted(s, "fully_funded"), mt = promoted(s, "mentoring");
   return (
@@ -31,9 +31,10 @@ export default async function SiteFooter() {
                 <li><Link href="/program">Program</Link></li>
                 <li><Link href="/competition">Competition</Link></li>
                 <li><Link href="/self-funded">Self-Funded</Link></li>
-                {(ff || mt) && <li><Link href="/opportunities">Opportunities</Link></li>}
+                {(ff || mt) && <li><Link href="/opportunities">Ways to join</Link></li>}
+                {ff && <li><Link href="/fully-funded">Fully Funded</Link></li>}
                 {ff && <li><Link href="/selection-process">Selection Process</Link></li>}
-                {mt && <li><Link href="/mentoring">Mentorship</Link></li>}
+                {mt && <li><Link href="/mentoring">Project Mentoring</Link></li>}
                 <li><Link href="/previous-gif">Previous GIF</Link></li>
               </ul>
             </div>

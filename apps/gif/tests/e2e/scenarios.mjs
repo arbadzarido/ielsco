@@ -145,12 +145,21 @@ export async function run({ base, mt, env, db: dbc }) {
       check("home leads with the Self-Funded campaign: 20 Super Early Bird + 50 Regular places, live counts", text.includes("Super Early Bird") && /20 of 20 places left/.test(text) && /50 of 50 places left/.test(text));
       check("home shows the USD 5,000 TOTAL prize pool, Top 10 and four award levels", text.includes("USD 5,000") && /total prize pool/i.test(text) && text.includes("Grand Award") && text.includes("Bronze Award") && text.includes("Top 10"));
       check("home: the Grand Finale in Thailand on 31 July 2027 (Day 5)", text.includes("31 July 2027") && text.includes("Thailand") && /Day 5/i.test(text));
-      check("home: no Fully Funded or Mentoring promotion", !/Fully Funded|Project Mentoring|Join mentoring/.test(text));
-      check("nav: no Selection, Mentorship or Opportunities links", (await page.locator("header nav a", { hasText: /Selection|Mentorship|Opportunities/ }).count()) === 0);
-      check("/opportunities sends visitors to Self-Funded during the campaign", (await (await newPage()).goto("/opportunities")).url().endsWith("/self-funded"));
-      check("hidden pathway pages still work but are noindex", (await (async () => { const pg = await newPage(); await pg.goto("/fully-funded"); return pg.locator("meta[name=robots]").getAttribute("content"); })())?.includes("noindex"));
+      check("home lists all three pathways: Self-Funded open now, the others with their opening date", /Three ways in/.test(text) && (await page.getByTestId("tag-self_funded").innerText()) === "Open now" && (await page.getByTestId("tag-fully_funded").innerText()) === "Opens 18 January 2027" && (await page.getByTestId("tag-mentoring").innerText()) === "Opens 18 January 2027" && /Opens 18 January 2027/.test(text));
+      check("home: Self-Funded is the first pathway, Mentoring shows 15 sessions and only the Regular fee", (await page.getByTestId("pathways").locator("h3").first().innerText()) === "Self-Funded" && !/1,199,000|USD 79\b/.test(text) && text.includes("USD 99") && text.includes("15 online sessions"));
+      check("nav: Ways to join", (await page.locator("header nav a", { hasText: "Ways to join" }).count()) === 1);
+      {
+        const pg = await newPage(); await pg.goto("/opportunities"); const ot = await pg.locator("body").innerText();
+        check("/opportunities compares the three pathways, Self-Funded first", pg.url().endsWith("/opportunities") && (await pg.locator("#compare thead th").nth(1).innerText()).toLowerCase() === "self-funded" && ot.includes("25 April 2027") && ot.includes("5 June 2027"));
+        const siteRobots = await pg.locator("meta[name=robots]").first().getAttribute("content").catch(() => ""); // the test site itself is noindex; these pages must match the rest
+        for (const [p, phrase] of [["/fully-funded", "Seven things evaluators score"], ["/mentoring", "Five speakers. Ten small-group sessions."]]) {
+          await pg.goto(p); const pt = await pg.locator("body").innerText();
+          check(`${p}: explained in full before it opens, indexable, Self-Funded offered`, pt.includes(phrase) && (await pg.getByTestId("opens-label").innerText()) === "Opens 18 January 2027" && (await pg.getByTestId("self-funded-now").count()) === 1 && (await pg.locator("main a[href*='pathway=fully_funded'], main a[href*='pathway=mentoring']").count()) === 0 && ((await pg.locator("meta[name=robots]").first().getAttribute("content").catch(() => "")) === siteRobots) && !/May 2027|1 June 2027|Tuesday/.test(pt));
+        }
+      }
+      
       check("home marks universities as planned", text.includes("Planned engagement") && !/Confirmed partner/i.test(text));
-      check("home: mentor section hidden with the Mentoring pathway, no invented names", !text.includes("Mentor profile coming soon") && !/Mentor:/.test(text));
+      check("home: no mentor section until a mentor is confirmed, no invented names", !text.includes("Mentor profile coming soon") && !/Mentor:/.test(text));
       check("home shows real delegate voices and the Grand Award", text.includes("It's a very good program to bond") && text.includes("Muhammad Rayyan Alvaro") && !text.includes("awaiting quote"));
       const css = await page.evaluate(() => [...document.styleSheets].flatMap((s) => { try { return [...s.cssRules].map((r) => r.cssText); } catch { return []; } }).join(" "));
       check("no yellow in CSS palette", !css.toLowerCase().includes("f9e15b") && !css.includes("rgb(249, 225, 91)"));
@@ -179,6 +188,10 @@ export async function run({ base, mt, env, db: dbc }) {
       await page.context().close();
     }
 
+    // The scenarios below register on every pathway, so open them all (as from 18 Jan 2027, with the Mentoring fee confirmed).
+    await setDates({ launch: iso(-86400000), fully_funded_opens: iso(-86400000), mentoring_opens: iso(-86400000), mentoring_early_bird_until: iso(30 * 86400000) });
+    await db.query("update gif.cohorts set settings = settings || '{\"pathways_open\":{\"mentoring\":true}}'::jsonb where is_current");
+
     // ── A. Individual Fully Funded with Elco Pro (Indonesian) ───────────────────────────────────────────────────────
     const A = { name: "Ayu Lestari", email: "ayu@example.test", wa: "+62 812 1111 2222", dob: "2007-03-14", nat: "ID", inst: "SMA Negeri Example", level: "high_school" };
     {
@@ -201,7 +214,7 @@ export async function run({ base, mt, env, db: dbc }) {
       const ob = await obligation(A.email, "elco_pro");
       check("A has one Elco Pro obligation of IDR 98,000", ob && Number(ob.amount) === 98000 && ob.currency === "IDR");
       check("registration email sent", !!(await one("select 1 from gif.email_outbox where to_email = $1 and template = 'application_submitted'", [A.email])));
-      check("consents recorded with version + IP", (await one("select count(*)::int as n from gif.consents c join gif.accounts a on a.id = c.account_id where a.email = $1 and document_version like '2026-11-21%'", [A.email])).n >= 7);
+      check("consents recorded with version + IP", (await one("select count(*)::int as n from gif.consents c join gif.accounts a on a.id = c.account_id where a.email = $1 and document_version like '2026-12-28%'", [A.email])).n >= 7);
       // Duplicate application attempt
       await page.goto("/apply");
       check("second application redirected to portal", page.url().endsWith("/portal"));

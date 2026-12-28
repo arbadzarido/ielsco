@@ -11,8 +11,8 @@ export interface Settings {
   pathways_open: Record<Pathway, boolean>;
   dates: {
     launch: string;                 // Phase 1 of the Fully Funded selection opens
-    // Registration opens per pathway (21 Nov 2026 timeline): Self-Funded and Mentoring since 20 Nov 2026, Fully Funded on
-    // 25 Nov 2026. Partial Funded is a result of the Fully Funded selection, so it has no registration date of its own.
+    // Registration per pathway follows the 2027 master timeline in Company OS (TL-163 to TL-172, 25 Dec 2026): Self-Funded is
+    // open until 5 Jun 2027, Fully Funded 18 Jan – 28 Feb 2027. Partial Funded is a result of the Fully Funded selection, so it has no registration date of its own.
     self_funded_opens: string;
     mentoring_opens: string;
     fully_funded_opens: string;
@@ -20,8 +20,8 @@ export interface Settings {
     phase2_open: string;
     phase2_close: string;
     phase3_open: string;
-    phase3_submit_close: string;    // 3 days to record and submit
-    evaluation_close: string;       // then 4 days of evaluation
+    phase3_submit_close: string;    // last day of interviews and project presentations
+    evaluation_close: string;       // scoring after the last interview
     results: string;
     preparation_start: string;
     preparation_end: string;
@@ -54,7 +54,7 @@ export interface Settings {
   // self_funded_early: Super Early Bird places; self_funded_regular: the regular Self-Funded places after them (24 Nov 2026).
   // Self-Funded seats are capped at self_funded_early + self_funded_regular (and the cohort capacity).
   slots: { fully_funded: number; partial_funded: number; capacity: number; self_funded_early: number; self_funded_regular: number };
-  // Public campaign (founder decision 24 Nov 2026): which pathways the public site promotes. The others keep working
+  // Public campaign: all three pathways are public again (founder, 28 Dec 2026; Self-Funded only from 24 Nov). Which pathways the public site promotes. The others keep working
   // (registration, portal, admin, records) but are not featured, linked from navigation or offered in the application form
   // unless someone opens them directly. Temporary marketing visibility, not a cancellation.
   campaign: { public_pathways: Pathway[] };
@@ -93,28 +93,29 @@ export const USD_IDR_PAYMENT_RATE = 18500;
 
 export const DEFAULT_SETTINGS: Settings = {
   applications_open: true,
+  // mentoring: fee confirmed by the Founder on 28 Dec 2026 for the 15-session programme (see mentoringFeeConfirmed).
   pathways_open: { fully_funded: true, mentoring: true, self_funded: true },
   dates: {
-    launch: "2026-11-25T00:00:00+07:00",
+    launch: "2027-01-18T00:00:00+07:00",
     self_funded_opens: "2026-11-20T00:00:00+07:00",
-    mentoring_opens: "2026-11-20T00:00:00+07:00",
-    fully_funded_opens: "2026-11-25T00:00:00+07:00",
-    phase1_close: "2027-05-10T23:59:59+07:00",
-    phase2_open: "2027-05-11T00:00:00+07:00",
-    phase2_close: "2027-05-24T23:59:59+07:00",
-    phase3_open: "2027-05-25T00:00:00+07:00",
-    phase3_submit_close: "2027-05-27T23:59:59+07:00",
-    evaluation_close: "2027-05-31T23:59:59+07:00",
-    results: "2027-06-01T00:00:00+07:00",
+    mentoring_opens: "2027-01-18T00:00:00+07:00",
+    fully_funded_opens: "2027-01-18T00:00:00+07:00",
+    phase1_close: "2027-02-28T23:59:59+07:00",
+    phase2_open: "2027-04-04T00:00:00+07:00",
+    phase2_close: "2027-04-11T23:59:59+07:00",
+    phase3_open: "2027-04-15T00:00:00+07:00",
+    phase3_submit_close: "2027-04-22T23:59:59+07:00",
+    evaluation_close: "2027-04-24T23:59:59+07:00",
+    results: "2027-04-25T00:00:00+07:00",
     preparation_start: "2027-06-08T00:00:00+07:00",
     preparation_end: "2027-07-26T23:59:59+07:00",
-    mentoring_start: "2027-02-02T00:00:00+07:00",
-    mentoring_end: "2027-05-11T23:59:59+07:00",
+    mentoring_start: "2027-03-20T00:00:00+07:00",
+    mentoring_end: "2027-04-10T23:59:59+07:00",
     programme_start: "2027-07-27T00:00:00+07:00",
     programme_end: "2027-08-01T23:59:59+07:00",
     mentoring_early_bird_until: "2026-12-31T23:59:59+07:00",
-    mentoring_registration_close: null,
-    self_funded_registration_close: null,
+    mentoring_registration_close: "2027-03-13T23:59:59+07:00",
+    self_funded_registration_close: "2027-06-05T23:59:59+07:00",
     deposit_due_days: 7,
     balance_due: "2027-06-30T23:59:59+07:00",
   },
@@ -149,7 +150,7 @@ export const DEFAULT_SETTINGS: Settings = {
     self_funded_pending: "Accommodation, meals and transport between the three countries are being arranged; we will publish exactly what the fee covers for them by 31 January 2027, before most payments are due.",
   },
   slots: { fully_funded: 10, partial_funded: 10, capacity: 100, self_funded_early: 20, self_funded_regular: 50 },
-  campaign: { public_pathways: ["self_funded"] },
+  campaign: { public_pathways: ["self_funded", "fully_funded", "mentoring"] },
   payments: {
     // On since 21 Nov 2026 (founder go-ahead): international payers may pay USD items by card at the fixed rate.
     international_cards: true,
@@ -199,9 +200,13 @@ export function resolveSettings(stored: unknown): Settings {
   return deepMerge(DEFAULT_SETTINGS, stored ?? {});
 }
 
+// An Early Bird that ends before registration opens can never be used, so it is not offered or mentioned.
+export const mentoringEarlyBird = (s: Settings) =>
+  !s.dates.mentoring_early_bird_until || new Date(s.dates.mentoring_early_bird_until).getTime() > new Date(pathwayOpensAt(s, "mentoring")).getTime();
+
 export function mentoringPrice(s: Settings, now = new Date()): { tier: "early" | "regular"; price: Money } {
   const until = s.dates.mentoring_early_bird_until;
-  const early = !until || now.getTime() <= new Date(until).getTime();
+  const early = mentoringEarlyBird(s) && (!until || now.getTime() <= new Date(until).getTime());
   return early ? { tier: "early", price: s.prices.mentoring_early } : { tier: "regular", price: s.prices.mentoring_regular };
 }
 
@@ -238,10 +243,10 @@ export function pathwayOpensAt(s: Settings, p: Pathway): string {
 export function pathwayOpen(s: Settings, p: Pathway, now = new Date()): { open: boolean; reason?: string } {
   const t = now.getTime();
   if (!s.applications_open) return { open: false, reason: "Applications are closed." };
-  if (!s.pathways_open[p]) return { open: false, reason: "This pathway is not accepting registrations right now." };
   const opens = pathwayOpensAt(s, p);
   if (t < new Date(opens).getTime()) return { open: false, reason: `Registration opens on ${new Date(opens).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" })}.` };
-  if (p === "fully_funded" && t > new Date(s.dates.phase1_close).getTime()) return { open: false, reason: "Phase 1 closed on 10 May 2027." };
+  if (!s.pathways_open[p]) return { open: false, reason: "This pathway is not accepting registrations right now." };
+  if (p === "fully_funded" && t > new Date(s.dates.phase1_close).getTime()) return { open: false, reason: `Phase 1 closed on ${new Date(s.dates.phase1_close).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" })}.` };
   if (p === "mentoring") {
     const close = s.dates.mentoring_registration_close;
     if (close && t > new Date(close).getTime()) return { open: false, reason: "Mentoring registration has closed." };
@@ -252,6 +257,10 @@ export function pathwayOpen(s: Settings, p: Pathway, now = new Date()): { open: 
   }
   return { open: true };
 }
+
+// Is the Mentoring fee confirmed? Confirmed on 28 Dec 2026 (15 sessions, same fee). If pathways_open.mentoring is switched off,
+// no page shows a Mentoring price and nobody can register for it.
+export const mentoringFeeConfirmed = (s: Settings) => s.pathways_open.mentoring;
 
 // Does the public site promote this pathway right now? (Registration may still be open: see pathwayOpen.)
 export function promoted(s: Settings, p: Pathway): boolean {

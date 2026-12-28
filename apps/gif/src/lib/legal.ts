@@ -5,7 +5,9 @@
 // draft-2 (21 Nov 2026): founder decisions applied; Bahasa Indonesia primary text; parental consent added.
 // draft-3 (24 Dec 2026): Founder decisions of 23 Dec applied (GIF-DEC-002/007/008/019/021/023/024/028/029/035/037/039):
 // proposed values accepted for counsel review, minors' rules, insurance, waitlist, evaluators, host fallback, Elco data.
-export const LEGAL_VERSION = "2026-12-24-draft-3";
+// draft-4 (28 Dec 2026): selection and mentoring dates follow the 2027 master timeline (Fully Funded 18 Jan – 28 Feb, results
+// 25 Apr, four mentoring sessions 20 Mar – 10 Apr, Self-Funded until 5 Jun); Phase 3 is an interview and project presentation.
+export const LEGAL_VERSION = "2026-12-28-draft-4";
 
 export type ConsentCategory = "terms" | "privacy" | "payment" | "refund" | "selection" | "mentoring" | "conduct" | "travel" | "media" | "analytics" | "guardian" | "guardian_media";
 
