@@ -14,6 +14,8 @@ import {
   type ActionPlan, type Dimension, type DimensionResult, type Role, type Swot, type WorkTask,
 } from "@/lib/os/work-model";
 import { ManagerReports } from "@/components/os/manager-reports";
+import { PeopleSpaceTabs, rpcError } from "@/components/os/peoples-space";
+import { FRAME_MIN_REVIEWS, FRAME_SCALE, FRAME_STATEMENTS } from "@/lib/os/peoples-space";
 import { cn } from "@/lib/utils";
 
 // Monthly performance: workload, delivery and the scorecard are shown side by side but never mixed. The OS drafts the
@@ -38,7 +40,7 @@ export default function PerformancePage() {
   const path = usePathname();
   const today = todayJakarta();
   const asked = params.get("tab");
-  const tab = (asked === "readiness" || asked === "managers") && me.isAdmin ? asked : "scorecard";
+  const tab = (asked === "readiness" || asked === "managers") && me.isAdmin ? asked : asked === "frame" ? "frame" : "scorecard";
   const who = params.get("who") || me.person.id;
   const month = /^\d{4}-\d{2}$/.test(params.get("m") ?? "") ? params.get("m")! : shiftPeriod(monthPeriod(today.slice(0, 7)), -1).key;
   const period = monthPeriod(month);
@@ -57,9 +59,11 @@ export default function PerformancePage() {
 
   return (
     <div className="pb-20">
+      <PeopleSpaceTabs />
       <PageTitle title="Performance" description="Monthly workload, delivery and scorecard. Visible only to the person, their manager, founders and People. Nobody is ranked." />
       <nav aria-label="Performance" className="mb-4 flex flex-wrap gap-2 border-b border-[#E6E9EE] pb-2">
         <Link href={`${path}?who=${who}&m=${month}`} className={cn(btnGhost, tab === "scorecard" && "bg-[#EEF1F5]")} aria-current={tab === "scorecard" ? "page" : undefined}>Scorecard</Link>
+        <Link href={`${path}?tab=frame&who=${who}&m=${month}`} className={cn(btnGhost, tab === "frame" && "bg-[#EEF1F5]")} aria-current={tab === "frame" ? "page" : undefined} data-testid="os-frame-results-tab">IELS FRAME</Link>
         {me.isAdmin && <Link href={`${path}?tab=managers&m=${month}`} className={cn(btnGhost, tab === "managers" && "bg-[#EEF1F5]")} aria-current={tab === "managers" ? "page" : undefined} data-testid="os-managers-tab">Managers&apos; monthly report</Link>}
         {me.isAdmin && <Link href={`${path}?tab=readiness&m=${month}`} className={cn(btnGhost, tab === "readiness" && "bg-[#EEF1F5]")} aria-current={tab === "readiness" ? "page" : undefined} data-testid="os-readiness-tab">Reward readiness (simulation)</Link>}
       </nav>
@@ -70,12 +74,12 @@ export default function PerformancePage() {
           {monthsBack(today, month).map((k) => <option key={k} value={k}>{MONTH_NAMES[Number(k.slice(5)) - 1]} {k.slice(0, 4)}</option>)}
         </select>
         <button type="button" className={btnGhost} aria-label="Next month" onClick={() => set({ m: shiftPeriod(period, 1).key })}><ChevronRight size={16} aria-hidden="true" /></button>
-        {tab === "scorecard" && choices.length > 1 && (<>
+        {(tab === "scorecard" || tab === "frame") && choices.length > 1 && (<>
           <label className="sr-only" htmlFor="os-perf-who">Person</label>
           <select id="os-perf-who" className={cn(input, "w-auto")} value={who} onChange={(e) => set({ who: e.target.value })}>{choices.map((c) => <option key={c.id} value={c.id}>{c.id === me.person.id ? `${c.label} (me)` : c.label}</option>)}</select>
         </>)}
       </div>
-      {tab === "managers" ? <ManagerReports month={month} /> : tab === "readiness" ? <Readiness month={month} /> : <Scorecard key={`${who}:${month}`} who={who} month={month} members={members.data ?? []} />}
+      {tab === "frame" ? <FrameResults key={`${who}:${month}`} who={who} month={month} /> : tab === "managers" ? <ManagerReports month={month} /> : tab === "readiness" ? <Readiness month={month} /> : <Scorecard key={`${who}:${month}`} who={who} month={month} members={members.data ?? []} />}
     </div>
   );
 }
@@ -278,6 +282,41 @@ function Readiness({ month }: { month: string }) {
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+// IELS FRAME results: averages and comments from everyone who reviewed the person this month, never who wrote what.
+function FrameResults({ who, month }: { who: string; month: string }) {
+  const { me, supabase } = useOsMe();
+  const dir = useDirectory();
+  const [r, setR] = useState<{ count: number; min: number; averages?: Record<string, number | null>; overall?: number | null; strengths?: string[]; improve?: string[] } | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    Promise.resolve(supabase.rpc("os_frame_results", { p_person: who, p_month: `${month}-01` })).then(({ data, error }) => { if (!live) return; if (error) setErr(rpcError(error.message)); else setR(data); });
+    return () => { live = false; };
+  }, [supabase, who, month]);
+  if (err) return <ErrorLine message={err} />;
+  if (!r) return <Loading />;
+  const name = who === me.person.id ? "you" : personLabel(dir?.peopleById ?? new Map(), who);
+  return (
+    <div data-testid="os-frame-results">
+      <p className={cn("mb-3 flex items-center gap-1.5 text-xs", muted)}><Lock size={12} aria-hidden="true" />Anonymous: averages and comments from everyone together. Nobody, founders included, can see who wrote what.</p>
+      {r.count < (r.min ?? FRAME_MIN_REVIEWS) ? (
+        <Empty title={r.count ? `${r.count} review so far` : "No reviews yet"} body={`Results show once at least ${r.min ?? FRAME_MIN_REVIEWS} people have reviewed ${name} for this month, so nobody can tell who wrote what.`} action={<Link className={btnPrimary} href="/os/people-space/frame">Fill in your FRAME</Link>} />
+      ) : (<>
+        <Section title={`From ${r.count} people`}>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+            <Stat label="Overall" value={r.overall ?? "—"} hint="out of 5" />
+            {FRAME_STATEMENTS.map((s) => <Stat key={s.key} label={s.label} value={r.averages?.[s.key] ?? "—"} hint={r.averages?.[s.key] != null ? FRAME_SCALE[Math.round(Number(r.averages[s.key]))] : undefined} />)}
+          </div>
+        </Section>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className={cn(panel, "p-3 text-sm")}><p className="mb-1 font-semibold">What people say {name === "you" ? "you do" : "they do"} well</p><ul className="list-disc space-y-1 pl-4">{(r.strengths ?? []).map((x, i) => <li key={i}>{x}</li>)}</ul></div>
+          <div className={cn(panel, "p-3 text-sm")}><p className="mb-1 font-semibold">What could be better</p><ul className="list-disc space-y-1 pl-4">{(r.improve ?? []).map((x, i) => <li key={i}>{x}</li>)}</ul></div>
+        </div>
+      </>)}
     </div>
   );
 }

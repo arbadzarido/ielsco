@@ -21,15 +21,16 @@ export const DOC_COLUMNS = "id, reference_number, title, company_code, division_
 
 type Template = { id: string; name: string; mimeType: string };
 type RouteCheck = { ok: boolean; route: { folder_name: string } | null; problems: string[]; can_create: boolean };
-export type NewDocDefaults = { company_code?: string; division_id?: string; link_type?: string; link_id?: string };
+export type NewDocDefaults = { company_code?: string; division_id?: string; link_type?: string; link_id?: string; mode?: "template" | "blank" | "upload" | "register"; doc_type?: string };
 
 export function NewDocumentSheet({ open, onClose, onCreated, defaults }: { open: boolean; onClose: () => void; onCreated: (id: string) => void; defaults?: NewDocDefaults }) {
   const defCompany = useDefaultCompany();
-  const [mode, setMode] = useState<"template" | "upload" | "register">("template");
+  const [mode, setMode] = useState<"template" | "blank" | "upload" | "register">(defaults?.mode ?? "template");
+  const [blankKind, setBlankKind] = useState<"sheet" | "doc">("sheet");
   const [title, setTitle] = useState("");
   const [company, setCompany] = useState(defaults?.company_code ?? defCompany);
   const [division, setDivision] = useState(defaults?.division_id ?? "");
-  const [docType, setDocType] = useState("");
+  const [docType, setDocType] = useState(defaults?.doc_type ?? "");
   const [sensitivity, setSensitivity] = useState("Internal");
   const [category, setCategory] = useState("");
   const [template, setTemplate] = useState("");
@@ -61,7 +62,7 @@ export function NewDocumentSheet({ open, onClose, onCreated, defaults }: { open:
       if (r.ok) setTemplates(j.templates ?? []); else { setTemplates([]); setTplError(j.error ?? "Templates couldn't be loaded."); }
     }).catch(() => { setTemplates([]); setTplError("Templates couldn't be loaded."); });
   }, [open, templates]);
-  useEffect(() => { if (tplError && mode === "template") setMode("register"); }, [tplError, mode]);
+  useEffect(() => { if (tplError && mode === "template") setMode("blank"); }, [tplError, mode]);
 
   // A template named "HQ-TPL — Meeting Minutes (TPL-D05)" suggests its company; the type is chosen by the person.
   function pickTemplate(id: string) {
@@ -73,7 +74,7 @@ export function NewDocumentSheet({ open, onClose, onCreated, defaults }: { open:
   async function submit() {
     setErr(null); setBusy(true);
     const f = new FormData();
-    Object.entries({ mode, title, company_code: company, division_id: division, doc_type: docType, sensitivity, category, template_file_id: template, drive_url: driveUrl, link_type: defaults?.link_type ?? "", link_id: defaults?.link_id ?? "" })
+    Object.entries({ mode, title, company_code: company, division_id: division, doc_type: docType, sensitivity, category, template_file_id: template, blank_kind: blankKind, drive_url: driveUrl, link_type: defaults?.link_type ?? "", link_id: defaults?.link_id ?? "" })
       .forEach(([k, v]) => f.set(k, v));
     if (mode === "upload" && file) f.set("file", file);
     try {
@@ -92,18 +93,23 @@ export function NewDocumentSheet({ open, onClose, onCreated, defaults }: { open:
         <ErrorLine message={err} />
         <fieldset>
           <legend className="mb-1 text-xs font-medium text-[#3A4B60]">How</legend>
-          <div className="grid grid-cols-3 gap-1 rounded-lg bg-[#F0F2F5] p-1 text-sm" role="radiogroup">
-            {([["template", "From template"], ["upload", "Upload"], ["register", "Existing file"]] as const).map(([k, l]) => (
+          <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#F0F2F5] p-1 text-sm sm:grid-cols-4" role="radiogroup">
+            {([["template", "From template"], ["blank", "Blank Sheet/Doc"], ["upload", "Upload"], ["register", "Existing file"]] as const).map(([k, l]) => (
               <button key={k} type="button" role="radio" aria-checked={mode === k} onClick={() => setMode(k)}
-                disabled={k !== "register" && !!tplError}
+                disabled={k === "template" && !!tplError}
                 className={cn("min-h-9 rounded-md px-2 font-medium disabled:opacity-40", mode === k ? "bg-white shadow-sm" : "text-[#3A4B60]")}>{l}</button>
             ))}
           </div>
-          {tplError && <p className={cn("mt-1 text-xs", muted)}>{tplError} You can still register a file that already exists in Drive.</p>}
+          {tplError && <p className={cn("mt-1 text-xs", muted)}>{tplError} You can still start a blank file, upload one or register a file that already exists in Drive.</p>}
         </fieldset>
         {mode === "template" && (
           <Field label="Master template" hint="Templates are copied, never edited. The copy goes into the approved folder for this company and sensitivity.">
             {(id) => <Select id={id} value={template} onChange={pickTemplate} placeholder={templates ? "Choose a template…" : "Loading…"} options={(templates ?? []).map((t) => ({ value: t.id, label: t.name }))} />}
+          </Field>
+        )}
+        {mode === "blank" && (
+          <Field label="Blank file" hint="For planning and detailing that is still changing: timelines, calendars, budgets in progress. Once something is decided, record the decision in the OS (task, decision, timeline). Who sees it here follows its sensitivity; Drive's own sharing decides who can open it.">
+            {(id) => <Select id={id} value={blankKind} onChange={(v) => setBlankKind(v as "sheet" | "doc")} options={[{ value: "sheet", label: "Google Sheet" }, { value: "doc", label: "Google Doc" }]} />}
           </Field>
         )}
         {mode === "upload" && (

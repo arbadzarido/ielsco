@@ -1,23 +1,55 @@
 "use client";
 
 import Link from "next/link";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Lock } from "lucide-react";
+import { useViewer } from "@/components/os/apprentice-gate";
 import { useDirectory, useQuery } from "@/components/os/data";
+import { useOsMe } from "@/components/os/OsProvider";
+import { PeopleView } from "@/components/os/people-view";
 import { HandbookLink } from "@/components/os/handbook";
-import { ErrorLine, Loading, PageTitle, muted, panel, ring } from "@/components/os/ui";
+import { ErrorLine, Loading, PageTitle, Tabs, linkCls, muted, panel, ring } from "@/components/os/ui";
 import { personLabel, todayJakarta } from "@/lib/os/meta";
 import { DEPARTMENTS, divisionByCode } from "@/lib/os/org";
 import { cn } from "@/lib/utils";
 
-// The HQ structure: two departments, six divisions, with each division's manager (from the directory) and live
-// task counts. Membership itself is managed in Admin; this page only reads it.
+// Departments & people: the HQ structure (two departments, six divisions, each division's manager and live task
+// counts) and, in the People tab, the org chart and directory of everyone. The confidential People database is linked
+// for the people it is open to (founders and People); the database decides, the link is only a shortcut.
+function DepartmentsInner() {
+  const params = useSearchParams();
+  const tab = params.get("tab") === "people" ? "people" : "structure";
+  const { supabase, me } = useOsMe();
+  const viewer = useViewer();
+  const [db, setDb] = useState(false);
+  useEffect(() => {
+    if (!viewer || viewer.apprentice) return;
+    let live = true;
+    Promise.resolve(supabase.rpc("os_people_db_access")).then((r) => live && setDb(r.data === true)).catch(() => {});
+    return () => { live = false; };
+  }, [supabase, viewer, me.person.id]);
+  return (
+    <div>
+      <PageTitle title="Departments & people" description="HQ structure from 26 November 2026, and everyone on the team. Every division works on the four projects: IELS Circle, GIF, Elco AI and Elcourse." />
+      <Tabs label="Departments and people" tabs={[{ key: "structure", label: "Structure" }, { key: "people", label: "People" }]} current={tab} hrefFor={(k) => (k === "people" ? "/os/departments?tab=people" : "/os/departments")} />
+      {db && <p className={cn("-mt-2 mb-4 flex items-center gap-1.5 text-xs", muted)}><Lock size={12} aria-hidden="true" />Confidential details (contact, university, emergency contact) are in the <Link className={linkCls} href="/os/people-db">People database</Link>, open to founders and People only.</p>}
+      {tab === "people" ? <PeopleView /> : <Structure />}
+    </div>
+  );
+}
+
 export default function DepartmentsPage() {
+  return <Suspense fallback={<Loading />}><DepartmentsInner /></Suspense>;
+}
+
+function Structure() {
   const dir = useDirectory();
   const tasks = useQuery<{ division_id: string | null; status: string; due_date: string | null }[]>((s) => s.from("os_tasks").select("division_id, status, due_date").not("status", "in", "(Done,Cancelled)").limit(3000), []);
   const today = todayJakarta();
   if (!dir) return <Loading />;
   return (
     <div>
-      <PageTitle title="Departments" description="HQ structure from 26 November 2026. Every division works on the four projects: IELS Circle, GIF, Elco AI and Elcourse." />
       <div className={cn(panel, "mb-5 flex flex-wrap items-center gap-x-6 gap-y-1 p-4 text-sm")}>
         <span className="font-semibold">HQ</span><span>Arba · Co-Founder &amp; CEO</span><span>Farrel · Co-Founder &amp; COO</span>
         <span className={cn("ml-auto text-xs", muted)}>Community and Courses &amp; Learning are no longer separate divisions. Partnership is now Business.</span>
