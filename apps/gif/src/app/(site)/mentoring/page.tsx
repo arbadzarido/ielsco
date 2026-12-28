@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { currentSettingsSafe } from "@/lib/cohort";
 import { getContent } from "@/lib/cms";
-import { MENTORING_SESSIONS } from "@/lib/content";
+import { MENTORING, MENTORING_STAGES, mentoringTimetable } from "@/lib/content";
 import { mentoringFeeConfirmed, mentoringPrice } from "@/lib/settings";
 import { fmtDate, fmtRange } from "@/lib/format";
 import { CurrencyToggle, Price } from "@/components/Client";
 import { Eyebrow, FinalCta, MentorPlaceholders, openingLine, PageHero, pathwayTag, SelfFundedNow } from "@/components/Blocks";
 
-export const metadata: Metadata = { title: "Project Mentoring Program", description: "Four online project mentoring sessions, 20 March to 10 April 2027, then straight to the final phase of the GIF Summer 2027 funding selection." };
+export const metadata: Metadata = { title: "Project Mentoring Program", description: "15 online project mentoring sessions (5 with speakers, 10 in small groups), 20 March to 10 April 2027, then straight to the final phase of the GIF Summer 2027 funding selection." };
 export const revalidate = 300;
 
 export default async function Mentoring() {
@@ -20,8 +20,8 @@ export default async function Mentoring() {
   const long = (iso: string) => fmtDate(iso, { day: "numeric", month: "long", year: "numeric" });
   return (
     <>
-      <PageHero eyebrow={`Project Mentoring · ${tag.text}`} title="Four Saturdays from problem to pitch."
-        lead={`Online sessions, ${fmtRange(d.mentoring_start, d.mentoring_end)}. Mentees skip Phases 1 and 2 of the funding selection and go straight to Phase 3, evaluated exactly like every other applicant.`}>
+      <PageHero eyebrow={`Project Mentoring · ${tag.text}`} title="15 sessions from problem to pitch."
+        lead={`${MENTORING.speaker} speaker sessions and ${MENTORING.group} small-group mentoring sessions, online, ${fmtRange(d.mentoring_start, d.mentoring_end)}. Mentees skip Phases 1 and 2 of the funding selection and go straight to Phase 3, evaluated exactly like every other applicant.`}>
         <div className="btn-row">{tag.open ? <Link className="btn btn-light" href="/apply?pathway=mentoring" data-track="pathway_select" data-pathway="mentoring">Join the mentoring</Link> : <span className="way-tag" style={{ alignSelf: "center" }} data-testid="opens-label">{tag.text}</span>}</div>
       </PageHero>
       {!tag.open && <SelfFundedNow s={s} />}
@@ -53,15 +53,15 @@ export default async function Mentoring() {
       </section>
       <section className="section">
         <div className="wrap">
-          <div className="head side"><div><Eyebrow n="03">Curriculum</Eyebrow><h2>Four sessions, every Saturday.</h2></div><p className="lead">The mentors settle the final plan before the sessions start. Session times are sent to enrolled mentees.</p></div>
+          <div className="head side"><div><Eyebrow n="03">Curriculum</Eyebrow><h2>Five speakers. Ten small-group sessions.</h2></div><p className="lead">Learn from a speaker, then work on your own project in a small group with a mentor. Four Saturdays are already fixed. {mentoringTimetable(s)}</p></div>
           <div className="table-wrap"><table className="t">
-            <thead><tr><th>#</th><th>Saturday</th><th>Session</th><th>Theme</th></tr></thead>
-            <tbody>{MENTORING_SESSIONS.map(([d, t, k], i) => <tr key={d}><td style={{ color: "var(--gif-sky-ink)", fontWeight: 700 }}>{String(i + 1).padStart(2, "0")}</td><td style={{ whiteSpace: "nowrap" }}>{fmtDate(d, { day: "numeric", month: "short" })}</td><td>{t}</td><td className="muted small">{k}</td></tr>)}</tbody>
+            <thead><tr><th>#</th><th>Fixed Saturday</th><th>Focus</th><th>What you work on</th></tr></thead>
+            <tbody>{MENTORING_STAGES.map(([d, t, k], i) => <tr key={d}><td style={{ color: "var(--gif-sky-ink)", fontWeight: 700 }}>{String(i + 1).padStart(2, "0")}</td><td style={{ whiteSpace: "nowrap" }}>{fmtDate(d, { day: "numeric", month: "short" })}</td><td>{t}</td><td className="muted small">{k}</td></tr>)}</tbody>
           </table></div>
         </div>
       </section>
       <section className="section alt">
-        <div className="wrap"><div className="head"><Eyebrow n="04">Mentors</Eyebrow><h2>Two to four mentors, online.</h2></div><MentorPlaceholders mentors={mentors} /></div>
+        <div className="wrap"><div className="head"><Eyebrow n="04">Mentors</Eyebrow><h2>Speakers and mentors, online.</h2></div><MentorPlaceholders mentors={mentors} /></div>
       </section>
       <FinalCta title="Can you cover the fee? Take your seat now." body={openingLine(s)} />
     </>

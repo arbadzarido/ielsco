@@ -25,7 +25,7 @@ test("three pathways (no Partial Funded pathway) on the 2027 master timeline, Se
   assert.equal(pathwayStatus(mt, dec28), "Opens 18 Jan");
   assert.equal(pathwayStatus(ff, at("2027-01-18T00:00:00+07:00")), "Open now");
   assert.equal(pathwayStatus(ff, at("2027-03-01T00:00:00+07:00")), "Closed");
-  assert.equal(pathwayStatus(mt, at("2027-01-18T00:00:00+07:00")), "Opening soon", "not open until the fee is confirmed");
+  assert.equal(pathwayStatus(mt, at("2027-01-18T00:00:00+07:00")), "Open now");
   assert.equal(pathwayStatus(sf, at("2027-06-06T00:00:00+07:00")), "Closed");
   assert.equal(applyKey(GIF_PATHWAYS, dec28), "self_funded", "Apply now goes straight to the only open pathway");
   assert.equal(applyKey(GIF_PATHWAYS, at("2027-01-20T00:00:00+07:00")), undefined);

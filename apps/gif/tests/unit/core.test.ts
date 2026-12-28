@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { DEFAULT_SETTINGS, resolveSettings, mentoringPrice, balanceOf, currentPhase, pathwayOpen } from "../../src/lib/settings.ts";
-import { defaultFaq, keyDates, MENTORING_SESSIONS } from "../../src/lib/content.ts";
+import { defaultFaq, keyDates, MENTORING, MENTORING_STAGES } from "../../src/lib/content.ts";
 import { currencyFor, plannedObligations, collectionMethod, formatMoney, idrPriceFor } from "../../src/lib/pricing.ts";
 import { canTransition, progressSteps, STATUSES, STATUS_LABEL } from "../../src/lib/status.ts";
 import { signatureOk, classify, midtransConfig } from "../../src/lib/payments/midtrans.ts";
@@ -21,7 +21,7 @@ test("published facts are the defaults", () => {
   assert.deepEqual(s.prices.self_funded_early_total, { IDR: 13000000, USD: 799 }, "Super Early Bird (24 Nov 2026)");
   assert.deepEqual([s.slots.self_funded_early, s.slots.self_funded_regular], [20, 50]);
   assert.deepEqual(s.campaign.public_pathways, ["self_funded", "fully_funded", "mentoring"], "all three public again (28 Dec 2026)");
-  assert.equal(s.pathways_open.mentoring, false, "Mentoring waits for the Founder to confirm its fee");
+  assert.equal(s.pathways_open.mentoring, true, "Mentoring fee confirmed 28 Dec 2026");
   assert.deepEqual(s.prices.partial_funded_payable, { IDR: 10999000, USD: 699 });
   assert.deepEqual(s.prices.self_funded_deposit, { IDR: 5000000, USD: 300 });
   assert.deepEqual(balanceOf(s), { IDR: 12000000, USD: 699 });
@@ -64,32 +64,38 @@ test("registration windows follow the 2027 master timeline (Company OS TL-163, T
   assert.equal(pathwayOpen(s, "self_funded", at("2027-06-05T23:59:00+07:00")).open, true);
   assert.equal(pathwayOpen(s, "self_funded", at("2027-06-06T00:00:00+07:00")).open, false);
   assert.match(pathwayOpen(s, "mentoring", at("2026-12-28T12:00:00+07:00")).reason ?? "", /18 January 2027/);
-  assert.equal(pathwayOpen(s, "mentoring", at("2027-01-20T12:00:00+07:00")).open, false, "closed until the fee is confirmed");
-  const on = resolveSettings({ pathways_open: { mentoring: true } });
+  const off = resolveSettings({ pathways_open: { mentoring: false } });
+  assert.equal(pathwayOpen(off, "mentoring", at("2027-01-20T12:00:00+07:00")).open, false, "the switch closes it");
+  const on = s;
+  assert.equal(pathwayOpen(on, "mentoring", at("2027-01-17T23:59:00+07:00")).open, false);
   assert.equal(pathwayOpen(on, "mentoring", at("2027-01-20T12:00:00+07:00")).open, true);
   assert.equal(pathwayOpen(on, "mentoring", at("2027-03-14T00:00:00+07:00")).open, false);
   assert.equal(pathwayOpen({ ...s, applications_open: false }, "self_funded", at("2026-12-28T00:00:00Z")).open, false);
 });
 
-test("published copy: no unconfirmed Mentoring fee, dates from settings, four sessions", () => {
+test("published copy: Mentoring is 15 sessions at the Regular fee, no Early Bird that ends before registration opens", () => {
   const faq = defaultFaq(DEFAULT_SETTINGS).map((f) => f.a).join(" ");
-  assert.ok(!/1,199,000|1,499,000|USD 79 |USD 99 /.test(faq));
+  assert.ok(faq.includes("IDR 1,499,000") && !/1,199,000|USD 79\b/.test(faq));
+  assert.ok(faq.includes("5 speaker sessions and 10 small-group mentoring sessions"));
   assert.match(faq, /18 January – 28 February 2027|18 Jan – 28 Feb 2027/);
   assert.ok(!/May 2027|1 June 2027/.test(faq));
-  assert.equal(MENTORING_SESSIONS.length, 4);
-  assert.ok(MENTORING_SESSIONS.every(([d]) => new Date(`${d}T12:00:00Z`).getUTCDay() === 6), "Saturdays");
+  assert.equal(MENTORING.speaker + MENTORING.group, MENTORING.total);
+  assert.equal(MENTORING.total, 15);
+  assert.ok(MENTORING_STAGES.every(([d]) => new Date(`${d}T12:00:00Z`).getUTCDay() === 6), "Saturdays");
   const legal = JSON.stringify(legalDocs(DEFAULT_SETTINGS));
-  assert.ok(!/1,199,000|1,499,000|Mei 2027|May 2027|1 June 2027|1 Juni 2027/.test(legal));
-  assert.match(JSON.stringify(legalDocs(resolveSettings({ pathways_open: { mentoring: true } }))), /1,499,000/);
+  assert.ok(legal.includes("1,499,000") && legal.includes("15 sesi daring"));
+  assert.ok(!/1,199,000|Early Bird \((?:until|sampai)|Mei 2027|May 2027|1 June 2027|1 Juni 2027/.test(legal));
+  assert.ok(!/1,199,000|1,499,000/.test(JSON.stringify(legalDocs(resolveSettings({ pathways_open: { mentoring: false } })))));
   assert.deepEqual(keyDates(resolveSettings({ campaign: { public_pathways: ["self_funded"] } })).filter((d) => d.pathway).map((d) => d.pathway), ["self_funded"]);
 });
 
 test("mentoring Early Bird until the configured date, then Regular", () => {
-  const s = resolveSettings({ dates: { mentoring_early_bird_until: "2026-12-31T23:59:59+07:00" } });
+  const s = resolveSettings({ dates: { mentoring_opens: "2026-11-20T00:00:00+07:00", mentoring_early_bird_until: "2026-12-31T23:59:59+07:00" } });
   assert.equal(mentoringPrice(s, new Date("2026-12-01T00:00:00Z")).tier, "early");
   assert.equal(mentoringPrice(s, new Date("2027-01-02T00:00:00Z")).price.USD, 99);
-  assert.equal(mentoringPrice(DEFAULT_SETTINGS, new Date("2026-12-31T16:58:00Z")).tier, "early"); // 23:58 WIB on 31 Dec
-  assert.equal(mentoringPrice(DEFAULT_SETTINGS, new Date("2026-12-31T17:00:00Z")).tier, "regular"); // 00:00 WIB on 1 Jan
+  assert.equal(mentoringPrice(s, new Date("2026-12-31T16:58:00Z")).tier, "early"); // 23:58 WIB on 31 Dec
+  assert.equal(mentoringPrice(s, new Date("2026-12-31T17:00:00Z")).tier, "regular"); // 00:00 WIB on 1 Jan
+  assert.equal(mentoringPrice(DEFAULT_SETTINGS, new Date("2026-12-28T00:00:00Z")).tier, "regular", "Early Bird ends before registration opens");
 });
 
 test("currency by citizenship, no conversion", () => {
@@ -100,7 +106,7 @@ test("currency by citizenship, no conversion", () => {
   const ff = plannedObligations(DEFAULT_SETTINGS, "fully_funded", "VN");
   assert.deepEqual(ff.map((o) => [o.kind, o.currency, o.amount]), [["elco_pro", "IDR", 98000]]);
   const mt = plannedObligations(DEFAULT_SETTINGS, "mentoring", "ID");
-  assert.deepEqual(mt.map((o) => [o.currency, o.amount]), [["IDR", 1199000]]);
+  assert.deepEqual(mt.map((o) => [o.currency, o.amount]), [["IDR", 1499000]]);
 });
 
 test("USD obligations: card at the fixed rate (on by default) or invoice; manual when Finance switches cards off", () => {
@@ -248,7 +254,7 @@ test("under-18 rule uses the first programme day", () => {
 });
 
 test("legal texts and FAQ quote exactly the configured prices and never the old ones", () => {
-  const priced = resolveSettings({ pathways_open: { mentoring: true } }); // Mentoring prices appear only once its fee is confirmed
+  const priced = resolveSettings({ dates: { mentoring_early_bird_until: "2027-02-01T23:59:59+07:00" } }); // an Early Bird that people can use
   const all = JSON.stringify(legalDocs(priced)) + JSON.stringify(defaultFaq(priced));
   for (const want of ["USD 999", "IDR 17,000,000", "USD 799", "IDR 13,000,000", "USD 699", "IDR 10,999,000", "USD 79", "IDR 1,199,000", "USD 99", "IDR 1,499,000", "IDR 98,000", "USD 19", "IDR 299,000", "USD 49", "IDR 749,000"]) {
     assert.ok(all.includes(want), want);

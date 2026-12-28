@@ -31,12 +31,12 @@ export const GIF_PROGRAMME = {
 // The three ways to join. Partial Funded is a result of the Fully Funded selection, not a pathway of its own. Dates follow the
 // 2027 master timeline in Company OS (TL-163, TL-164): Self-Funded is open until 5 Jun 2027, Fully Funded runs 18 Jan – 28 Feb
 // 2027. All three are public again since 28 Dec 2026; Self-Funded comes first because it is the one open now.
-// closesAt / unconfirmed: Mentoring has no "Open now" until the Founder confirms its fee (apps/gif pathways_open.mentoring).
+// unconfirmed: set it to keep a pathway from ever showing "Open now" (goes with pathways_open in apps/gif settings).
 export type GifPathway = { key: "fully_funded" | "self_funded" | "mentoring"; name: string; line: string; opensAt: string; closesAt: string; unconfirmed?: boolean; promoted: boolean };
 export const GIF_PATHWAYS: GifPathway[] = [
   { key: "self_funded", name: "Self-Funded", line: "Your seat is confirmed on your first payment. No essay or interview.", opensAt: "2026-11-20T00:00:00+07:00", closesAt: "2027-06-05T23:59:59+07:00", promoted: true },
   { key: "fully_funded", name: "Fully Funded", line: "A three-phase selection for 10 Fully Funded and 10 Partial Funded places.", opensAt: "2027-01-18T00:00:00+07:00", closesAt: "2027-02-28T23:59:59+07:00", promoted: true },
-  { key: "mentoring", name: "Project Mentoring", line: "Four online sessions, then the final phase of the funding selection.", opensAt: "2027-01-18T00:00:00+07:00", closesAt: "2027-03-13T23:59:59+07:00", unconfirmed: true, promoted: true },
+  { key: "mentoring", name: "Project Mentoring", line: "15 online sessions (5 with speakers, 10 in small groups), then the final phase of the funding selection.", opensAt: "2027-01-18T00:00:00+07:00", closesAt: "2027-03-13T23:59:59+07:00", promoted: true },
 ];
 export const GIF_PUBLIC_PATHWAYS = GIF_PATHWAYS.filter((p) => p.promoted);
 export const GIF_FULLY_FUNDED_PROMOTED = GIF_PATHWAYS.some((p) => p.key === "fully_funded" && p.promoted);

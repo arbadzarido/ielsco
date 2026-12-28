@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { NextDeadline, Price } from "@/components/Client";
-import { COMPETITION, MENTORING_SESSIONS, PHOTOS, type Photo, type Mentor, type Testimonial, type Faq } from "@/lib/content";
+import { COMPETITION, MENTORING, PHOTOS, type Photo, type Mentor, type Testimonial, type Faq } from "@/lib/content";
 import type { Pathway, Settings } from "@/lib/settings";
 import { DEFAULT_SETTINGS, mentoringFeeConfirmed, mentoringPrice, pathwayOpen, pathwayOpensAt, promoted } from "@/lib/settings";
 import { applyHref, selfFundedAvailability } from "@/lib/availability";
@@ -140,7 +140,7 @@ export async function Pathways({ s }: { s: Settings }) {
           <h3>Project Mentoring</h3>
           <p className="way-line">Build your project with a mentor, then go straight to the final phase of the funding selection.</p>
           <ul>
-            <li>{MENTORING_SESSIONS.length} online Saturday sessions, {fmtRange(s.dates.mentoring_start, s.dates.mentoring_end)}</li>
+            <li>{MENTORING.total} online sessions: {MENTORING.speaker} with speakers, {MENTORING.group} in small groups, {fmtRange(s.dates.mentoring_start, s.dates.mentoring_end)}</li>
             <li>{mentoringFeeConfirmed(s) ? <>Fee: <Price idr={m.price.IDR} usd={m.price.USD} /></> : "Fee announced when registration opens"}</li>
             <li>A place at GIF is not guaranteed</li>
           </ul>
@@ -236,7 +236,7 @@ export function MentorPlaceholders({ mentors }: { mentors: Mentor[] }) {
           </div>
         ))}
       </div>
-      <p className="small muted" style={{ marginTop: 18 }}>Two to four recruited mentors lead the online sessions for the whole cohort. We publish each name and profile only after the mentor confirms in writing.</p>
+      <p className="small muted" style={{ marginTop: 18 }}>Guest speakers lead 5 sessions for the whole cohort. Mentors guide the 10 small-group sessions. We publish each name and profile only after the person confirms in writing.</p>
     </>
   );
 }

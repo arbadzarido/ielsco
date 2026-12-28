@@ -93,8 +93,8 @@ export const USD_IDR_PAYMENT_RATE = 18500;
 
 export const DEFAULT_SETTINGS: Settings = {
   applications_open: true,
-  // mentoring stays off until the Founder confirms the fee for the 4-session programme (see mentoringFeeConfirmed).
-  pathways_open: { fully_funded: true, mentoring: false, self_funded: true },
+  // mentoring: fee confirmed by the Founder on 28 Dec 2026 for the 15-session programme (see mentoringFeeConfirmed).
+  pathways_open: { fully_funded: true, mentoring: true, self_funded: true },
   dates: {
     launch: "2027-01-18T00:00:00+07:00",
     self_funded_opens: "2026-11-20T00:00:00+07:00",
@@ -200,9 +200,13 @@ export function resolveSettings(stored: unknown): Settings {
   return deepMerge(DEFAULT_SETTINGS, stored ?? {});
 }
 
+// An Early Bird that ends before registration opens can never be used, so it is not offered or mentioned.
+export const mentoringEarlyBird = (s: Settings) =>
+  !s.dates.mentoring_early_bird_until || new Date(s.dates.mentoring_early_bird_until).getTime() > new Date(pathwayOpensAt(s, "mentoring")).getTime();
+
 export function mentoringPrice(s: Settings, now = new Date()): { tier: "early" | "regular"; price: Money } {
   const until = s.dates.mentoring_early_bird_until;
-  const early = !until || now.getTime() <= new Date(until).getTime();
+  const early = mentoringEarlyBird(s) && (!until || now.getTime() <= new Date(until).getTime());
   return early ? { tier: "early", price: s.prices.mentoring_early } : { tier: "regular", price: s.prices.mentoring_regular };
 }
 
@@ -254,8 +258,8 @@ export function pathwayOpen(s: Settings, p: Pathway, now = new Date()): { open: 
   return { open: true };
 }
 
-// Has the Founder confirmed the Mentoring fee? The programme went from 15 sessions to 4 (28 Dec 2026), so the published fee is
-// under review: until pathways_open.mentoring is switched on, no page shows a Mentoring price and nobody can register for it.
+// Is the Mentoring fee confirmed? Confirmed on 28 Dec 2026 (15 sessions, same fee). If pathways_open.mentoring is switched off,
+// no page shows a Mentoring price and nobody can register for it.
 export const mentoringFeeConfirmed = (s: Settings) => s.pathways_open.mentoring;
 
 // Does the public site promote this pathway right now? (Registration may still be open: see pathwayOpen.)

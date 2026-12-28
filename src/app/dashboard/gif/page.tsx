@@ -51,7 +51,7 @@ const GIF_GRADIENT = "linear-gradient(rgba(16,33,41,0.3), rgba(16,33,41,0.3)), l
 const NIGHTFALL = "#102129", AMBER = "#5BC2E7", AMBER_INK = "#176A8C", AMBER_SOFT = "#8FD6F0";
 const PATHWAY_NOTE: Record<Pathway, string> = {
   fully_funded: "Competitive three-phase selection for Fully Funded or Partial Funded places.",
-  mentoring: "Four online mentoring sessions; mentees go straight to Phase 3 of the selection.",
+  mentoring: "15 online sessions (5 with speakers, 10 in small groups); mentees go straight to Phase 3 of the selection.",
   self_funded: "Direct registration with a deposit you choose; no essay, deck or video. The first 20 verified deposits get the Super Early Bird fee.",
 };
 

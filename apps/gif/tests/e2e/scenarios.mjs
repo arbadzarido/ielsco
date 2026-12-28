@@ -146,13 +146,13 @@ export async function run({ base, mt, env, db: dbc }) {
       check("home shows the USD 5,000 TOTAL prize pool, Top 10 and four award levels", text.includes("USD 5,000") && /total prize pool/i.test(text) && text.includes("Grand Award") && text.includes("Bronze Award") && text.includes("Top 10"));
       check("home: the Grand Finale in Thailand on 31 July 2027 (Day 5)", text.includes("31 July 2027") && text.includes("Thailand") && /Day 5/i.test(text));
       check("home lists all three pathways: Self-Funded open now, the others with their opening date", /Three ways in/.test(text) && (await page.getByTestId("tag-self_funded").innerText()) === "Open now" && (await page.getByTestId("tag-fully_funded").innerText()) === "Opens 18 January 2027" && (await page.getByTestId("tag-mentoring").innerText()) === "Opens 18 January 2027" && /Opens 18 January 2027/.test(text));
-      check("home: Self-Funded is the first pathway, no Mentoring fee before it is confirmed", (await page.getByTestId("pathways").locator("h3").first().innerText()) === "Self-Funded" && !/1,199,000|1,499,000|USD 79\b|USD 99\b/.test(text) && text.includes("Fee announced when registration opens"));
+      check("home: Self-Funded is the first pathway, Mentoring shows 15 sessions and only the Regular fee", (await page.getByTestId("pathways").locator("h3").first().innerText()) === "Self-Funded" && !/1,199,000|USD 79\b/.test(text) && text.includes("USD 99") && text.includes("15 online sessions"));
       check("nav: Ways to join", (await page.locator("header nav a", { hasText: "Ways to join" }).count()) === 1);
       {
         const pg = await newPage(); await pg.goto("/opportunities"); const ot = await pg.locator("body").innerText();
         check("/opportunities compares the three pathways, Self-Funded first", pg.url().endsWith("/opportunities") && (await pg.locator("#compare thead th").nth(1).innerText()).toLowerCase() === "self-funded" && ot.includes("25 April 2027") && ot.includes("5 June 2027"));
         const siteRobots = await pg.locator("meta[name=robots]").first().getAttribute("content").catch(() => ""); // the test site itself is noindex; these pages must match the rest
-        for (const [p, phrase] of [["/fully-funded", "Seven things evaluators score"], ["/mentoring", "Four sessions, every Saturday"]]) {
+        for (const [p, phrase] of [["/fully-funded", "Seven things evaluators score"], ["/mentoring", "Five speakers. Ten small-group sessions."]]) {
           await pg.goto(p); const pt = await pg.locator("body").innerText();
           check(`${p}: explained in full before it opens, indexable, Self-Funded offered`, pt.includes(phrase) && (await pg.getByTestId("opens-label").innerText()) === "Opens 18 January 2027" && (await pg.getByTestId("self-funded-now").count()) === 1 && (await pg.locator("main a[href*='pathway=fully_funded'], main a[href*='pathway=mentoring']").count()) === 0 && ((await pg.locator("meta[name=robots]").first().getAttribute("content").catch(() => "")) === siteRobots) && !/May 2027|1 June 2027|Tuesday/.test(pt));
         }

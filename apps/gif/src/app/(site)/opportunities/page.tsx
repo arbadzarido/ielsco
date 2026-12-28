@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentSettingsSafe } from "@/lib/cohort";
 import { selfFundedAvailability } from "@/lib/availability";
-import { defaultFaq, MENTORING_SESSIONS } from "@/lib/content";
+import { defaultFaq, MENTORING } from "@/lib/content";
 import { fmtDate, fmtRange } from "@/lib/format";
 import { minInstallment } from "@/lib/pricing";
 import { mentoringFeeConfirmed, mentoringPrice, promoted } from "@/lib/settings";
@@ -52,7 +52,7 @@ export default async function Opportunities() {
               <tbody>{rows.map(([k, sf, ff, mt]) => <tr key={k}><th scope="row" style={{ textTransform: "none", letterSpacing: 0, fontSize: 14, color: "var(--ink)" }}>{k}</th><td className="col-lead">{sf}</td><td>{ff}</td><td>{mt}</td></tr>)}</tbody>
             </table>
           </div>
-          <p className="small muted" style={{ marginTop: 16 }}>Prices are per delegate. Indonesian participants pay the IDR price; international participants pay the USD price. Elco Pro is priced in IDR for everyone. {MENTORING_SESSIONS.length} mentoring sessions, {fmtRange(d.mentoring_start, d.mentoring_end)}.</p>
+          <p className="small muted" style={{ marginTop: 16 }}>Prices are per delegate. Indonesian participants pay the IDR price; international participants pay the USD price. Elco Pro is priced in IDR for everyone. {MENTORING.total} mentoring sessions ({MENTORING.format}), {fmtRange(d.mentoring_start, d.mentoring_end)}.</p>
         </div>
       </section>
       <section className="section">
