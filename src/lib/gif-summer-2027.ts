@@ -28,23 +28,26 @@ export const GIF_PROGRAMME = {
   logo: "/images/logos/events/gif.png", // official GIF logo (238×87, same file as gif.ielsco.com brand/gif-logo.png)
 } as const;
 
-// The three ways to join (founder decisions 20–21 Nov 2026). Partial Funded is a result of the Fully Funded selection,
-// not a pathway of its own. Registration opened 20 Nov 2026 for Self-Funded and Mentoring; Fully Funded opens 25 Nov 2026.
-// promoted: featured on ielsco.com (24 Nov 2026 Self-Funded campaign; keep in sync with apps/gif settings.campaign).
-// A pathway that isn't promoted still works for anyone with a direct link; it just isn't advertised.
-export type GifPathway = { key: "fully_funded" | "self_funded" | "mentoring"; name: string; line: string; opensAt: string; promoted: boolean };
+// The three ways to join. Partial Funded is a result of the Fully Funded selection, not a pathway of its own. Dates follow the
+// 2027 master timeline in Company OS (TL-163, TL-164): Self-Funded is open until 5 Jun 2027, Fully Funded runs 18 Jan – 28 Feb
+// 2027. All three are public again since 28 Dec 2026; Self-Funded comes first because it is the one open now.
+// closesAt / unconfirmed: Mentoring has no "Open now" until the Founder confirms its fee (apps/gif pathways_open.mentoring).
+export type GifPathway = { key: "fully_funded" | "self_funded" | "mentoring"; name: string; line: string; opensAt: string; closesAt: string; unconfirmed?: boolean; promoted: boolean };
 export const GIF_PATHWAYS: GifPathway[] = [
-  { key: "fully_funded", name: "Fully Funded", line: "Competitive selection in three phases for funded places.", opensAt: "2026-11-25T00:00:00+07:00", promoted: false },
-  { key: "self_funded", name: "Self-Funded", line: "Direct registration: 20 Super Early Bird places, then 50 Regular places.", opensAt: "2026-11-20T00:00:00+07:00", promoted: true },
-  { key: "mentoring", name: "Project Mentoring", line: "Weekly mentoring to develop your project; mentees go straight to Phase 3.", opensAt: "2026-11-20T00:00:00+07:00", promoted: false },
+  { key: "self_funded", name: "Self-Funded", line: "Your seat is confirmed on your first payment. No essay or interview.", opensAt: "2026-11-20T00:00:00+07:00", closesAt: "2027-06-05T23:59:59+07:00", promoted: true },
+  { key: "fully_funded", name: "Fully Funded", line: "A three-phase selection for 10 Fully Funded and 10 Partial Funded places.", opensAt: "2027-01-18T00:00:00+07:00", closesAt: "2027-02-28T23:59:59+07:00", promoted: true },
+  { key: "mentoring", name: "Project Mentoring", line: "Four online sessions, then the final phase of the funding selection.", opensAt: "2027-01-18T00:00:00+07:00", closesAt: "2027-03-13T23:59:59+07:00", unconfirmed: true, promoted: true },
 ];
 export const GIF_PUBLIC_PATHWAYS = GIF_PATHWAYS.filter((p) => p.promoted);
 export const GIF_FULLY_FUNDED_PROMOTED = GIF_PATHWAYS.some((p) => p.key === "fully_funded" && p.promoted);
 
-export const pathwayOpen = (p: GifPathway, now = Date.now()) => now >= Date.parse(p.opensAt);
+export const pathwayOpen = (p: GifPathway, now = Date.now()) => !p.unconfirmed && now >= Date.parse(p.opensAt) && now <= Date.parse(p.closesAt);
 export const pathwayStatus = (p: GifPathway, now = Date.now()) => {
   if (pathwayOpen(p, now)) return "Open now";
+  if (now >= Date.parse(p.opensAt)) return now > Date.parse(p.closesAt) ? "Closed" : "Opening soon";
   const d = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", day: "numeric", month: "short" }).format(new Date(p.opensAt));
   return `Opens ${d}`;
 };
 export const gifApplyHref = (p?: GifPathway["key"]) => (p ? `${GIF_DASHBOARD_PATH}?pathway=${p}` : GIF_DASHBOARD_PATH);
+// "Apply now" goes straight to the pathway when exactly one is open.
+export const applyKey = (list: GifPathway[], now = Date.now()) => { const open = list.filter((p) => pathwayOpen(p, now)); return open.length === 1 ? open[0].key : undefined; };

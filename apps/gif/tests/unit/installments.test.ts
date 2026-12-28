@@ -22,8 +22,8 @@ test("prices (24 Nov 2026): Regular USD 999 / IDR 17,000,000 for 50 places; Supe
   assert.equal(earlyBirdDiscount(s, "USD"), 200);
   assert.equal(earlyBirdDiscount(s, "IDR"), 4000000);
   assert.equal(promoted(s, "self_funded"), true);
-  assert.equal(promoted(s, "fully_funded"), false);
-  assert.equal(promoted(s, "mentoring"), false);
+  assert.equal(promoted(s, "fully_funded"), true, "public again since 28 Dec 2026");
+  assert.equal(promoted(s, "mentoring"), true);
   assert.equal(promoted(resolveSettings({ campaign: { public_pathways: ["self_funded", "mentoring"] } }), "mentoring"), true);
 });
 
@@ -105,7 +105,7 @@ test("competition facts (24 Nov 2026): USD 5,000 total pool, Top 10, four award 
   const faq = JSON.stringify(defaultFaq(s));
   assert.ok(faq.includes("total prize pool") && faq.includes("not a single USD 5,000 prize"), "the pool is never described as one prize");
   assert.ok(!/USD 5,000 (grand )?prize(?! pool)/i.test(faq.replace("not a single USD 5,000 prize", "")), "never a single USD 5,000 prize");
-  const pub = visibleFaq(defaultFaq(s), s);
+  const pub = visibleFaq(defaultFaq(s), resolveSettings({ campaign: { public_pathways: ["self_funded"] } }));
   assert.ok(!pub.some((f) => f.group === "Fully Funded" || f.group === "Mentoring"), "hidden pathways are not in the public FAQ");
   assert.ok(pub.some((f) => f.group === "Self-Funded") && pub.some((f) => f.group === "Competition"));
 });

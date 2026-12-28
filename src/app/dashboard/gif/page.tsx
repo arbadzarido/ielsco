@@ -51,7 +51,7 @@ const GIF_GRADIENT = "linear-gradient(rgba(16,33,41,0.3), rgba(16,33,41,0.3)), l
 const NIGHTFALL = "#102129", AMBER = "#5BC2E7", AMBER_INK = "#176A8C", AMBER_SOFT = "#8FD6F0";
 const PATHWAY_NOTE: Record<Pathway, string> = {
   fully_funded: "Competitive three-phase selection for Fully Funded or Partial Funded places.",
-  mentoring: "15 weekly mentoring sessions; mentees go straight to Phase 3 of the selection.",
+  mentoring: "Four online mentoring sessions; mentees go straight to Phase 3 of the selection.",
   self_funded: "Direct registration with a deposit you choose; no essay, deck or video. The first 20 verified deposits get the Super Early Bird fee.",
 };
 
@@ -511,7 +511,7 @@ function Pathways({ ws, chosen, className }: { ws: Workspace; chosen: Pathway | 
   const list = chosen ? [...shown].sort((a, b) => Number(b.pathway === chosen) - Number(a.pathway === chosen)) : shown;
   const ffShown = shown.some((p) => p.pathway === "fully_funded");
   return (
-    <Panel title={shown.length > 1 ? "Choose your pathway" : "Register for GIF Summer 2027"} icon={Sparkles} meta={ffShown ? "Partial Funded places are awarded through the Fully Funded selection." : "20 Super Early Bird places, then 50 Regular places."} className={className}
+    <Panel title={shown.length > 1 ? "Choose your pathway" : "Register for GIF Summer 2027"} icon={Sparkles} meta={ffShown ? "Self-Funded is the only pathway with a confirmed seat on your first payment." : "20 Super Early Bird places, then 50 Regular places."} className={className}
       action={<a href={shown.length > 1 ? "https://gif.ielsco.com/opportunities" : "https://gif.ielsco.com/self-funded"} className="text-[13px] font-semibold text-[#2F4157] hover:underline">{shown.length > 1 ? "Compare" : "Details"}</a>}>
       <ul className="grid gap-3">
         {list.map((p) => {

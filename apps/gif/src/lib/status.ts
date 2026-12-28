@@ -1,5 +1,6 @@
 // Application statuses, labels and the allowed transitions. Pure (node --test imports it).
-import type { Pathway } from "./settings.ts";
+import { DEFAULT_SETTINGS, type Pathway, type Settings } from "./settings.ts";
+import { fmtRange } from "./format.ts";
 
 export const STATUSES = [
   "draft", "submitted", "awaiting_payment", "payment_verification", "phase_1_completed",
@@ -71,7 +72,7 @@ const ORDER: Status[] = [...STATUSES];
 const rank = (s: Status) => ORDER.indexOf(s);
 
 // Candidate-facing progress steps per pathway.
-export function progressSteps(pathway: Pathway, status: Status, paid: boolean, tasks?: { done: boolean; required: boolean }): Step[] {
+export function progressSteps(pathway: Pathway, status: Status, paid: boolean, tasks?: { done: boolean; required: boolean }, dates: Settings["dates"] = DEFAULT_SETTINGS.dates): Step[] {
   const r = rank(status);
   const final = ["selected_fully_funded", "selected_partial_funded", "not_selected", "confirmed_participant"].includes(status);
   const mk = (key: string, label: string, detail: string, done: boolean, current: boolean): Step =>
@@ -86,19 +87,19 @@ export function progressSteps(pathway: Pathway, status: Status, paid: boolean, t
   }
   const steps: Step[] = [
     mk("apply", "Application", "Profile, project idea and motivation", r >= rank("submitted"), status === "draft"),
-    mk("pay", pathway === "mentoring" ? "Mentoring fee" : "Elco Pro (Phase 1)", pathway === "mentoring" ? "Enrols you in the 15 weekly sessions" : "3 months of Elco Pro, yours to keep", paid, !paid && r >= rank("submitted") && r < rank("phase_1_completed")),
+    mk("pay", pathway === "mentoring" ? "Mentoring fee" : "Elco Pro (Phase 1)", pathway === "mentoring" ? "Enrols you in the four sessions" : "3 months of Elco Pro, yours to keep", paid, !paid && r >= rank("submitted") && r < rank("phase_1_completed")),
   ];
   if (pathway === "fully_funded" && tasks?.required) {
     steps.push(mk("tasks", "Social media tasks (Phase 1)", "Follow, like, comment and share; verified by the team", tasks.done, paid && !tasks.done));
   }
   if (pathway === "fully_funded") {
-    steps.push(mk("p2", "Phase 2", "Project essay and pitch deck, 11–24 May 2027", r >= rank("phase_2_submitted") && status !== "withdrawn", ["phase_1_completed", "phase_2_in_progress"].includes(status)));
+    steps.push(mk("p2", "Phase 2", `Project essay and pitch deck, ${fmtRange(dates.phase2_open, dates.phase2_close)}`, r >= rank("phase_2_submitted") && status !== "withdrawn", ["phase_1_completed", "phase_2_in_progress"].includes(status)));
   } else {
-    steps.push(mk("mentoring", "Mentoring", "15 weekly sessions, 2 Feb – 11 May 2027", r >= rank("phase_3_in_progress") && status !== "withdrawn", status === "phase_1_completed"));
+    steps.push(mk("mentoring", "Mentoring", `Four Saturday sessions, ${fmtRange(dates.mentoring_start, dates.mentoring_end)}`, r >= rank("phase_3_in_progress") && status !== "withdrawn", status === "phase_1_completed"));
   }
-  steps.push(mk("p3", "Phase 3", "Video presentation (3–5 min), 25–27 May 2027", r >= rank("phase_3_submitted") && status !== "withdrawn",
+  steps.push(mk("p3", "Phase 3", `Interview and project presentation, ${fmtRange(dates.phase3_open, dates.phase3_submit_close)}`, r >= rank("phase_3_submitted") && status !== "withdrawn",
     status === "phase_3_in_progress" || (pathway === "fully_funded" && status === "phase_2_submitted")));
-  steps.push(mk("eval", "Evaluation", "28–31 May 2027", final, status === "phase_3_submitted" || status === "under_evaluation"));
-  steps.push(mk("result", "Results", "1 June 2027", final, false));
+  steps.push(mk("eval", "Evaluation", `Scores are finalised by ${fmtRange(dates.evaluation_close)}`, final, status === "phase_3_submitted" || status === "under_evaluation"));
+  steps.push(mk("result", "Results", fmtRange(dates.results), final, false));
   return steps;
 }

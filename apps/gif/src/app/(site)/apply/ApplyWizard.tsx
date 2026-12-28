@@ -26,6 +26,13 @@ const PERSON_FIELDS = ["legal_name", "email", "whatsapp", "nationality", "reside
 const blank = (): Person => Object.fromEntries(PERSON_FIELDS.map((f) => [f, ""]));
 const n = (v: number) => new Intl.NumberFormat("en-US").format(v);
 
+// What a pathway is, for someone who sees it before registration opens.
+const CLOSED_NOTE: Record<string, string> = {
+  fully_funded: "A competitive selection for 10 Fully Funded and 10 Partial Funded places.",
+  mentoring: "Four online sessions to develop your project, then the final phase of the funding selection.",
+  self_funded: "",
+};
+
 export default function ApplyWizard({ email, initial, initialPathway, open, docs, prices, visible }: Props) {
   const router = useRouter();
   const [d, setD] = useState<Draft>(() => ({
@@ -108,15 +115,15 @@ export default function ApplyWizard({ email, initial, initialPathway, open, docs
           <div className="form">
             <fieldset><legend>Choose your pathway</legend>
               <div className="choice c3">
-                {([["fully_funded", "Fully Funded application", `Compete for 10 Fully Funded and 10 Partial Funded places. Phase 1 includes ${prices.elcoMonths} months of Elco Pro for IDR ${n(prices.elcoPro)}.`],
-                  ["mentoring", "Project Mentoring Program", `15 weekly sessions, then straight to Phase 3. ${prices.mentoringTier === "early" ? "Early Bird" : "Regular"}: IDR ${n(prices.mentoring.IDR)} / USD ${n(prices.mentoring.USD)}.`],
-                  ["self_funded", "Self-Funded", prices.early && prices.earlySlots
+                {([["self_funded", "Self-Funded", prices.early && prices.earlySlots
                     ? `Direct registration. Super Early Bird IDR ${n(prices.early.IDR)} / USD ${n(prices.early.USD)} for the first ${prices.earlySlots} verified deposits, then Regular IDR ${n(prices.total.IDR)} / USD ${n(prices.total.USD)}. Your deposit confirms your seat.`
-                    : `Direct registration. IDR ${n(prices.total.IDR)} / USD ${n(prices.total.USD)}; deposit confirms your seat.`]] as const)
+                    : `Direct registration. IDR ${n(prices.total.IDR)} / USD ${n(prices.total.USD)}; deposit confirms your seat.`],
+                  ["fully_funded", "Fully Funded application", `Compete for 10 Fully Funded and 10 Partial Funded places. Phase 1 includes ${prices.elcoMonths} months of Elco Pro for IDR ${n(prices.elcoPro)}.`],
+                  ["mentoring", "Project Mentoring Program", `Four Saturday sessions, then straight to Phase 3. ${prices.mentoringTier === "early" ? "Early Bird" : "Regular"}: IDR ${n(prices.mentoring.IDR)} / USD ${n(prices.mentoring.USD)}.`]] as const)
                   .filter(([v]) => !visible || visible.includes(v) || pw === v).map(([v, t, desc]) => (
                   <label className="option" key={v} style={{ opacity: open[v].open ? 1 : 0.6 }}>
                     <input type="radio" name="pathway" value={v} checked={pw === v} disabled={!open[v].open} onChange={() => { set({ pathway: v }); track("pathway_select", { pathway: v }); }} />
-                    <span><strong>{t}</strong><span className="small muted">{open[v].open ? desc : open[v].reason}</span></span>
+                    <span><strong>{t}</strong><span className="small muted">{open[v].open ? desc : `${open[v].reason ?? ""} ${CLOSED_NOTE[v]}`}</span></span>
                   </label>
                 ))}
               </div>

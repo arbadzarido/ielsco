@@ -144,7 +144,7 @@ export const phaseOpenEmail = (name: string, phase: 2 | 3, window: string) => ma
   heading: `Phase ${phase} is open`,
   paras: [`Hi ${name}, Phase ${phase} of the selection is now open (${window}).`,
     phase === 2 ? "Submit your project essay and pitch deck from your GIF dashboard. The guidelines are on the Phase 2 page."
-      : "Record and submit your 3–5 minute video presentation from your GIF dashboard within the 3-day window."],
+      : "This phase is your interview and project presentation. Share your 3–5 minute project video from your GIF dashboard; we email your interview time separately."],
   cta: { label: `Open Phase ${phase}`, href: participantUrl(`/portal/phase-${phase}`) },
 });
 

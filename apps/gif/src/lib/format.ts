@@ -14,6 +14,7 @@ export function fmtDateTime(iso: string | Date | null | undefined): string {
 
 export function fmtRange(a: string, b?: string): string {
   if (!b) return fmtDate(a, { day: "numeric", month: "long", year: "numeric" });
+  [a, b] = [a.slice(0, 10), b.slice(0, 10)]; // accepts a date or a full ISO date-time in WIB
   const da = new Date(`${a}T00:00:00+07:00`), db = new Date(`${b}T00:00:00+07:00`);
   const sameMonth = da.getUTCMonth() === db.getUTCMonth();
   return sameMonth ? `${fmtDate(a, { day: "numeric" })}–${fmtDate(b, { day: "numeric", month: "long", year: "numeric" })}`

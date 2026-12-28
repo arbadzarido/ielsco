@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { GIF_APPLY_URL, GIF_FULLY_FUNDED_PROMOTED, GIF_PATHWAYS, GIF_PUBLIC_PATHWAYS, GIF_PROGRAMME, GIF_REGISTER_URL, GIF_SITE_URL, gifApplyHref, pathwayOpen, pathwayStatus } from "../src/lib/gif-summer-2027.ts";
+import { applyKey, GIF_APPLY_URL, GIF_FULLY_FUNDED_PROMOTED, GIF_PATHWAYS, GIF_PUBLIC_PATHWAYS, GIF_PROGRAMME, GIF_REGISTER_URL, GIF_SITE_URL, gifApplyHref, pathwayOpen, pathwayStatus } from "../src/lib/gif-summer-2027.ts";
 import { GIF_POPUP, gifPopupAllowedOn, shouldShowGifPopup, snoozeUntil } from "../src/lib/gif/recruit-popup.ts";
 
 const at = (iso) => Date.parse(iso);
@@ -16,15 +16,25 @@ test("GIF destinations: the programme site and its application", () => {
   assert.deepEqual([...GIF_PROGRAMME.route], ["Singapore", "Malaysia", "Thailand"]);
 });
 
-test("three pathways (no Partial Funded pathway) with the 21 Nov 2026 timeline", () => {
-  assert.deepEqual(GIF_PATHWAYS.map((p) => p.key), ["fully_funded", "self_funded", "mentoring"]);
-  const ff = GIF_PATHWAYS[0], sf = GIF_PATHWAYS[1], mt = GIF_PATHWAYS[2];
-  const nov21 = at("2026-11-21T12:00:00+07:00");
-  assert.equal(pathwayOpen(sf, nov21), true);
-  assert.equal(pathwayOpen(mt, nov21), true);
-  assert.equal(pathwayOpen(ff, nov21), false);
-  assert.equal(pathwayStatus(ff, nov21), "Opens 25 Nov");
-  assert.equal(pathwayStatus(ff, at("2026-11-25T00:00:00+07:00")), "Open now");
+test("three pathways (no Partial Funded pathway) on the 2027 master timeline, Self-Funded first", () => {
+  assert.deepEqual(GIF_PATHWAYS.map((p) => p.key), ["self_funded", "fully_funded", "mentoring"]);
+  const [sf, ff, mt] = GIF_PATHWAYS;
+  const dec28 = at("2026-12-28T12:00:00+07:00");
+  assert.equal(pathwayStatus(sf, dec28), "Open now");
+  assert.equal(pathwayStatus(ff, dec28), "Opens 18 Jan");
+  assert.equal(pathwayStatus(mt, dec28), "Opens 18 Jan");
+  assert.equal(pathwayStatus(ff, at("2027-01-18T00:00:00+07:00")), "Open now");
+  assert.equal(pathwayStatus(ff, at("2027-03-01T00:00:00+07:00")), "Closed");
+  assert.equal(pathwayStatus(mt, at("2027-01-18T00:00:00+07:00")), "Opening soon", "not open until the fee is confirmed");
+  assert.equal(pathwayStatus(sf, at("2027-06-06T00:00:00+07:00")), "Closed");
+  assert.equal(applyKey(GIF_PATHWAYS, dec28), "self_funded", "Apply now goes straight to the only open pathway");
+  assert.equal(applyKey(GIF_PATHWAYS, at("2027-01-20T00:00:00+07:00")), undefined);
+});
+
+test("dates match the GIF site settings", () => {
+  const src = readFileSync(new URL("../apps/gif/src/lib/settings.ts", import.meta.url), "utf8");
+  const [sf, ff, mt] = GIF_PATHWAYS;
+  for (const [k, v] of [["self_funded_opens", sf.opensAt], ["self_funded_registration_close", sf.closesAt], ["fully_funded_opens", ff.opensAt], ["phase1_close", ff.closesAt], ["mentoring_opens", mt.opensAt], ["mentoring_registration_close", mt.closesAt]]) assert.ok(src.includes(`${k}: "${v}"`), k);
 });
 
 test("popup only on public pages", () => {
@@ -76,9 +86,8 @@ test("sign-in keeps the GIF pathway preselection (/dashboard/gif?pathway=…)", 
   assert.match(proxy, /\(fully_funded\|mentoring\|self_funded\)/);
 });
 
-test("Self-Funded campaign (24 Nov 2026): only Self-Funded is promoted on ielsco.com; the other pathways still exist", () => {
-  assert.deepEqual(GIF_PUBLIC_PATHWAYS.map((p) => p.key), ["self_funded"]);
-  assert.equal(GIF_FULLY_FUNDED_PROMOTED, false);
-  assert.equal(GIF_PATHWAYS.length, 3, "Fully Funded and Mentoring are hidden, not removed");
+test("all three pathways are public on ielsco.com again (28 Dec 2026)", () => {
+  assert.deepEqual(GIF_PUBLIC_PATHWAYS.map((p) => p.key), ["self_funded", "fully_funded", "mentoring"]);
+  assert.equal(GIF_FULLY_FUNDED_PROMOTED, true);
   assert.match(GIF_PROGRAMME.description, /USD 5,000 total prize pool/);
 });

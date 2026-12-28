@@ -762,3 +762,33 @@ img[src*="places"], img[src*="photos"], .bw img { filter: grayscale(1) contrast(
 @media (min-width: 720px) { .voices:not(.stacked) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 900px) { .grand { grid-template-columns: 5fr 7fr; gap: 48px; } }
 @media (min-width: 1000px) { .voices:not(.stacked) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* ── Three ways to join (28 Dec 2026): Self-Funded leads, the other two are explained beside it ─────────────────── */
+.ways { display: grid; gap: 16px; }
+@media (min-width: 720px) { .ways { grid-template-columns: 1fr 1fr; gap: 20px; } .way-main { grid-column: 1 / -1; } }
+@media (min-width: 1040px) { .ways { grid-template-columns: 1.35fr 1fr 1fr; } .way-main { grid-column: auto; } }
+.way { display: flex; flex-direction: column; gap: 12px; padding: 26px; border-radius: var(--radius-card); border: 1px solid var(--hairline); background: #fff; }
+.way h3 { font-size: 24px; margin: 4px 0 0; }
+.way p { margin: 0; }
+.way ul { margin: 0; padding-left: 18px; color: var(--ink-2); }
+.way li { margin-bottom: 6px; }
+.way > .btn-row, .way > .btn { margin-top: auto; }
+.way > .btn { align-self: flex-start; padding-left: 0; }
+.way-line { font-size: 16px; color: var(--ink-2); }
+.way-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.way-tag { font-size: 13px; font-weight: 700; border-radius: 999px; padding: 4px 11px; background: var(--gif-sky-wash); color: var(--gif-sky-ink); }
+.way-main { color: var(--gif-mist); border-color: transparent; background-color: var(--gif-deep); background-image: var(--gif-glow-sky), var(--gif-grad); }
+.way-main h3 { color: #fff; font-size: 30px; }
+.way-main .way-line, .way-main ul { color: var(--gif-mist); }
+.way-main .way-tag { background: var(--gif-sky); color: var(--gif-deep); }
+.way-left { font-size: 14px; font-weight: 600; color: var(--gif-sky-soft); }
+.way-price { font-family: var(--heading); font-size: 34px; font-weight: 800; line-height: 1.1; color: #fff; }
+.way-price > span { display: block; margin-top: 6px; font-family: var(--sans); font-size: 15px; font-weight: 500; color: var(--gif-mist); }
+.way-main .btn-secondary, .sf-now .btn-secondary { background: transparent; color: #fff; border-color: rgba(210, 230, 236, 0.5); }
+.sf-now { display: grid; gap: 24px; padding: 30px 26px; border-radius: var(--radius-card); color: var(--gif-mist); background-color: var(--gif-deep); background-image: var(--gif-glow-sky), var(--gif-grad); }
+.sf-now h2 { color: #fff; } .sf-now .eyebrow { color: var(--gif-sky-soft); } .sf-now p { margin: 12px 0 0; }
+.sf-now ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; align-content: center; }
+.sf-now li b { display: block; font-family: var(--heading); font-size: 24px; color: #fff; }
+@media (min-width: 900px) { .sf-now { grid-template-columns: 1.1fr 1fr; padding: 40px; gap: 28px 48px; } }
+table.t .col-lead { background: var(--gif-sky-wash); }
+@media (max-width: 640px) { table.t.t-ways { min-width: 640px; } table.t.t-ways th[scope="row"] { white-space: normal; width: 116px; min-width: 116px; padding-inline: 12px; } }

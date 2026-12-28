@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { GIF_FULLY_FUNDED_PROMOTED, GIF_PUBLIC_PATHWAYS as GIF_PATHWAYS, GIF_PROGRAMME, GIF_SITE_URL, gifApplyHref, pathwayOpen, pathwayStatus } from "@/lib/gif-summer-2027";
+import { GIF_FULLY_FUNDED_PROMOTED, GIF_PUBLIC_PATHWAYS as GIF_PATHWAYS, GIF_PROGRAMME, GIF_SITE_URL, applyKey, gifApplyHref, pathwayOpen, pathwayStatus } from "@/lib/gif-summer-2027";
 import { focusRing } from "@/components/site/ui";
 import { track } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
@@ -67,7 +67,7 @@ export function GifFeature({ placement, className }: { placement: "events" | "pr
                 Explore programme <ArrowUpRight size={18} aria-hidden="true" />
               </a>
               {anyOpen && (
-                <a href={gifApplyHref(GIF_PATHWAYS.length === 1 ? GIF_PATHWAYS[0].key : undefined)} onClick={() => click("apply")} className={cn("inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border px-6 text-[16px] font-semibold text-white hover:bg-white/10", focusRing)} style={{ borderColor: "rgba(143,214,240,0.55)" }}>
+                <a href={gifApplyHref(applyKey(GIF_PATHWAYS, now ?? 0))} onClick={() => click("apply")} className={cn("inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border px-6 text-[16px] font-semibold text-white hover:bg-white/10", focusRing)} style={{ borderColor: "rgba(143,214,240,0.55)" }}>
                   Apply now <ArrowRight size={18} aria-hidden="true" />
                 </a>
               )}
