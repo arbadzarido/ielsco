@@ -1,5 +1,6 @@
 "use client";
 
+import { GoalsPanel } from "@/components/os/member-goals";
 import Link from "next/link";
 import { use, useState } from "react";
 import { Lock, Mail } from "lucide-react";
@@ -39,7 +40,7 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
 
   if (!dir) return <Loading />;
   const p = dir.peopleById.get(id);
-  if (!p) return <Empty title="Person not found" body="They don't exist, or you can't see the directory." action={<Link href="/os/people" className={btn}>Back to people</Link>} />;
+  if (!p) return <Empty title="Person not found" body="They don't exist, or you can't see the directory." action={<Link href="/os/departments?tab=people" className={btn}>Back to people</Link>} />;
   const pr = profile.data;
   const isSelf = me.person.id === id;
   const isFounder = me.isAdmin;
@@ -50,7 +51,7 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
 
   return (
     <div>
-      <PageTitle title={row ? nameLines(row)[0] : p.full_name} crumbs={[{ href: "/os/people", label: "People" }]}
+      <PageTitle title={row ? nameLines(row)[0] : p.full_name} crumbs={[{ href: "/os/departments?tab=people", label: "People" }]}
         description={`${p.id} · ${pr?.title ?? ROLE_LABEL[p.org_role as keyof typeof ROLE_LABEL]}`}
         actions={<>
           {isSelf && <button type="button" className={btn} onClick={() => setEditMine(true)}>Edit my profile</button>}
@@ -79,6 +80,7 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
             ]} />
             {pr?.responsibilities && <div className="mt-4"><h2 className="text-xs font-medium text-[#66768A]">Responsibilities</h2><p className="mt-1 whitespace-pre-wrap text-sm">{pr.responsibilities}</p></div>}
           </section>
+          <GoalsPanel personId={id} editable={isSelf || isFounder || manages.data === true} title={isSelf ? "My goals" : "Goals"} />
           <PersonWorkload personId={id} />
           <Section title="Projects they own">
             {projects.data?.length ? <ul className={cn(panel, "divide-y divide-[#F0F2F5] text-sm")}>{projects.data.map((x) => <li key={x.id} className="flex items-center gap-2 px-3 py-2"><Link href={`/os/projects/${x.id}`} className="min-w-0 flex-1 truncate hover:underline">{x.name}</Link><StatusBadge value={x.status} /></li>)}</ul>

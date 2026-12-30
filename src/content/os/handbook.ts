@@ -90,7 +90,7 @@ const L = {
   partnerships: { label: "Partnerships", href: "/os/partnerships" },
   campaigns: { label: "Campaigns and content calendar", href: "/os/campaigns" },
   recruitment: { label: "Recruitment", href: "/os/recruitment" },
-  people: { label: "People directory", href: "/os/people" },
+  people: { label: "People directory", href: "/os/departments?tab=people" },
   reviews: { label: "Reviews", href: "/os/reviews" },
   kpis: { label: "KPIs", href: "/os/kpis" },
 };

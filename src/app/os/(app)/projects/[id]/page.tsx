@@ -7,6 +7,7 @@ import { useOsMe } from "@/components/os/OsProvider";
 import { friendlyError, useDirectory, useQuery } from "@/components/os/data";
 import { AskForAccess } from "@/components/os/access-requests";
 import { EntityFeed } from "@/components/os/feed";
+import { NewDocumentSheet } from "@/components/os/doc-forms";
 import { LinkedDocuments } from "@/components/os/linked-docs";
 import { LinkedEvents } from "@/components/os/linked-events";
 import { PersonSelect } from "@/components/os/pickers";
@@ -30,6 +31,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
   const decisions = useQuery<{ id: string; decision: string; status: string; decided_on: string | null }[]>((s) => s.from("os_decisions").select("id, decision, status, decided_on").eq("project_id", id).order("decided_on", { ascending: false }), [id]);
   const [editing, setEditing] = useState(false);
   const [newTask, setNewTask] = useState(false);
+  const [planning, setPlanning] = useState(false);
   const [addPerson, setAddPerson] = useState("");
   const [err, setErr] = useState<string | null>(null);
 
@@ -106,7 +108,12 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
             </Section>
           )}
           <Section title="Events and calendar"><LinkedEvents type="project" id={p.id} company={p.company_code} /></Section>
-          <Section title="Documents"><LinkedDocuments type="project" id={p.id} /></Section>
+          <Section title="Documents" action={!guest ? <button type="button" className={btnGhost} onClick={() => setPlanning(true)} data-testid="os-project-planning-sheet"><Plus size={14} aria-hidden="true" />Planning sheet</button> : undefined}>
+            <LinkedDocuments type="project" id={p.id} />
+            <p className="mt-1.5 text-xs text-[#66768A]">Plan and detail in a Sheet or Doc while things are still changing. Once decided, record it here in the OS: tasks, decisions and timeline.</p>
+          </Section>
+          <NewDocumentSheet open={planning} onClose={() => setPlanning(false)} onCreated={() => { setPlanning(false); window.location.reload(); }}
+            defaults={{ company_code: p.company_code, division_id: p.division_id ?? undefined, link_type: "project", link_id: p.id, mode: "blank", doc_type: "PLN" }} />
           <EntityFeed type="project" id={p.id} />
         </div>
         <aside className="space-y-4">

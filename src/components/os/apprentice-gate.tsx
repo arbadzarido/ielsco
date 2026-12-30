@@ -35,7 +35,7 @@ export function useViewer(): Viewer | null {
   return { apprentice, manager: !apprentice && (["founder", "manager"].includes(me.person.org_role) || me.divisions.some((d) => d.is_manager)), admin: !apprentice && (admin || me.isAdmin) };
 }
 
-const APPRENTICE_PATHS = [/^\/os\/onboarding/, /^\/os\/tasks/, /^\/os\/help/, /^\/os\/account/, /^\/os\/my-info/, /^\/os\/d\/[a-z]{2,3}(\/|$)/i];
+const APPRENTICE_PATHS = [/^\/os\/onboarding/, /^\/os\/people-space(\/(apprentice|frame|kpis|cc)(\/.*)?)?\/?$/, /^\/os\/tasks/, /^\/os\/help/, /^\/os\/account/, /^\/os\/my-info/, /^\/os\/d\/[a-z]{2,3}(\/|$)/i];
 // Apprentices only open their onboarding, tasks, help and account pages, and their own division's workspace (the
 // workspace page shows only the divisions the database opens to them). The database already returns nothing else;
 // this keeps them from landing on empty modules.
@@ -50,7 +50,7 @@ export function ApprenticeGuard({ children }: { children: ReactNode }) {
   if (home) return <Loading />;
   const mark = <Watermark label={state.status === "ready" ? `${state.me.person.full_name} (${state.me.person.id})` : ""} />;
   if (!APPRENTICE_PATHS.some((r) => r.test(pathname)))
-    return <Empty title="Not part of your apprenticeship" body="During the apprenticeship you use Onboarding, your division workspace, My information, My tasks and the Help Center. Your manager can share anything else you need." action={<Link className={btnPrimary} href="/os/onboarding">Go to Onboarding</Link>} />;
+    return <Empty title="Not part of your apprenticeship" body="During the apprenticeship you use Onboarding, People's Space, your division workspace, My information, My tasks and the Help Center. Your manager can share anything else you need." action={<Link className={btnPrimary} href="/os/onboarding">Go to Onboarding</Link>} />;
   return <>{mark}{children}</>;
 }
 

@@ -42,7 +42,7 @@ const DIVISION_MODULES: Record<string, { label: string; href: string; icon: WsNa
   MKT: [{ label: "Campaigns", href: "/os/campaigns", icon: "megaphone" }],
   PAR: [{ label: "Partnerships", href: "/os/partnerships", icon: "handshake" }],
   PPL: [
-    { label: "People", href: "/os/people", icon: "users" },
+    { label: "People", href: "/os/departments?tab=people", icon: "users" },
     { label: "Reviews", href: "/os/reviews", icon: "scroll" },
     { label: "Recruitment", href: "/os/recruitment", icon: "userplus", needs: "recruitment" },
   ],

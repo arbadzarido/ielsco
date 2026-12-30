@@ -445,7 +445,7 @@ export function PeopleWorkflow() {
             <span key="n" className="text-xs">{p.status === "invited" ? "First Google sign-in, then a founder approves" : "Onboarding checklist (TPL-D22), orientation, 30-day goals"}</span>])} />
       </Section>
       <div className="grid gap-4 md:grid-cols-3">
-        {[["Team records", "/os/people", "Profiles, roles, reporting lines"], ["Reviews", "/os/reviews", "Cycles, feedback, development plans"], ["Announcements", "/os", "Post on Home for the whole team"]].map(([t, h, d]) => (
+        {[["Team records", "/os/departments?tab=people", "Profiles, roles, reporting lines"], ["Reviews", "/os/reviews", "Cycles, feedback, development plans"], ["Announcements", "/os", "Post on Home for the whole team"]].map(([t, h, d]) => (
           <Link key={h} href={h} className={cn(panel, "block p-3 hover:border-[#C9D1DB]")}><p className="font-medium">{t}</p><p className={cn("text-xs", muted)}>{d}</p></Link>
         ))}
       </div>

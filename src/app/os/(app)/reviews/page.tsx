@@ -9,6 +9,7 @@ import { RecordSheet } from "@/components/os/records";
 import { Empty, ErrorLine, Field, Loading, PageTitle, RowList, Section, Sheet, StatusBadge, btn, btnGhost, btnPrimary, muted } from "@/components/os/ui";
 import { WORKSPACES, companyName, fmtDate, personLabel, relativeDue } from "@/lib/os/meta";
 import { cn } from "@/lib/utils";
+import { PeopleSpaceTabs } from "@/components/os/peoples-space";
 
 type Cycle = { id: string; name: string; company_code: string; period_start: string; period_end: string; self_due: string | null; manager_due: string | null; status: string };
 type Review = { id: string; cycle_id: string; person_id: string; reviewer_person_id: string | null; status: string; updated_at: string };
@@ -41,6 +42,7 @@ export default function ReviewsPage() {
 
   return (
     <div>
+      <PeopleSpaceTabs />
       <PageTitle title="Performance reviews" description="Reviews are private to the person, their manager and founders. Nothing here is ranked or scored automatically."
         actions={me.isAdmin ? <button type="button" className={btnPrimary} onClick={() => setCycleSheet("new")}><Plus size={16} aria-hidden="true" />Review cycle</button> : undefined} />
       <ErrorLine message={reviews.error ?? err} />

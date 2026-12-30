@@ -192,3 +192,25 @@ node tests/db/company-os-programmes.pglite.mjs supabase/migrations   # programme
 
 The production steps (backup, migration, first founder, Supabase Auth settings, Vercel env) are in
 [COMPANY-OS-GO-LIVE.md](COMPANY-OS-GO-LIVE.md).
+
+## People's Space (migration `20270201000000_company_os_peoples_space.sql`)
+
+Feedback from People and Operations (27 December 2026): HR programmes were spread across the menu, so they now sit in
+one sidebar group, **People's Space**, with the same tab bar on every page (`src/lib/os/peoples-space.ts`, `PS_TABS`).
+
+| Page | What it does |
+| --- | --- |
+| Overview `/os/people-space` | Every HR programme, and a reminder when this month's FRAME is not done. |
+| IELS FRAME `/os/people-space/frame` | Monthly anonymous 360 review (Feedback, Reflection, Assessment, Measurement, Evaluation) for everyone, C-level included. Who you review is worked out from the structure (`os_frame_targets`): founders review each other and the division managers; managers review the founders and everyone in their divisions; members and apprentices review their managers and the others in their division. Five statements rated 1–5, plus what they do well and what could be better. Open for the current and the previous month. Founders and People see completion counts only. |
+| My performance → IELS FRAME | Averages and comments for the person, unattributed, and only once two or more reviews are in (`os_frame_results`). Nobody, founders included, can read `os_frame_reviews` row by row. |
+| Monthly KPIs `/os/people-space/kpis` | The member's manager sets 2–4 KPIs per person for the month ahead, with a guide; the person records the actual; the manager closes each one. Company and project KPIs stay in `/os/kpis` ("Company KPIs"). |
+| Apprentice `/os/people-space/apprentice` | Trainings, assignments and attendance per apprentice. The apprentice submits proof (a screenshot in the private `os-proof` bucket, or a link); the manager approves or rejects with a reason; only approved items count towards the percentage. |
+| Coffee & Conversations `/os/people-space/cc` | 1-on-1s logged by the manager. Notes are readable only by the two people; founders and People see dates only. |
+| Recruitment requests `/os/people-space/recruitment-requests` | A division manager asks People for a new position, replacement or more people; People reviews and decides (a decline needs a reason). |
+
+Other menu changes: OKRs left the menu (the tables and `/os/okrs` stay, with their data); People moved into
+**Departments & people** (`/os/departments?tab=people`; `/os/people` redirects there, profiles stay at `/os/people/[id]`);
+goals are on each profile and in My information; the Programmes group moved onto **Projects & programmes**, which has a
+list or grid layout. Planning that is still changing can start as a **blank Google Sheet or Doc** from New document or a
+project's "Planning sheet" button (filed in the approved Drive folder; visibility in the OS follows its sensitivity, Drive
+sharing decides who opens it). Decisions are still recorded in the OS.

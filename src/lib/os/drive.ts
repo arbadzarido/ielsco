@@ -93,6 +93,17 @@ export async function uploadFile(name: string, mimeType: string, body: NodeJS.Re
   return { id: res.data.id!, webViewLink: res.data.webViewLink!, mimeType: res.data.mimeType!, modifiedTime: res.data.modifiedTime ?? null };
 }
 
+/** Creates an empty Google Sheet or Doc in an existing folder (for planning that is still changing). */
+export async function createBlank(name: string, kind: "sheet" | "doc", folderId: string): Promise<DriveFileInfo> {
+  const w = await requireWriter();
+  const mimeType = kind === "sheet" ? "application/vnd.google-apps.spreadsheet" : "application/vnd.google-apps.document";
+  const res = await w.files.create({
+    supportsAllDrives: true, fields: "id, webViewLink, mimeType, modifiedTime",
+    requestBody: { name, parents: [folderId], mimeType },
+  });
+  return { id: res.data.id!, webViewLink: res.data.webViewLink!, mimeType: res.data.mimeType!, modifiedTime: res.data.modifiedTime ?? null };
+}
+
 /**
  * Creates a Google Doc from HTML (Drive converts it) in an existing folder, owned by the connected account. This is
  * Drive's standard multipart upload, sent with the account's own OAuth client, so it behaves the same against Google

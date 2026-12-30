@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { ChevronRight, Plus } from "lucide-react";
 import { useDirectory, useQuery } from "@/components/os/data";
@@ -100,6 +101,7 @@ export default function OkrsPage() {
 
   return (
     <div>
+      <p className="mb-3 rounded-lg border border-[#F2D7A6] bg-[#FFF8EB] px-3 py-2 text-sm" data-testid="os-moved-note">OKRs are no longer in the menu: monthly evaluation now runs through <Link className="font-medium underline" href="/os/people-space/frame">IELS FRAME</Link> in People&apos;s Space, and team targets through <Link className="font-medium underline" href="/os/people-space/kpis">Monthly KPIs</Link>. Existing objectives stay here, unchanged.</p>
       <PageTitle title="OKRs" description="Company and division objectives with key results. Progress shows only where a target has been set."
         actions={<button type="button" className={btnPrimary} onClick={() => setNewObj({ company_code: defCompany, period: year })} data-testid="os-new-objective"><Plus size={16} aria-hidden="true" />Objective</button>} />
       <div className="mb-4 grid grid-cols-2 gap-2 md:flex">

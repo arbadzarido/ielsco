@@ -8,7 +8,8 @@ import {
   Scale,
   GraduationCap,
   ArrowLeft, BarChart3, Gauge, LifeBuoy, Sprout, BookOpen, Bot, Clapperboard, ClipboardCheck, Briefcase, CalendarDays, CalendarRange, CheckSquare, ChevronsLeft, ChevronsRight, ChevronDown, FileText, Handshake,
-  FolderKanban, Newspaper, Hash, History, Home, IdCard, LayoutDashboard, Lock, Mic, Sparkles, Flag, CircleDot, Inbox, KeyRound, Layers, LineChart, LogOut, Mail, Megaphone, Menu, PenLine, PiggyBank, Plane, ScrollText, Settings, Shield, Target, UserPlus, Users, Wallet, X, Rocket,
+  Coffee, HeartHandshake, MessagesSquare,
+  FolderKanban, Newspaper, Hash, History, Home, IdCard, LayoutDashboard, Lock, Inbox, KeyRound, Layers, LineChart, LogOut, Mail, Megaphone, Menu, PenLine, PiggyBank, Plane, ScrollText, Settings, Shield, Target, UserPlus, Users, Wallet, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useEnterOnChange } from "@/lib/motion";
@@ -48,26 +49,29 @@ const NAV: { group?: string; items: NavItem[] }[] = [
     { href: "/os/my-info", label: "My information", icon: IdCard, match: /^\/os\/my-info/ },
   ] },
   { group: "Organisation", items: [
-    { href: "/os/departments", label: "Departments", icon: Layers, match: /^\/os\/departments/ },
+    { href: "/os/departments", label: "Departments & people", icon: Layers, match: /^\/os\/(departments|people)(\/|$)/, tour: "people" },
     { href: "/os/portfolio", label: "Project dashboards", icon: FolderKanban, match: /^\/os\/portfolio/ },
+    { href: "/os/kpis", label: "Company KPIs", icon: BarChart3, match: /^\/os\/kpis/ },
     { href: "/os/updates", label: "Weekly update", icon: Newspaper, match: /^\/os\/updates/ },
     { href: "/os/handbook", label: "Handbook", icon: BookOpen, match: /^\/os\/handbook/ },
   ] },
   { group: "Work", items: [
     { href: "/os/tasks?view=all", label: "Tasks", icon: CheckSquare, tour: "tasks" },
     { href: "/os/assignments", label: "Assignments", icon: ClipboardCheck, match: /^\/os\/assignments/, tour: "assignments" },
-    { href: "/os/projects", label: "Projects", icon: Briefcase },
+    // Programmes (Speakers, Step Up, IELS Circle, Community safety, Stories) live on the Projects page.
+    { href: "/os/projects", label: "Projects & programmes", icon: Briefcase, match: /^\/os\/(projects|speakers|step-up|circle|community|stories|participants)(\/|$)/ },
     { href: "/os/calendar", label: "Calendar", icon: CalendarDays, tour: "calendar" },
     { href: "/os/documents", label: "Documents", icon: FileText, tour: "documents" },
     { href: "/os/timeline", label: "Timeline", icon: CalendarRange },
     { href: "/os/gif", label: "GIF Summer 2027", icon: Plane },
   ] },
-  { group: "Performance", items: [
+  // People's Space: every HR programme in one group (the same list as the tab bar on those pages, lib/os/peoples-space).
+  { group: "People's Space", items: [
+    { href: "/os/people-space", label: "Overview", icon: HeartHandshake, match: /^\/os\/people-space\/?$/ },
+    { href: "/os/people-space/frame", label: "IELS FRAME", icon: MessagesSquare, match: /^\/os\/people-space\/frame/ },
+    { href: "/os/people-space/kpis", label: "Monthly KPIs", icon: Target, match: /^\/os\/people-space\/kpis/ },
     { href: "/os/performance", label: "My performance", icon: Gauge, match: /^\/os\/performance/, tour: "performance" },
-    { href: "/os/kpis", label: "KPIs", icon: BarChart3 },
-    { href: "/os/okrs", label: "OKRs", icon: Target },
-    { href: "/os/people", label: "People", icon: Users, tour: "people" },
-    { href: "/os/goals", label: "Goals", icon: Flag, match: /^\/os\/goals/ },
+    { href: "/os/people-space/cc", label: "Coffee & Conversations", icon: Coffee, match: /^\/os\/people-space\/cc/ },
     { href: "/os/reviews", label: "Reviews", icon: ScrollText, tour: "reviews" },
   ] },
   { group: "Business and marketing", items: [
@@ -75,13 +79,6 @@ const NAV: { group?: string; items: NavItem[] }[] = [
     { href: "/os/content", label: "Content", icon: Clapperboard, match: /^\/os\/content/ },
     { href: "/os/campaigns", label: "Campaigns", icon: Megaphone },
     { href: "/os/reports", label: "Content performance", icon: LineChart, match: /^\/os\/reports/ },
-  ] },
-  { group: "Programmes", items: [
-    { href: "/os/speakers", label: "Speakers", icon: Mic, match: /^\/os\/speakers/ },
-    { href: "/os/step-up", label: "Step Up", icon: Rocket, match: /^\/os\/step-up/ },
-    { href: "/os/circle", label: "IELS Circle", icon: CircleDot, match: /^\/os\/circle/ },
-    { href: "/os/community", label: "Community safety", icon: Shield, match: /^\/os\/community/ },
-    { href: "/os/stories", label: "Stories & opportunities", icon: Sparkles, match: /^\/os\/stories/ },
   ] },
 ];
 // Whether to show the People database link. The server decides access on every request; this only hides the link.
@@ -114,6 +111,12 @@ const APPRENTICE_NAV: { group?: string; items: NavItem[] }[] = [
     { href: "/os/my-info", label: "My information", icon: IdCard, match: /^\/os\/my-info/ },
     { href: "/os/tasks?view=mine", label: "My tasks", icon: Inbox, tour: "mytasks" },
     { href: "/os/help", label: "Help Center", icon: LifeBuoy, match: /^\/os\/help/, tour: "help" },
+  ] },
+  { group: "People's Space", items: [
+    { href: "/os/people-space/apprentice", label: "My tracker", icon: ClipboardCheck, match: /^\/os\/people-space\/apprentice/ },
+    { href: "/os/people-space/frame", label: "IELS FRAME", icon: MessagesSquare, match: /^\/os\/people-space\/frame/ },
+    { href: "/os/people-space/kpis", label: "Monthly KPIs", icon: Target, match: /^\/os\/people-space\/kpis/ },
+    { href: "/os/people-space/cc", label: "Coffee & Conversations", icon: Coffee, match: /^\/os\/people-space\/cc/ },
   ] },
 ];
 
@@ -221,9 +224,13 @@ function SidebarBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
   const guest = useIsGuest();
   const apprentice = !!viewer?.apprentice || guest;
   const peopleDbAccess = usePeopleDbAccess(!!viewer && !viewer.apprentice);
+  // People's Space items that depend on the role: the apprentice tracker and recruitment requests for managers and
+  // People, Recruitment for the recruitment team, and the People database for those it is open to.
+  const manages = !!viewer && (viewer.manager || viewer.admin);
+  const apprenticeNav: NavItem[] = manages ? [{ href: "/os/people-space/apprentice", label: "Apprentice", icon: Sprout, match: /^\/os\/(people-space\/apprentice|onboarding)/, tour: "onboarding" }] : [];
   const extra: NavItem[] = [
+    ...(manages ? [{ href: "/os/people-space/recruitment-requests", label: "Recruitment requests", icon: UserPlus, match: /^\/os\/people-space\/recruitment-requests/ }] : []),
     ...(recruit && (recruit.team || recruit.assigned > 0) ? [{ href: "/os/recruitment", label: "Recruitment", icon: UserPlus, tour: "recruitment" }] : []),
-    ...(viewer && (viewer.manager || viewer.admin) ? [{ href: "/os/onboarding", label: "Apprentices", icon: Sprout, match: /^\/os\/onboarding/, tour: "onboarding" }] : []),
   ];
   const leaderNav: NavItem[] = viewer && viewer.manager ? [
     { href: "/os/overview", label: "Organisation overview", icon: LayoutDashboard, match: /^\/os\/overview/ },
@@ -231,9 +238,7 @@ function SidebarBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
     { href: "/os/history", label: "Change history", icon: History, match: /^\/os\/history/ },
   ] : [];
   const peopleDb: NavItem[] = peopleDbAccess ? [{ href: "/os/people-db", label: "People database", icon: Lock, match: /^\/os\/people-db/ }] : [];
-  // Participant data: founders and managers only (the database also requires the signed statement and the founder switch).
-  const participants: NavItem[] = !apprentice && (isFounder || me?.person.org_role === "manager") ? [{ href: "/os/participants", label: "Participants", icon: Lock, match: /^\/os\/participants/ }] : [];
-  const nav = guest ? GUEST_NAV : apprentice ? APPRENTICE_NAV : NAV.map((g) => (g.group === "Performance" ? { ...g, items: [...g.items, ...extra, ...peopleDb] } : g.group === "Organisation" ? { ...g, items: [...leaderNav, ...g.items] } : g.group === "Programmes" ? { ...g, items: [...g.items, ...participants] } : g));
+  const nav = guest ? GUEST_NAV : apprentice ? APPRENTICE_NAV : NAV.map((g) => (g.group === "People's Space" ? { ...g, items: [...g.items.slice(0, 3), ...apprenticeNav, ...g.items.slice(3), ...extra, ...peopleDb] } : g.group === "Organisation" ? { ...g, items: [...leaderNav, ...g.items] } : g));
   const groups = [...nav, ...(isFounder ? [{ group: "Founders", items: [{ href: "/os/admin", label: "Admin", icon: Shield }, { href: "/os/batch-3", label: "Batch 3 closing", icon: GraduationCap }] }] : [])];
   const wsCode = workspaceFromPath(pathname);
 

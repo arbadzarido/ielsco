@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import { useDirectory, useQuery } from "@/components/os/data";
@@ -40,6 +41,7 @@ export default function GoalsPage() {
   ];
   return (
     <div data-testid="os-goals">
+      <p className="mb-3 rounded-lg border border-[#F2D7A6] bg-[#FFF8EB] px-3 py-2 text-sm" data-testid="os-moved-note">Personal goals now live on each person&apos;s profile (<Link className="font-medium underline" href="/os/my-info">My information</Link> for your own). This page still lists every goal you can see.</p>
       <PageTitle title="Goals & development" description="Individual goals and monthly objectives with progress, evidence and feedback. Tasks stay in Tasks."
         actions={<button type="button" className={btnPrimary} onClick={() => setOpen("new")}><Plus size={15} aria-hidden="true" />Goal</button>} />
       {ids.length > 1 && <div className="mb-3 max-w-xs"><Select ariaLabel="Person" value={person} onChange={setPerson} placeholder="Everyone I can see" options={ids.map((id) => ({ value: id, label: personLabel(people, id, id) }))} /></div>}

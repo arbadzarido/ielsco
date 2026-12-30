@@ -2,15 +2,16 @@ import { NextResponse } from "next/server";
 import { Readable } from "node:stream";
 import { jsonError, requireOsPerson, sameOrigin } from "@/lib/os/api";
 import { osServiceClient } from "@/lib/os/server";
-import { copyTemplate, driveConfigured, driveError, driveIdFromUrl, uploadFile } from "@/lib/os/drive";
+import { copyTemplate, createBlank, driveConfigured, driveError, driveIdFromUrl, uploadFile } from "@/lib/os/drive";
 import { matchRoute, missingRouteText, type FolderRoute } from "@/lib/os/routes";
 import { companyName } from "@/lib/os/meta";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Creates a document three ways: from a master template (Drive copy), by uploading a file, or by registering a file
-// that already exists in Drive. The register row is written with the caller's own session, so RLS decides whether they
+// Creates a document four ways: from a master template (Drive copy), as a blank Google Sheet or Doc (planning that is
+// still changing; decisions are still recorded in the OS), by uploading a file, or by registering a file that already
+// exists in Drive. The register row is written with the caller's own session, so RLS decides whether they
 // may create a document for that company, division and sensitivity. Files land only in an APPROVED folder route; no
 // folder is ever created and no sharing is changed.
 const TYPES = ["GOV", "POL", "SOP", "TPL", "PLN", "RPT", "MIN", "PRP", "CTR", "FIN", "REF", "LET", "MOM"];
@@ -34,7 +35,8 @@ export async function POST(req: Request) {
   const division = s("division_id") || null;
   const docType = s("doc_type");
   const sensitivity = s("sensitivity") || "Internal";
-  if (!["template", "upload", "register"].includes(mode)) return jsonError("Choose how to add the document.");
+  if (!["template", "blank", "upload", "register"].includes(mode)) return jsonError("Choose how to add the document.");
+  const blankKind = s("blank_kind") === "doc" ? "doc" : "sheet";
   if (!title || title.length > 300) return jsonError("Give the document a title (up to 300 characters).");
   if (!["HQ", "IEL", "ELC"].includes(company)) return jsonError("Choose a company.");
   if (!TYPES.includes(docType)) return jsonError("Choose a document type.");
@@ -99,6 +101,8 @@ export async function POST(req: Request) {
   try {
     const f = mode === "template"
       ? await copyTemplate(templateId, name, route!.drive_folder_id)
+      : mode === "blank"
+      ? await createBlank(name, blankKind, route!.drive_folder_id)
       : await uploadFile(name, (file as File).type || "application/octet-stream", Readable.from(Buffer.from(await (file as File).arrayBuffer())), route!.drive_folder_id);
     await service!.from("os_documents").update({
       reference_number: reference, drive_file_id: f.id, drive_url: f.webViewLink, drive_mime_type: f.mimeType, drive_folder_id: route!.drive_folder_id,

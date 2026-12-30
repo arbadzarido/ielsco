@@ -4,6 +4,8 @@ import { useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { PolicyText } from "@/components/os/apprentice-gate";
 import { useQuery } from "@/components/os/data";
+import { GoalsPanel } from "@/components/os/member-goals";
+import { useOsMe } from "@/components/os/OsProvider";
 import { ErrorLine, Field, Loading, PageTitle, Select, btnPrimary, input, muted, panel } from "@/components/os/ui";
 import { fmtDateTime } from "@/lib/os/meta";
 import { PEOPLE_FIELDS } from "@/lib/os/people-fields";
@@ -13,6 +15,7 @@ import { cn } from "@/lib/utils";
 // run the team. Submitting shows a confirmation only; the person cannot browse the database and the page never reads
 // back stored values (sensitive ones are encrypted on the server). Submitting again replaces the earlier answers.
 export default function MyInfoPage() {
+  const { me } = useOsMe();
   const status = useQuery<{ submitted_at: string | null; consent_version: string | null } | null>((s) => s.rpc("os_people_private_my_status"), []);
   const [v, setV] = useState<Record<string, string>>({});
   const [consent, setConsent] = useState(false);
@@ -34,7 +37,10 @@ export default function MyInfoPage() {
 
   return (
     <div className="mx-auto max-w-2xl" data-testid="os-my-info">
-      <PageTitle title="My information" description="The information IELSco needs to run the team. Only founders and the People manager can see it." />
+      <PageTitle title="My information" description="Your goals, and the information IELSco needs to run the team." />
+      <div className="mb-8"><GoalsPanel personId={me.person.id} editable title="My goals" /></div>
+      <h2 className="mb-1 text-base font-semibold">Personal information</h2>
+      <p className={cn("mb-3 text-sm", muted)}>Only founders and the People manager can see it.</p>
       {submittedAt && !editing ? (
         <div className={cn(panel, "p-5")} data-testid="os-my-info-done">
           <p className="flex items-center gap-2 font-semibold text-[#22663F]"><ShieldCheck size={18} aria-hidden="true" />Received, thank you.</p>
