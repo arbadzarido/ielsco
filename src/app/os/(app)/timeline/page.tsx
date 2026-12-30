@@ -24,11 +24,13 @@ const BAR: Record<string, string> = { Done: "bg-[#9DC3A8]", "In progress": "bg-[
 
 export default function TimelinePage() {
   const params = useSearchParams();
-  const view = params.get("view") === "month" ? "month" : params.get("view") === "list" ? "list" : "year";
+  const v = params.get("view");
+  const view = v === "month" || v === "list" || v === "year" ? v : "programmes";
   const items = useQuery<Item[]>((s) => s.from("os_timeline_items").select(COLS).order("due_date", { nullsFirst: false }), []);
   const [ws, setWs] = useState("");
   const [status, setStatus] = useState("");
   const [majorOnly, setMajorOnly] = useState(false);
+  const [decidedOnly, setDecidedOnly] = useState(true);
   const [company, setCompany] = useState(params.get("c") ?? "");
   const [division, setDivision] = useState("");
   const [project, setProject] = useState(params.get("p") ?? "");
@@ -52,9 +54,9 @@ export default function TimelinePage() {
 
   return (
     <div>
-      <PageTitle title="Master Timeline" description="Migrated from the Operations Master with its TL IDs. Dates marked PROPOSED stay proposed until confirmed." />
-      <Tabs label="Timeline views" current={view} hrefFor={(k) => `/os/timeline${k === "year" ? "" : `?view=${k}`}`}
-        tabs={[{ key: "year", label: "Annual" }, { key: "month", label: "Monthly" }, { key: "list", label: "List" }]} />
+      <PageTitle title="Master Timeline" description="Programme calendar: the decided dates for each programme, month by month. Annual, Monthly and List show every milestone, including proposals and company-wide items." />
+      <Tabs label="Timeline views" current={view} hrefFor={(k) => `/os/timeline${k === "programmes" ? "" : `?view=${k}`}`}
+        tabs={[{ key: "programmes", label: "Programme calendar" }, { key: "year", label: "Annual" }, { key: "month", label: "Monthly" }, { key: "list", label: "List" }]} />
       <div className="mb-4 grid grid-cols-2 gap-2 md:flex md:flex-wrap md:items-center">
         <Select ariaLabel="Workstream" value={ws} onChange={setWs} options={streams.map(([c, n]) => ({ value: c, label: `${c} ${n}` }))} placeholder="All workstreams" className="col-span-2 md:w-72" />
         <Select ariaLabel="Status" value={status} onChange={setStatus} options={TIMELINE_STATUSES} placeholder="Any status" className="md:w-36" />
@@ -63,13 +65,73 @@ export default function TimelinePage() {
         <Select ariaLabel="Project" value={project} onChange={setProject} options={(projects.data ?? []).map((p) => ({ value: p.id, label: `${p.id} · ${p.name}` }))} placeholder="All projects" className="col-span-2 md:w-56" />
         {view === "month" && <Select ariaLabel="Month" value={month} onChange={setMonth} options={months.map((m) => ({ value: m, label: monthLabel(m) }))} className="md:w-32" />}
         <label className="col-span-2 flex min-h-10 items-center gap-2 text-sm text-[#3A4B60]"><input type="checkbox" className="h-4 w-4" checked={majorOnly} onChange={(e) => setMajorOnly(e.target.checked)} />Major milestones only</label>
+        {view === "programmes" && <label className="col-span-2 flex min-h-10 items-center gap-2 text-sm text-[#3A4B60]"><input type="checkbox" className="h-4 w-4" checked={decidedOnly} onChange={(e) => setDecidedOnly(e.target.checked)} />Decided dates only</label>}
       </div>
       <ErrorLine message={items.error} />
       {items.loading && !items.data ? <Loading /> : !all.length ? <p className={cn("text-sm", muted)}>No timeline items you can see.</p>
+        : view === "programmes" ? <ProgrammeView rows={rows.filter((i) => i.status !== "Cancelled" && (!decidedOnly || i.planning_label === "Decided date"))} projects={projects.data ?? []} onOpen={setOpen} />
         : view === "year" ? <YearView rows={rows} months={months} streams={streams.filter(([c]) => !ws || c === ws)} onOpen={setOpen} />
         : view === "month" ? <MonthView rows={rows.filter((i) => (i.due_date && MONTH(i.due_date) === month) || (i.planned_start && MONTH(i.planned_start) <= month && i.due_date && MONTH(i.due_date) >= month))} streams={streams} onOpen={setOpen} />
         : <ListView rows={rows} onOpen={setOpen} />}
       {selected && <ItemSheet item={selected} onClose={() => setOpen(null)} onSaved={() => items.reload()} />}
+    </div>
+  );
+}
+
+const SHORT = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+/** "13–14 Feb", "25 Nov – 5 Jun" or "20 Mar". */
+function dateRange(start: string | null, due: string | null): string {
+  const a = start && due && start < due ? start : null;
+  if (!due) return start ? SHORT(start) : "—";
+  if (!a) return SHORT(due);
+  if (MONTH(a) === MONTH(due)) return `${Number(a.slice(8, 10))}–${SHORT(due)}`;
+  return `${SHORT(a)} – ${SHORT(due)}`;
+}
+
+/** One section per programme (project), with its dated milestones grouped by the month they start in. */
+function ProgrammeView({ rows, projects, onOpen }: { rows: Item[]; projects: { id: string; name: string }[]; onOpen: (id: string) => void }) {
+  const when = (i: Item) => (i.planned_start && i.due_date && i.planned_start < i.due_date ? i.planned_start : i.due_date) ?? "";
+  const dated = rows.filter((i) => i.project_id && i.due_date);
+  const groups = Array.from(dated.reduce((m, i) => m.set(i.project_id!, [...(m.get(i.project_id!) ?? []), i]), new Map<string, Item[]>()).entries())
+    .map(([pid, list]) => ({ pid, name: projects.find((p) => p.id === pid)?.name ?? pid, list: list.sort((x, y) => when(x).localeCompare(when(y)) || x.id.localeCompare(y.id, undefined, { numeric: true })) }))
+    .sort((a, b) => when(a.list[0]).localeCompare(when(b.list[0])));
+  if (!groups.length) return <p className={cn("text-sm", muted)}>No programme dates match. Turn off “Decided dates only” to see proposed dates.</p>;
+  const today = todayJakarta();
+  return (
+    <div className="space-y-6" data-testid="os-timeline-programmes">
+      {groups.map((g) => {
+        const months = Array.from(new Set(g.list.map((i) => MONTH(when(i)))));
+        return (
+          <section key={g.pid} aria-labelledby={`prog-${g.pid}`}>
+            <h2 id={`prog-${g.pid}`} className="mb-2 flex flex-wrap items-baseline gap-x-2 text-base font-semibold text-[#1F2D3D]">
+              <Link href={`/os/projects/${g.pid}`} className="hover:underline">{g.name}</Link>
+              <span className={cn("text-xs font-normal", muted)}>{g.list.length} dates</span>
+            </h2>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {months.map((m) => (
+                <div key={m} className={cn(panel, "p-3")}>
+                  <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[#66768A]">{monthLabel(m)}</p>
+                  <ul className="space-y-1">
+                    {g.list.filter((i) => MONTH(when(i)) === m).map((i) => {
+                      const past = i.due_date! < today || i.status === "Done";
+                      return (
+                        <li key={i.id}>
+                          <button type="button" onClick={() => onOpen(i.id)} title={`${i.id} · ${i.status}${i.planning_label ? ` · ${i.planning_label}` : ""}`}
+                            className={cn("flex w-full gap-2 rounded px-1 py-0.5 text-left text-sm hover:bg-[#F3F5F8]", past && "text-[#8A97A8]")}>
+                            <span className="w-24 shrink-0 text-xs font-medium tabular-nums text-[#3A4B60]">{dateRange(i.planned_start, i.due_date)}</span>
+                            <span className="min-w-0 flex-1">{i.is_major && <Diamond size={10} className="mr-1 inline" aria-label="Major milestone" />}{i.title}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+      })}
+      <p className={cn("text-xs", muted)}>Each date sits in the month it starts. Select a date for details and to update its status. Company-wide milestones without a programme are in Annual and List.</p>
     </div>
   );
 }
