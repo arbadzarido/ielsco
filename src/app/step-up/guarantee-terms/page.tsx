@@ -11,7 +11,8 @@ export const dynamic = "force-dynamic";
 
 const SECTIONS: [string, string[]][] = [
   ["Price", [
-    `The Guarantee Track costs ${idr(G.courseFee + G.guaranteeFee)}: a course fee of ${idr(G.courseFee)} and a guarantee fee of ${idr(G.guaranteeFee)}. There is no early-bird discount.`,
+    `The Guarantee Track costs ${idr(G.price)}. An early-bird price applies until the deadline shown on the Step Up page.`,
+    `${idr(G.courseFee)} of what you pay is the course fee. Everything you paid above the course fee is the guarantee fee: for example ${idr(G.price - G.courseFee)} at the normal price.`,
     "The course fee follows the programme refund rules and is not refunded once week 1 has started.",
   ]],
   ["What is guaranteed", [

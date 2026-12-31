@@ -118,9 +118,7 @@ export interface StepUpCohort {
 }
 // Guarantee Track (the fourth package). Shown only while the package is active in the database.
 export const GUARANTEE_TERMS_PATH = `${STEPUP_PATH}/guarantee-terms`;
-export const GUARANTEE = { slots: 35, courseFee: 425_000, guaranteeFee: 1_075_000, payMinSgd: 600, payMaxSgd: 900, offerWindowDays: 60, partners: 143, placed: 113 } as const;
-/** The Guarantee Track has one fixed price; the other packages can have an early-bird price. */
-export const hasEarlyBird = (code: StepUpPackage["code"]) => code !== "guarantee";
+export const GUARANTEE = { slots: 35, courseFee: 425_000, price: 1_200_000, payMinSgd: 600, payMaxSgd: 900, offerWindowDays: 60, partners: 143, placed: 113 } as const;
 
 /** The early-bird price shown to visitors; the server recomputes it when the order is created. */
 export function earlyBirdActive(c: Pick<StepUpCohort, "early_bird_ends_at" | "early_bird_percent"> | null | undefined, now = Date.now()) {

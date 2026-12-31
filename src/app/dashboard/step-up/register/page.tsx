@@ -10,7 +10,7 @@ import { btnPrimary, btnSecondary, card, inputClass, labelClass } from "@/compon
 import { cn } from "@/lib/utils";
 import {
   AVAILABILITY, CONFIDENCE, COUNTRIES, DURATIONS, EDUCATION, ENGLISH_LEVELS, INDUSTRIES, ROLES, STEPUP_DASHBOARD, STEPUP_PATH, WORK_MODES,
-  GUARANTEE_TERMS_PATH, earlyBirdActive, earlyBirdPrice, hasEarlyBird, idr, type StepUpCohort, type StepUpPackage,
+  GUARANTEE_TERMS_PATH, earlyBirdActive, earlyBirdPrice, idr, type StepUpCohort, type StepUpPackage,
 } from "@/lib/stepup/content";
 
 // Step Up registration (PRD §Registration): 6 short steps, saved to the server after each one (stepup_save_registration),
@@ -211,18 +211,19 @@ function Register({ ctx }: { ctx: DashboardCtx }) {
               <legend className={labelClass}>Package</legend>
               <div className="grid gap-3">
                 {packages.map((p) => (
-                  <label key={p.code} className={cn("flex cursor-pointer gap-3 rounded-xl border p-4", str("package") === p.code ? "border-[#2F4157] bg-[#F6F8FB]" : "border-[#E3E7ED]")} data-testid={`stepup-pick-${p.code}`}>
+                  <label key={p.code} className={cn("flex cursor-pointer gap-3 rounded-xl border p-4", p.code === "guarantee" ? "order-first border-2 border-[#C98A1B] bg-[#FFF8EA]" : str("package") === p.code ? "border-[#2F4157] bg-[#F6F8FB]" : "border-[#E3E7ED]")} data-testid={`stepup-pick-${p.code}`}>
                     <input type="radio" name="package" className="mt-1.5" checked={str("package") === p.code} onChange={() => { set("package", p.code); setConsent((c) => ({ ...c, terms: false })); }} />
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-baseline justify-between gap-2">
-                        <span className="text-lg font-bold">{p.name}</span>
-                        <span className="text-lg font-bold">{eb && cohort && hasEarlyBird(p.code) ? <>{idr(earlyBirdPrice(p.price_idr, cohort.early_bird_percent))} <s className="text-base font-normal text-[#2F4157]/50">{idr(p.price_idr)}</s></> : idr(p.price_idr)}</span>
+                        <span className="text-lg font-bold">{p.name}{p.code === "guarantee" && <span className="ml-2 rounded-full bg-[#1A2534] px-2.5 py-0.5 align-middle text-xs font-semibold text-[#FFD27A]">Internship guarantee*</span>}</span>
+                        <span className="text-lg font-bold">{eb && cohort ? <>{idr(earlyBirdPrice(p.price_idr, cohort.early_bird_percent))} <s className="text-base font-normal text-[#2F4157]/50">{idr(p.price_idr)}</s></> : idr(p.price_idr)}</span>
                       </span>
                       <span className="mt-1 block text-base text-[#2F4157]/70">{p.benefits.slice(0, 4).join(" · ")}</span>
                     </span>
                   </label>
                 ))}
               </div>
+              {packages.some((p) => p.code === "guarantee") && <p className="mt-2 text-xs text-[#2F4157]/60">*For top performers. <Link href={GUARANTEE_TERMS_PATH} target="_blank" className="underline">Terms apply</Link>.</p>}
               <p className="mt-2 text-sm text-[#2F4157]/60">The final price is confirmed when you start the payment{eb ? ", including the early-bird discount while it lasts" : ""}.</p>
             </fieldset>
             <fieldset className="space-y-3">

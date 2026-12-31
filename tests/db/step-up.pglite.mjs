@@ -145,9 +145,11 @@ await te("cannot submit an inactive Guarantee Track", () => as("authenticated", 
 await db.exec("update public.stepup_packages set active = true where code = 'guarantee'");
 await t("submit the active Guarantee Track", () => as("authenticated", U4, "select (public.stepup_submit_registration($1,'guarantee',true,true,true,false,false)).status", [reg4]), (r) => (r.rows[0].status === "submitted" ? null : r.rows[0].status));
 let go;
-await t("Guarantee order has no early-bird discount", async () => { go = (await db.query("select * from public.stepup_create_order($1,$2,'IELS-S-270202-DDDDDDDDD1','local_test',60)", [U4, reg4])).rows[0]; return go; },
-  (o) => (o.amount_idr === 1500000 && !o.early_bird ? null : JSON.stringify(o)));
-await t("Guarantee payment activates", () => db.query("select public.stepup_apply_payment($1,'paid',1500000,'IDR','tx9','qris','settlement','accept') o", [go.order_id]), (r) => (r.rows[0].o === "activated" ? null : r.rows[0].o));
+const price = readFileSync(join(dir, "20270203000000_step_up_guarantee_price.sql"), "utf8");
+await db.exec(price); await db.exec(price);
+await t("Guarantee order gets the early-bird price", async () => { go = (await db.query("select * from public.stepup_create_order($1,$2,'IELS-S-270202-DDDDDDDDD1','local_test',60)", [U4, reg4])).rows[0]; return go; },
+  (o) => (o.amount_idr === 1020000 && o.list_price_idr === 1200000 && o.early_bird ? null : JSON.stringify(o)));
+await t("Guarantee payment activates", () => db.query("select public.stepup_apply_payment($1,'paid',1020000,'IDR','tx9','qris','settlement','accept') o", [go.order_id]), (r) => (r.rows[0].o === "activated" ? null : r.rows[0].o));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
