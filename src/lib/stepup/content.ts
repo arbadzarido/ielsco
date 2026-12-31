@@ -111,11 +111,17 @@ export const SESSION_KINDS: Record<string, string> = {
 
 export const idr = (n: number | null | undefined) => (n == null ? "–" : `Rp${Math.round(n).toLocaleString("en-US")}`);
 
-export interface StepUpPackage { code: "starter" | "professional" | "elite"; name: string; tagline: string | null; price_idr: number; benefits: string[]; elco_pro_months: number; sort: number }
+export interface StepUpPackage { code: "starter" | "professional" | "elite" | "guarantee"; name: string; tagline: string | null; price_idr: number; benefits: string[]; elco_pro_months: number; sort: number }
 export interface StepUpCohort {
   id: string; code: string; name: string; starts_on: string; ends_on: string; registration_opens_at: string | null; registration_closes_at: string | null;
   early_bird_ends_at: string | null; early_bird_percent: number; capacity: number; elite_cap: number; status: string; community_url?: string | null; welcome_note?: string | null;
 }
+// Guarantee Track (the fourth package). Shown only while the package is active in the database.
+export const GUARANTEE_TERMS_PATH = `${STEPUP_PATH}/guarantee-terms`;
+export const GUARANTEE = { slots: 35, courseFee: 425_000, guaranteeFee: 1_075_000, payMinSgd: 600, payMaxSgd: 900, offerWindowDays: 60, partners: 143, placed: 113 } as const;
+/** The Guarantee Track has one fixed price; the other packages can have an early-bird price. */
+export const hasEarlyBird = (code: StepUpPackage["code"]) => code !== "guarantee";
+
 /** The early-bird price shown to visitors; the server recomputes it when the order is created. */
 export function earlyBirdActive(c: Pick<StepUpCohort, "early_bird_ends_at" | "early_bird_percent"> | null | undefined, now = Date.now()) {
   return !!c?.early_bird_ends_at && c.early_bird_percent > 0 && now <= Date.parse(c.early_bird_ends_at);

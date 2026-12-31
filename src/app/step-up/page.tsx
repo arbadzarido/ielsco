@@ -22,7 +22,7 @@ async function loadOffer() {
   const s = publicSupabase();
   const [settings, packages, cohorts] = await Promise.all([
     s.from("stepup_settings").select("offer_public, registration_open, checkout_open, current_cohort_id").eq("id", true).maybeSingle(),
-    s.from("stepup_packages").select("code, name, tagline, price_idr, benefits, elco_pro_months, sort").order("sort"),
+    s.from("stepup_packages").select("code, name, tagline, price_idr, benefits, elco_pro_months, sort").eq("active", true).order("sort"),
     s.from("stepup_cohorts").select("id, code, name, starts_on, ends_on, registration_opens_at, registration_closes_at, early_bird_ends_at, early_bird_percent, capacity, elite_cap, status").neq("status", "draft"),
   ]);
   const cfg = settings.data ?? { offer_public: false, registration_open: false, checkout_open: false, current_cohort_id: null };

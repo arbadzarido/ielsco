@@ -10,7 +10,7 @@ import { btnPrimary, btnSecondary, card, inputClass, labelClass } from "@/compon
 import { cn } from "@/lib/utils";
 import {
   AVAILABILITY, CONFIDENCE, COUNTRIES, DURATIONS, EDUCATION, ENGLISH_LEVELS, INDUSTRIES, ROLES, STEPUP_DASHBOARD, STEPUP_PATH, WORK_MODES,
-  earlyBirdActive, earlyBirdPrice, idr, type StepUpCohort, type StepUpPackage,
+  GUARANTEE_TERMS_PATH, earlyBirdActive, earlyBirdPrice, hasEarlyBird, idr, type StepUpCohort, type StepUpPackage,
 } from "@/lib/stepup/content";
 
 // Step Up registration (PRD §Registration): 6 short steps, saved to the server after each one (stepup_save_registration),
@@ -63,7 +63,7 @@ function Register({ ctx }: { ctx: DashboardCtx }) {
       setPackages((p ?? []) as StepUpPackage[]);
       const answers: Answers = { full_name: profile.display_name ?? "", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, country: "Indonesia", ...(r?.answers ?? {}) };
       const pick = params.get("package");
-      if (pick && ["starter", "professional", "elite"].includes(pick)) answers.package = pick;
+      if (pick && ["starter", "professional", "elite", "guarantee"].includes(pick)) answers.package = pick;
       else if (r?.package_code) answers.package = r.package_code;
       setA(answers);
       setReg(r as Reg | null);
@@ -212,11 +212,11 @@ function Register({ ctx }: { ctx: DashboardCtx }) {
               <div className="grid gap-3">
                 {packages.map((p) => (
                   <label key={p.code} className={cn("flex cursor-pointer gap-3 rounded-xl border p-4", str("package") === p.code ? "border-[#2F4157] bg-[#F6F8FB]" : "border-[#E3E7ED]")} data-testid={`stepup-pick-${p.code}`}>
-                    <input type="radio" name="package" className="mt-1.5" checked={str("package") === p.code} onChange={() => set("package", p.code)} />
+                    <input type="radio" name="package" className="mt-1.5" checked={str("package") === p.code} onChange={() => { set("package", p.code); setConsent((c) => ({ ...c, terms: false })); }} />
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-baseline justify-between gap-2">
                         <span className="text-lg font-bold">{p.name}</span>
-                        <span className="text-lg font-bold">{eb && cohort ? <>{idr(earlyBirdPrice(p.price_idr, cohort.early_bird_percent))} <s className="text-base font-normal text-[#2F4157]/50">{idr(p.price_idr)}</s></> : idr(p.price_idr)}</span>
+                        <span className="text-lg font-bold">{eb && cohort && hasEarlyBird(p.code) ? <>{idr(earlyBirdPrice(p.price_idr, cohort.early_bird_percent))} <s className="text-base font-normal text-[#2F4157]/50">{idr(p.price_idr)}</s></> : idr(p.price_idr)}</span>
                       </span>
                       <span className="mt-1 block text-base text-[#2F4157]/70">{p.benefits.slice(0, 4).join(" · ")}</span>
                     </span>
@@ -228,7 +228,9 @@ function Register({ ctx }: { ctx: DashboardCtx }) {
             <fieldset className="space-y-3">
               <legend className={labelClass}>Agreements</legend>
               <Check2 checked={consent.terms} onChange={(v) => setConsent((c) => ({ ...c, terms: v }))} required>
-                I accept the <Link href="/terms-of-service" target="_blank" className="font-semibold underline">IELSco terms</Link> and understand Step Up does not guarantee an internship, job or salary.
+                I accept the <Link href="/terms-of-service" target="_blank" className="font-semibold underline">IELSco terms</Link> {str("package") === "guarantee"
+                  ? <>and the <Link href={GUARANTEE_TERMS_PATH} target="_blank" className="font-semibold underline">Guarantee Track terms</Link>, including which fee is refundable and when.</>
+                  : <>and understand Step Up does not guarantee an internship, job or salary.</>}
               </Check2>
               <Check2 checked={consent.data} onChange={(v) => setConsent((c) => ({ ...c, data: v }))} required>
                 IELSco may use my answers to run the programme, as described in the <Link href="/privacy-policy" target="_blank" className="font-semibold underline">privacy policy</Link>.
