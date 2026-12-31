@@ -15,7 +15,7 @@ import { InquiryForm } from "@/components/site/InquiryForm";
 import { body, btnPrimary, btnSecondary, card, eyebrow, h2, h3, lead } from "@/components/site/ui";
 import { cn } from "@/lib/utils";
 import {
-  ELIGIBILITY, FAQ, GUARANTEE, GUARANTEE_TERMS_PATH, JOURNEY, LEARN, OUTCOMES, STEPUP_DASHBOARD, WEEKS, earlyBirdActive, earlyBirdPrice, hasEarlyBird, idr, type StepUpCohort, type StepUpPackage,
+  ELIGIBILITY, FAQ, GUARANTEE, GUARANTEE_TERMS_PATH, JOURNEY, LEARN, OUTCOMES, STEPUP_DASHBOARD, WEEKS, earlyBirdActive, earlyBirdPrice, idr, type StepUpCohort, type StepUpPackage,
 } from "@/lib/stepup/content";
 
 export type StepUpOffer = {
@@ -64,12 +64,22 @@ export function StepUpLanding({ offer, mode, wrap = (n) => n }: { offer: StepUpO
             <div>
               <p className={eyebrow}>Step Up · English for Careers &amp; Internship Readiness</p>
               <h1 id="su-hero" className={cn("mt-4 font-extrabold leading-[1.08] tracking-[-0.02em] text-[#1A2534]", dense ? "text-[32px] sm:text-[40px] xl:text-[46px]" : "text-[36px] sm:text-[46px] lg:text-[54px]")}>
-                Build your career confidence. Prepare for real opportunities.
+                {guarantee
+                  ? <>Get a guaranteed paid remote internship.<sup className="text-[0.5em] text-[#C98A1B]">*</sup></>
+                  : <>Build your career confidence. Prepare for real opportunities.</>}
               </h1>
+              {guarantee && (
+                <p className="mt-4 inline-block rounded-2xl bg-[#FFF3D9] px-4 py-2 text-[17px] font-bold text-[#6B4500]" data-testid="stepup-hero-guarantee">
+                  Top {GUARANTEE.slots} performers · SGD {GUARANTEE.payMinSgd} to {GUARANTEE.payMaxSgd} a month · {GUARANTEE.placed} placed in our last two batches
+                </p>
+              )}
               <p className={cn(lead, "mt-5 max-w-[620px]")}>
                 A one-month career readiness programme that combines practical English, professional development and guided
                 preparation for internship applications.
               </p>
+              {guarantee && (
+                <p className="mt-2 text-[12px] text-[#2F4157]/60">*Guarantee Track only, for top performers. <Link href={GUARANTEE_TERMS_PATH} className="underline">Terms apply</Link>.</p>
+              )}
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <Link href={register.href} className={cn(btnPrimary, "sm:whitespace-nowrap")} data-testid="stepup-hero-cta">{register.label} <ArrowRight size={18} aria-hidden="true" /></Link>
                 <a href="#journey" className={cn(btnSecondary, "whitespace-nowrap")}>Explore the programme</a>
@@ -215,25 +225,38 @@ export function StepUpLanding({ offer, mode, wrap = (n) => n }: { offer: StepUpO
               </p>
             )}
             {guarantee && (
-              <div className={cn(card, "mt-8 border-[#2F4157] p-6")} data-testid="stepup-guarantee">
-                <h3 className={cn(h3, "text-[22px]")}>Guarantee Track: {GUARANTEE.slots} paid remote internships for top performers</h3>
-                <p className={cn(body, "mt-2")}>
-                  {GUARANTEE.placed} participants from our previous two batches received internships. Partners are {GUARANTEE.partners} companies in Asia Pacific, mostly startups, hiring for operations, marketing, tech, finance and HR.
-                </p>
-                <p className={cn(body, "mt-2")}>
-                  Pay is SGD {GUARANTEE.payMinSgd} to {GUARANTEE.payMaxSgd} a month, set by the company. If you are not placed, the guarantee fee of {idr(GUARANTEE.guaranteeFee)} is refunded; the course fee of {idr(GUARANTEE.courseFee)} is not.{" "}
-                  <Link href={GUARANTEE_TERMS_PATH} className="font-semibold underline">Read the guarantee terms</Link>.
-                </p>
+              <div className="relative mt-10 overflow-hidden rounded-[28px] border-2 border-[#F2B441] bg-[#1A2534] p-6 text-white shadow-[0_20px_48px_rgba(26,37,52,0.28)] md:p-9" data-testid="stepup-package-guarantee">
+                <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr]">
+                  <div>
+                    <p className="inline-block rounded-full bg-[#F2B441] px-3 py-1 text-[13px] font-extrabold uppercase tracking-[0.08em] text-[#1A2534]">Internship guarantee*</p>
+                    <h3 className="mt-4 text-[28px] font-extrabold leading-tight md:text-[34px]">{guarantee.name}</h3>
+                    <p className="mt-2 text-[16px] text-white/80">{GUARANTEE.slots} paid remote internships for top performers. Pay is SGD {GUARANTEE.payMinSgd} to {GUARANTEE.payMaxSgd} a month.</p>
+                    <p className="mt-5">
+                      {eb && cohort ? (<><span className="text-[42px] font-extrabold text-[#FFD27A]">{idr(earlyBirdPrice(guarantee.price_idr, cohort.early_bird_percent))}</span>{" "}
+                        <span className="text-[18px] text-white/55 line-through">{idr(guarantee.price_idr)}</span></>)
+                        : <span className="text-[42px] font-extrabold text-[#FFD27A]">{idr(guarantee.price_idr)}</span>}
+                    </p>
+                    <p className="text-[13px] text-white/60">one-time, for the whole cohort</p>
+                    {regOpen && <Link href={`${STEPUP_DASHBOARD}/register?package=guarantee`} className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#F2B441] px-6 py-3 text-[16px] font-bold text-[#1A2534] hover:bg-[#FFC65C]">Choose Guarantee Track <ArrowRight size={18} aria-hidden="true" /></Link>}
+                  </div>
+                  <div>
+                    <ul className="space-y-3">{guarantee.benefits.map((b) => <li key={b} className="flex gap-3 text-[16px]"><Check className="mt-0.5 shrink-0 text-[#FFD27A]" size={20} aria-hidden="true" />{b}</li>)}</ul>
+                    <p className="mt-6 text-[12px] leading-relaxed text-white/60">
+                      *For the {GUARANTEE.slots} top performers. {GUARANTEE.placed} participants from our previous two batches received internships. Not placed? Everything you paid above the {idr(GUARANTEE.courseFee)} course fee is refunded.{" "}
+                      <Link href={GUARANTEE_TERMS_PATH} className="underline">Terms apply</Link>.
+                    </p>
+                  </div>
+                </div>
               </div>
             )}
             {showPrices ? (
-              <ul className={cn("mt-10 grid gap-5", guarantee ? "sm:grid-cols-2 xl:grid-cols-4" : "lg:grid-cols-3")}>
-                {packages.map((p) => (
+              <ul className="mt-10 grid gap-5 lg:grid-cols-3">
+                {packages.filter((p) => p.code !== "guarantee").map((p) => (
                   <li key={p.code} className={cn(card, "flex flex-col p-6", p.code === "professional" && "border-[#2F4157] shadow-[0_12px_32px_rgba(47,65,87,0.12)]")} data-testid={`stepup-package-${p.code}`}>
                     <p className="text-[14px] font-semibold text-[#577E90]">{p.tagline}</p>
                     <h3 className={cn(h3, "mt-1 text-[24px]")}>{p.name}</h3>
                     <p className="mt-3">
-                      {eb && cohort && hasEarlyBird(p.code) ? (<><span className="text-[30px] font-extrabold text-[#1A2534]">{idr(earlyBirdPrice(p.price_idr, cohort.early_bird_percent))}</span>{" "}
+                      {eb && cohort ? (<><span className="text-[30px] font-extrabold text-[#1A2534]">{idr(earlyBirdPrice(p.price_idr, cohort.early_bird_percent))}</span>{" "}
                         <span className="text-[16px] text-[#2F4157]/55 line-through">{idr(p.price_idr)}</span></>)
                         : <span className="text-[30px] font-extrabold text-[#1A2534]">{idr(p.price_idr)}</span>}
                     </p>
