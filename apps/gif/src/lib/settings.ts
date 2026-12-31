@@ -134,20 +134,23 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   cashback: { fully_funded: { IDR: 299000, USD: 19 }, partial_funded: { IDR: 749000, USD: 49 } },
   awards: {
-    fully_funded_covers: ["Programme fee", "Accommodation during the programme", "In-programme transportation"],
+    fully_funded_covers: ["Programme fee", "Accommodation during the programme", "Meals during the programme", "In-programme transportation"],
     partial_funded_covers: ["A reduced participant contribution instead of the Self-Funded fee"],
     not_included: ["International flights to Singapore and from Thailand"],
-    // What the Self-Funded fee covers (shown on /self-funded and in the FAQ). Founder decision A-01 (13 Dec 2026): publish only
-    // what the published programme itself provides; accommodation, meals and transport between countries have no contracts
-    // or vendor quotes yet, so they are listed as pending with a date (self_funded_pending), never as included.
+    // What the Self-Funded fee covers (shown on /self-funded and in the FAQ). Founder decision 31 Dec 2026: accommodation,
+    // meals and transport between the countries are included, as costed in Budget Proposal v2.0 (replaces A-01 of 13 Dec).
+    // Hotels are not booked yet, so no hotel name, standard or room size is promised.
     self_funded_includes: [
       "The full competition programme: Business Model Blueprint (Singapore) and the ASEAN Youth SDGs Semi-Final Pitching Battle (Malaysia), judged against the published criteria",
       "For the Top 10: the Public Innovation Booth Expo & Live Demo and the Grand Finale in Thailand",
       "Attendance at the Global Impact Conference & Innovation Expo, Thailand, 31 July 2027",
+      "Shared accommodation for 5 nights, 27 July to 1 August 2027",
+      "Daily meals during the programme",
+      "Group transport between Singapore, Malaysia and Thailand, and to the airport on the last day (you make your own way there on arrival in Singapore)",
       "Project workshops for each competition stage",
       "A GIF Summer 2027 certificate of participation",
     ],
-    self_funded_pending: "Accommodation, meals and transport between the three countries are being arranged; we will publish exactly what the fee covers for them by 31 January 2027, before most payments are due.",
+    self_funded_pending: "Hotel names, room arrangements and the daily schedule are shared with confirmed delegates during pre-departure preparation.",
   },
   slots: { fully_funded: 10, partial_funded: 10, capacity: 100, self_funded_early: 20, self_funded_regular: 50 },
   campaign: { public_pathways: ["self_funded", "fully_funded", "mentoring"] },

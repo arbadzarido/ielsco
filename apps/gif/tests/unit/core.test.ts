@@ -29,7 +29,7 @@ test("published facts are the defaults", () => {
   assert.equal(s.dates.balance_due, "2027-06-30T23:59:59+07:00");
   assert.equal(s.dates.deposit_due_days, 7);
   assert.equal(s.dates.preparation_end, "2027-07-26T23:59:59+07:00");
-  assert.deepEqual(s.awards.fully_funded_covers, ["Programme fee", "Accommodation during the programme", "In-programme transportation"]);
+  assert.deepEqual(s.awards.fully_funded_covers, ["Programme fee", "Accommodation during the programme", "Meals during the programme", "In-programme transportation"]);
   assert.deepEqual(s.cashback, { fully_funded: { IDR: 299000, USD: 19 }, partial_funded: { IDR: 749000, USD: 49 } });
   assert.equal(s.slots.capacity, 100);
   assert.ok(s.universities.every((u) => u.status === "planned"));
