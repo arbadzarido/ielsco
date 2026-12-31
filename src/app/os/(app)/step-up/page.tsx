@@ -91,7 +91,7 @@ function Overview({ r, cohortId }: { r: Rights; cohortId: string | null }) {
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Registrations (all states)" value={list.length} hint={`${list.filter((x) => x.status === "draft").length} in progress · ${list.filter((x) => x.status === "submitted").length} awaiting payment`} />
         <Stat label="Paid participants" value={paid.length} hint={c ? `capacity ${c.capacity} · run if ≥ ${(c as StepUpCohort & { min_to_run?: number }).min_to_run ?? 20}` : undefined} tone={c && paid.length < ((c as StepUpCohort & { min_to_run?: number }).min_to_run ?? 20) ? "amber" : undefined} />
-        <Stat label="Package mix" value={`${by("starter")} / ${by("professional")} / ${by("elite")}`} hint={`Starter / Professional / Elite${c ? ` · Elite cap ${c.elite_cap}` : ""}`} />
+        <Stat label="Package mix" value={`${by("starter")} / ${by("professional")} / ${by("elite")} / ${by("guarantee")}`} hint={`Starter / Professional / Elite / Guarantee${c ? ` · Elite cap ${c.elite_cap}` : ""}`} />
         <Stat label="Revenue (production, gross)" value={idr(revenue)} hint={`${prodPaid.length} paid orders · before Midtrans fees`} />
       </div>
       <div className="grid gap-3 md:grid-cols-4">
@@ -161,7 +161,7 @@ function Participants({ r }: { r: Rights }) {
       <div className="mb-4 grid grid-cols-2 gap-2 md:flex md:flex-wrap">
         <input className={cn(input, "md:w-64")} placeholder="Search name, email, industry" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search participants" />
         <Select ariaLabel="Status" value={status} onChange={setStatus} options={Object.entries(REG_STATUS).map(([value, label]) => ({ value, label }))} placeholder="Any status" className="md:w-56" />
-        <Select ariaLabel="Package" value={pkg} onChange={setPkg} options={["starter", "professional", "elite"]} placeholder="Any package" className="md:w-40" />
+        <Select ariaLabel="Package" value={pkg} onChange={setPkg} options={["starter", "professional", "elite", "guarantee"]} placeholder="Any package" className="md:w-40" />
         {r.founder && <TableExport rows={rows} columns={REG_EXPORT} name="step-up-participants" className="col-span-2 md:ml-auto" testId="stepup-participants-export" />}
       </div>
       <ErrorLine message={regs.error} />
@@ -256,7 +256,7 @@ function Programme({ r, cohortId }: { r: Rights; cohortId: string | null }) {
   if (!cohortId) return <Empty title="No current cohort" body="A founder sets the current cohort in Settings." />;
   async function create() {
     setErr(null);
-    const pk = (f.packages || "starter,professional,elite").split(",").map((x) => x.trim()).filter(Boolean);
+    const pk = (f.packages || "starter,professional,elite,guarantee").split(",").map((x) => x.trim()).filter(Boolean);
     const res = sheet === "session"
       ? await supabase.from("stepup_sessions").insert({ cohort_id: cohortId, week: Number(f.week || 1), kind: f.kind || "core", title: f.title, description: f.description || null, starts_at: new Date(f.starts_at).toISOString(), ends_at: new Date(f.ends_at).toISOString(), host_name: f.host_name || null, meeting_url: f.meeting_url || null, packages: pk })
       : await supabase.from("stepup_assignments").insert({ cohort_id: cohortId, week: Number(f.week || 1), title: f.title, instructions: f.instructions || null, due_at: f.due_at ? new Date(f.due_at).toISOString() : null, packages: pk });
@@ -305,7 +305,7 @@ function Programme({ r, cohortId }: { r: Rights; cohortId: string | null }) {
             <Field label="Instructions">{(id) => <textarea id={id} className={cn(input, "min-h-[90px]")} value={f.instructions ?? ""} onChange={set("instructions")} />}</Field>
             <Field label="Due">{(id) => <input id={id} type="datetime-local" className={input} value={f.due_at ?? ""} onChange={set("due_at")} />}</Field>
           </>)}
-          <Field label="Packages">{(id) => <input id={id} className={input} value={f.packages ?? "starter,professional,elite"} onChange={set("packages")} />}</Field>
+          <Field label="Packages">{(id) => <input id={id} className={input} value={f.packages ?? "starter,professional,elite,guarantee"} onChange={set("packages")} />}</Field>
           <ErrorLine message={err} />
         </div>
       </Sheet>

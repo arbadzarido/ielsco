@@ -132,5 +132,22 @@ await te("staff cannot flip the settings switches (founders only)", async () => 
 await t("founder can change settings", () => as("authenticated", FOUNDER, "update public.stepup_settings set checkout_open = false returning checkout_open"), (r) => (r.rows[0]?.checkout_open === false ? null : "not updated"));
 await t("staff completes a paid participant", () => as("authenticated", STAFF, "update public.stepup_registrations set status = 'completed' where id = $1 returning completed_at is not null c", [reg1]), (r) => (r.rows[0]?.c ? null : "no"));
 
+// Guarantee Track: hidden until activated, fixed price even during early bird.
+const g = readFileSync(join(dir, "20270202000000_step_up_guarantee.sql"), "utf8");
+await db.exec(g); await db.exec(g);
+ok("guarantee migration applies twice");
+await t("inactive Guarantee Track is hidden from visitors", () => as("anon", null, "select count(*)::int n from public.stepup_packages where code = 'guarantee'"), (r) => (r.rows[0].n === 0 ? null : "visible"));
+await db.exec("update public.stepup_settings set registration_open = true, checkout_open = true; update public.stepup_cohorts set early_bird_ends_at = now() + interval '5 days'");
+const U4 = "77777777-7777-7777-7777-777777777777";
+await db.exec(`insert into auth.users values ('${U4}','d@x.test')`);
+const reg4 = (await as("authenticated", U4, "select (public.stepup_save_registration($1, 6, $2)).id", [cohort, JSON.stringify(answers)])).rows[0].id;
+await te("cannot submit an inactive Guarantee Track", () => as("authenticated", U4, "select public.stepup_submit_registration($1,'guarantee',true,true,true,false,false)", [reg4]), /invalid: package/);
+await db.exec("update public.stepup_packages set active = true where code = 'guarantee'");
+await t("submit the active Guarantee Track", () => as("authenticated", U4, "select (public.stepup_submit_registration($1,'guarantee',true,true,true,false,false)).status", [reg4]), (r) => (r.rows[0].status === "submitted" ? null : r.rows[0].status));
+let go;
+await t("Guarantee order has no early-bird discount", async () => { go = (await db.query("select * from public.stepup_create_order($1,$2,'IELS-S-270202-DDDDDDDDD1','local_test',60)", [U4, reg4])).rows[0]; return go; },
+  (o) => (o.amount_idr === 1500000 && !o.early_bird ? null : JSON.stringify(o)));
+await t("Guarantee payment activates", () => db.query("select public.stepup_apply_payment($1,'paid',1500000,'IDR','tx9','qris','settlement','accept') o", [go.order_id]), (r) => (r.rows[0].o === "activated" ? null : r.rows[0].o));
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

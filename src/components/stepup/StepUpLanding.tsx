@@ -15,7 +15,7 @@ import { InquiryForm } from "@/components/site/InquiryForm";
 import { body, btnPrimary, btnSecondary, card, eyebrow, h2, h3, lead } from "@/components/site/ui";
 import { cn } from "@/lib/utils";
 import {
-  ELIGIBILITY, FAQ, JOURNEY, LEARN, OUTCOMES, STEPUP_DASHBOARD, WEEKS, earlyBirdActive, earlyBirdPrice, idr, type StepUpCohort, type StepUpPackage,
+  ELIGIBILITY, FAQ, GUARANTEE, GUARANTEE_TERMS_PATH, JOURNEY, LEARN, OUTCOMES, STEPUP_DASHBOARD, WEEKS, earlyBirdActive, earlyBirdPrice, hasEarlyBird, idr, type StepUpCohort, type StepUpPackage,
 } from "@/lib/stepup/content";
 
 export type StepUpOffer = {
@@ -48,7 +48,11 @@ export function StepUpLanding({ offer, mode, wrap = (n) => n }: { offer: StepUpO
     : { href: "#notify", label: "Get notified when registration opens" };
   const opensOn = cfg.offer_public && cohort?.registration_opens_at && Date.parse(cohort.registration_opens_at) > Date.now()
     ? new Date(cohort.registration_opens_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" }) : null;
-  const faqs = FAQ.filter((f) => showPrices || !/packages|early-bird/i.test(f.q));
+  const guarantee = showPrices ? packages.find((p) => p.code === "guarantee") : undefined;
+  const faqs = FAQ.filter((f) => showPrices || !/packages|early-bird/i.test(f.q)).map((f) =>
+    guarantee && f.q === "Will I get an internship?"
+      ? { q: f.q, a: `Only the Guarantee Track includes a guarantee, and only for its ${GUARANTEE.slots} top performers. Every other participant gets preparation and support, but employers decide who they hire.` }
+      : f);
   const W = (n: React.ReactNode) => wrap(n);
 
   return (
@@ -191,7 +195,9 @@ export function StepUpLanding({ offer, mode, wrap = (n) => n }: { offer: StepUpO
               <ShieldCheck className="text-[#2F4157]" size={26} aria-hidden="true" />
               <h3 className={cn(h3, "mt-3")}>What we promise, and what we can&apos;t</h3>
               <p className={cn(body, "mt-2")}>We promise structured preparation, curated access to verified opportunities, application support and reasonable placement assistance.</p>
-              <p className={cn(body, "mt-2")}>We don&apos;t guarantee an internship, a job or a salary: employers make their own decisions, and some opportunities may not match every preference you give us.</p>
+              <p className={cn(body, "mt-2")}>{guarantee
+                ? <>Only the Guarantee Track guarantees a placement, for its {GUARANTEE.slots} top performers, under <Link href={GUARANTEE_TERMS_PATH} className="font-semibold underline">written terms</Link>. No other package guarantees an internship, a job or a salary.</>
+                : <>We don&apos;t guarantee an internship, a job or a salary: employers make their own decisions, and some opportunities may not match every preference you give us.</>}</p>
             </div>
           </div>,
         )}
@@ -208,14 +214,26 @@ export function StepUpLanding({ offer, mode, wrap = (n) => n }: { offer: StepUpO
                 Early-bird price: {cohort.early_bird_percent}% off until {fmtDeadline(cohort.early_bird_ends_at)}
               </p>
             )}
+            {guarantee && (
+              <div className={cn(card, "mt-8 border-[#2F4157] p-6")} data-testid="stepup-guarantee">
+                <h3 className={cn(h3, "text-[22px]")}>Guarantee Track: {GUARANTEE.slots} paid remote internships for top performers</h3>
+                <p className={cn(body, "mt-2")}>
+                  {GUARANTEE.placed} participants from our previous two batches received internships. Partners are {GUARANTEE.partners} companies in Asia Pacific, mostly startups, hiring for operations, marketing, tech, finance and HR.
+                </p>
+                <p className={cn(body, "mt-2")}>
+                  Pay is SGD {GUARANTEE.payMinSgd} to {GUARANTEE.payMaxSgd} a month, set by the company. If you are not placed, the guarantee fee of {idr(GUARANTEE.guaranteeFee)} is refunded; the course fee of {idr(GUARANTEE.courseFee)} is not.{" "}
+                  <Link href={GUARANTEE_TERMS_PATH} className="font-semibold underline">Read the guarantee terms</Link>.
+                </p>
+              </div>
+            )}
             {showPrices ? (
-              <ul className="mt-10 grid gap-5 lg:grid-cols-3">
+              <ul className={cn("mt-10 grid gap-5", guarantee ? "sm:grid-cols-2 xl:grid-cols-4" : "lg:grid-cols-3")}>
                 {packages.map((p) => (
                   <li key={p.code} className={cn(card, "flex flex-col p-6", p.code === "professional" && "border-[#2F4157] shadow-[0_12px_32px_rgba(47,65,87,0.12)]")} data-testid={`stepup-package-${p.code}`}>
                     <p className="text-[14px] font-semibold text-[#577E90]">{p.tagline}</p>
                     <h3 className={cn(h3, "mt-1 text-[24px]")}>{p.name}</h3>
                     <p className="mt-3">
-                      {eb && cohort ? (<><span className="text-[30px] font-extrabold text-[#1A2534]">{idr(earlyBirdPrice(p.price_idr, cohort.early_bird_percent))}</span>{" "}
+                      {eb && cohort && hasEarlyBird(p.code) ? (<><span className="text-[30px] font-extrabold text-[#1A2534]">{idr(earlyBirdPrice(p.price_idr, cohort.early_bird_percent))}</span>{" "}
                         <span className="text-[16px] text-[#2F4157]/55 line-through">{idr(p.price_idr)}</span></>)
                         : <span className="text-[30px] font-extrabold text-[#1A2534]">{idr(p.price_idr)}</span>}
                     </p>
