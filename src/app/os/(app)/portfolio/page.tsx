@@ -4,22 +4,24 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { useQuery } from "@/components/os/data";
 import { PORTFOLIO, accentOf, taskStats, usePortfolioProjects } from "@/components/os/portfolio";
+import { useUnits } from "@/components/os/units";
 import { Badge, ErrorLine, Loading, PageTitle, StatusBadge, muted, panel, ring } from "@/components/os/ui";
 import { cn } from "@/lib/utils";
 
 // The four HQ projects in priority order, December 2026 – August 2027.
 export default function PortfolioPage() {
   const projects = usePortfolioProjects();
+  const units = useUnits();
   const tasks = useQuery<{ id: string; status: string; due_date: string | null; owner_person_id: string | null; division_id: string | null; project_id: string | null; title: string }[]>(
     (s) => s.from("os_tasks").select("id, title, status, due_date, owner_person_id, division_id, project_id").not("project_id", "is", null).limit(3000), []);
   const byKey = useMemo(() => new Map((projects.data ?? []).map((p) => [p.portfolio_key, p])), [projects.data]);
   if (projects.loading && !projects.data) return <Loading />;
   return (
     <div>
-      <PageTitle title="Project dashboards" description="The four HQ priorities, in order. Priority guides where time goes when work clashes; it never means a project waits. Operating timeline: December 2026 – August 2027." />
+      <PageTitle title="Project dashboards" description="Your projects, in order of priority. Priority guides where time goes when work clashes; it never means a project waits. Operating timeline: December 2026 – August 2027." />
       <ErrorLine message={projects.error ?? tasks.error} />
       <div className="grid gap-4 md:grid-cols-2" data-testid="os-portfolio">
-        {PORTFOLIO.map((pj) => {
+        {PORTFOLIO.filter((pj) => !units.data || units.data.some((u) => u.key === pj.key)).map((pj) => {
           const row = byKey.get(pj.key);
           const st = taskStats((tasks.data ?? []).filter((t) => row && t.project_id === row.id));
           const lead = Object.entries(pj.divisions as Record<string, { role: string }>).filter(([, v]) => v.role.startsWith("Lead")).map(([k]) => ({ OPS: "Operations", PAR: "Business", PPL: "People", GRO: "Growth", MKT: "Marketing", CRE: "Creative" } as Record<string, string>)[k]);
