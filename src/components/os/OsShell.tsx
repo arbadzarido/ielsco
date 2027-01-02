@@ -49,6 +49,7 @@ const NAV: { group?: string; items: NavItem[] }[] = [
     { href: "/os/my-info", label: "My information", icon: IdCard, match: /^\/os\/my-info/ },
   ] },
   { group: "Organisation", items: [
+    { href: "/os/units", label: "Business units", icon: Layers, match: /^\/os\/units/ },
     { href: "/os/departments", label: "Departments & people", icon: Layers, match: /^\/os\/(departments|people)(\/|$)/, tour: "people" },
     { href: "/os/portfolio", label: "Project dashboards", icon: FolderKanban, match: /^\/os\/portfolio/ },
     { href: "/os/kpis", label: "Company KPIs", icon: BarChart3, match: /^\/os\/kpis/ },
@@ -107,6 +108,7 @@ const GUEST_NAV: { group?: string; items: NavItem[] }[] = [
 
 const APPRENTICE_NAV: { group?: string; items: NavItem[] }[] = [
   { items: [
+    { href: "/os/units", label: "Business units", icon: Layers, match: /^\/os\/units/ },
     { href: "/os/onboarding", label: "Onboarding", icon: Sprout, match: /^\/os\/onboarding/, tour: "onboarding" },
     { href: "/os/my-info", label: "My information", icon: IdCard, match: /^\/os\/my-info/ },
     { href: "/os/tasks?view=mine", label: "My tasks", icon: Inbox, tour: "mytasks" },
