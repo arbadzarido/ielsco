@@ -205,7 +205,7 @@ begin
     when 'decision' then 'os_decisions' when 'request' then 'os_requests' when 'content' then 'os_content_requests'
     when 'objective' then 'os_objectives' when 'agreement' then 'os_agreements' end;
   if tbl is null or to_regclass('public.' || tbl) is null then return null; end if;
-  execute format('select business_unit from public.%I where id = $1', tbl) into u using p_id;
+  execute format('select business_unit from public.%I where %I = $1', tbl, case when tbl = 'os_content_requests' then 'request_id' else 'id' end) into u using p_id;
   return u;
 end $$;
 revoke all on function public.os_record_unit(text, text) from public, anon;
